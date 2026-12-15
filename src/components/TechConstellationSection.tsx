@@ -1,0 +1,249 @@
+import { useState } from 'react';
+import { useScrollReveal } from '../hooks/useInteractiveEffects';
+
+interface DomainSpec {
+  id: string;
+  index: string;
+  label: string;
+  headline: string;
+  items: { name: string; context: string; note?: string }[];
+  related: string[];
+}
+
+const DOMAINS: DomainSpec[] = [
+  {
+    id: 'frontend',
+    index: '01',
+    label: 'Frontend',
+    headline: 'Interfaces responsivas, acessíveis e componentizadas.',
+    items: [
+      { name: 'JavaScript (ES6+)', context: 'Base de lógica interativa, DOM e aplicações web/desktop.' },
+      { name: 'React 19 & Vite', context: 'Portfólios em produção e simulações com estado controlado.' },
+      { name: 'HTML5 Semântico & CSS3', context: 'Hierarquia limpa, container queries e layout responsivo.' },
+      { name: 'Tailwind CSS & Bootstrap 5', context: 'Design systems enxutos, tokens globais e prototipagem rápida.' },
+      { name: 'TypeScript', context: 'Tipagem estrita para contratos de estado e componentes.', note: 'Em estudo' },
+    ],
+    related: ['Automação', 'Inteligência Artificial'],
+  },
+  {
+    id: 'backend',
+    index: '02',
+    label: 'Backend',
+    headline: 'APIs REST tipadas com validação rigorosa de entrada.',
+    items: [
+      { name: 'Node.js (ESM)', context: 'Serviços locais, integrações e testes nativos com node --test.' },
+      { name: 'Express v5', context: 'Rotas REST JSON/HTTP organizadas por responsabilidade.' },
+      { name: 'Zod', context: 'Validação explícita de payloads e fronteiras de entrada.' },
+      { name: 'APIs REST & ViaCEP', context: 'Consumo e exposição de endpoints estruturados.' },
+    ],
+    related: ['Banco de Dados', 'Inteligência Artificial'],
+  },
+  {
+    id: 'banco',
+    index: '03',
+    label: 'Banco de Dados',
+    headline: 'Persistência relacional segura e previsível.',
+    items: [
+      { name: 'PostgreSQL', context: 'Modelagem relacional, CRUD, transações e restrições NOT NULL.' },
+      { name: 'Queries Parametrizadas', context: 'Prevenção de SQL Injection e integridade nas operações.' },
+    ],
+    related: ['Backend', 'Infraestrutura'],
+  },
+  {
+    id: 'infraestrutura',
+    index: '04',
+    label: 'Infraestrutura',
+    headline: 'Servidores Linux, suporte de ambiente e segurança operacional.',
+    items: [
+      { name: 'VPS Linux & SSH', context: 'Configuração de servidor, ambientes de staging/produção e segurança.' },
+      { name: 'Docker & Docker Compose', context: 'Empacotamento e ambientes locais reproduzíveis.', note: 'Em estudo' },
+      { name: 'Help Desk / Windows & Redes', context: 'Montagem, manutenção preventiva, configuração Windows e apoio em switches.' },
+    ],
+    related: ['DevOps', 'Banco de Dados'],
+  },
+  {
+    id: 'devops',
+    index: '05',
+    label: 'DevOps',
+    headline: 'Versionamento limpo e publicação controlada.',
+    items: [
+      { name: 'Git & GitHub', context: 'Controle de versão, histórico limpo e organização de repositórios.' },
+      { name: 'Vercel', context: 'Deploy contínuo de projetos front-end em produção.' },
+      { name: 'Staging & Produção com TOTP', context: 'Fluxo de aprovação controlada e portal administrativo restrito.' },
+    ],
+    related: ['Infraestrutura', 'Automação'],
+  },
+  {
+    id: 'automacao',
+    index: '06',
+    label: 'Automação',
+    headline: 'Qualidade validada por testes automatizados e ferramentas reais.',
+    items: [
+      { name: 'Testes E2E (Chrome DevTools / CDP)', context: 'Validação de 138 cenários E2E em portfólio de produção.' },
+      { name: 'Vitest & Testing Library', context: 'Testes unitários, hooks com timers falsos e acessibilidade.' },
+      { name: 'node --test & curl', context: 'Suítes de API e inspeção direta de endpoints HTTP.' },
+    ],
+    related: ['Frontend', 'DevOps'],
+  },
+  {
+    id: 'ia',
+    index: '07',
+    label: 'Inteligência Artificial',
+    headline: 'Orquestração de agentes, Structured Outputs e memória persistente.',
+    items: [
+      { name: 'IA Agêntica (Antigravity & Claude)', context: 'Separação entre arquitetura, implementação, auditoria e documentação Markdown.' },
+      { name: 'Google Gemini API', context: 'Structured Outputs e fallback de modelos integrados ao ChatBot-Tarefas.' },
+    ],
+    related: ['Frontend', 'Backend'],
+  },
+];
+
+export function TechConstellationSection() {
+  const { ref, isVisible } = useScrollReveal<HTMLElement>();
+  const [activeId, setActiveId] = useState<string>('frontend');
+
+  const active = DOMAINS.find((d) => d.id === activeId) ?? DOMAINS[0];
+
+  return (
+    <section
+      id="competencias"
+      ref={ref}
+      aria-label="Competências e tecnologias"
+      className={`reveal-section scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
+        isVisible ? 'is-visible' : ''
+      }`}
+    >
+      <div className="mx-auto max-w-[1320px] px-4 py-20 sm:px-8 sm:py-32">
+        <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              03 · Competências e Tecnologias
+            </p>
+            <h2 className="font-display mt-3 text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
+              Domínios técnicos organizados por{' '}
+              <em className="text-[var(--accent-editorial)] italic">contexto</em>.
+            </h2>
+          </div>
+          <p className="max-w-sm text-xs leading-relaxed text-[var(--text-muted)]">
+            Sem barras artificiais de domínio. Cada tecnologia aparece vinculada ao papel real que
+            desempenha nos projetos.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+          {/* Left Typographic Domain Index */}
+          <div
+            role="tablist"
+            aria-label="Áreas de competência"
+            aria-orientation="vertical"
+            className="flex flex-col divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] lg:col-span-4"
+          >
+            {DOMAINS.map((domain, idx) => {
+              const isSelected = domain.id === active.id;
+              return (
+                <button
+                  key={domain.id}
+                  id={`domain-tab-${domain.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls={`domain-panel-${domain.id}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => setActiveId(domain.id)}
+                  onKeyDown={(event) => {
+                    let nextIdx: number | null = null;
+                    if (event.key === 'ArrowDown') nextIdx = (idx + 1) % DOMAINS.length;
+                    else if (event.key === 'ArrowUp')
+                      nextIdx = (idx - 1 + DOMAINS.length) % DOMAINS.length;
+                    else if (event.key === 'Home') nextIdx = 0;
+                    else if (event.key === 'End') nextIdx = DOMAINS.length - 1;
+
+                    if (nextIdx !== null) {
+                      event.preventDefault();
+                      const nextDomain = DOMAINS[nextIdx];
+                      setActiveId(nextDomain.id);
+                      document.getElementById(`domain-tab-${nextDomain.id}`)?.focus();
+                    }
+                  }}
+                  className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between px-3 py-3 text-left transition-colors ${
+                    isSelected
+                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50 hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <span className="flex items-baseline gap-3">
+                    <span
+                      className={`tabular-nums font-mono text-xs ${
+                        isSelected ? 'text-[var(--accent-editorial)]' : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {domain.index}
+                    </span>
+                    <span className="text-sm font-medium">{domain.label}</span>
+                  </span>
+                  <span className="tabular-nums font-mono text-[11px] text-[var(--text-muted)]">
+                    {domain.items.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Editorial Domain Specification Stage */}
+          <div
+            id={`domain-panel-${active.id}`}
+            role="tabpanel"
+            aria-labelledby={`domain-tab-${active.id}`}
+            className="flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10 lg:col-span-8"
+          >
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="tabular-nums font-mono text-xs uppercase tracking-wider text-[var(--accent-editorial)]">
+                  {active.index} · {active.label}
+                </span>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
+                  <span>Conecta com:</span>
+                  {active.related.map((rel) => (
+                    <span
+                      key={rel}
+                      className="rounded-full border border-[var(--border-hairline)] px-2.5 py-0.5 text-[var(--text-secondary)]"
+                    >
+                      {rel}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <h3 className="font-display mt-4 text-2xl font-normal text-[var(--text-primary)] sm:text-3xl">
+                {active.headline}
+              </h3>
+
+              <ul className="mt-8 divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
+                {active.items.map((item) => (
+                  <li
+                    key={item.name}
+                    className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-4"
+                  >
+                    <div className="flex items-center gap-2 sm:col-span-5">
+                      <span className="text-sm font-medium text-[var(--text-primary)]">
+                        {item.name}
+                      </span>
+                      {item.note && (
+                        <span className="rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
+                          {item.note}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:col-span-7 sm:text-sm">
+                      {item.context}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
