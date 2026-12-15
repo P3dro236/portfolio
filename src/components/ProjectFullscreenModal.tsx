@@ -1,0 +1,404 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type { RefObject } from 'react';
+import { CloseIcon } from './Icons';
+
+export interface RealProject {
+  id: string;
+  index: string;
+  title: string;
+  subtitle: string;
+  status: string;
+  built: string;
+  problem: string;
+  contribution: string;
+  technologies: string[];
+  challenges: string;
+  results: string;
+  liveUrl?: string;
+  embedUrl?: string;
+  repoUrl?: string;
+  previewType: 'iframe' | 'media';
+  posterUrl?: string;
+  videoUrl?: string;
+  mediaSlot?: {
+    environment: string;
+    expectedAssets: string;
+    instructions: string;
+    privacyNote?: string;
+  };
+}
+
+interface ProjectFullscreenModalProps {
+  project: RealProject | null;
+  originRect: DOMRect | null;
+  returnFocusRef: RefObject<HTMLElement | null>;
+  onClose: () => void;
+}
+
+function prefersReducedMotionOrCompact(): boolean {
+  if (typeof window === 'undefined') return true;
+  const reduced =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const compact = window.innerWidth < 768;
+  return reduced || compact;
+}
+
+export function ProjectFullscreenModal({
+  project,
+  originRect,
+  returnFocusRef,
+  onClose,
+}: ProjectFullscreenModalProps) {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const pushedHistoryRef = useRef(false);
+  const closingRef = useRef(false);
+
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [iframeFailed, setIframeFailed] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
+  const [flipStyle, setFlipStyle] = useState<React.CSSProperties>({ opacity: 0 });
+
+  const finishClose = useCallback(() => {
+    const returnEl = returnFocusRef.current;
+    onClose();
+    requestAnimationFrame(() => {
+      returnEl?.focus();
+    });
+  }, [onClose, returnFocusRef]);
+
+  const requestClose = useCallback(
+    (fromPopstate = false) => {
+      if (closingRef.current) return;
+      closingRef.current = true;
+
+      if (!fromPopstate && pushedHistoryRef.current && window.history.state?.projectPreview) {
+        pushedHistoryRef.current = false;
+        window.history.back();
+      }
+
+      if (originRect && !prefersReducedMotionOrCompact() && window.innerWidth > 0 && window.innerHeight > 0) {
+        const sx = Math.max(0.1, originRect.width / window.innerWidth);
+        const sy = Math.max(0.1, originRect.height / window.innerHeight);
+        setFlipStyle({
+          transformOrigin: 'top left',
+          transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(${sx}, ${sy})`,
+          opacity: 0,
+          transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out',
+        });
+        window.setTimeout(finishClose, 260);
+      } else {
+        setFlipStyle({
+          opacity: 0,
+          transition: 'opacity 150ms ease-out',
+        });
+        window.setTimeout(finishClose, 150);
+      }
+    },
+    [finishClose, originRect],
+  );
+
+  // Initialize FLIP zoom-in animation, body scroll lock, history state & online listeners
+  useEffect(() => {
+    if (!project) return;
+    closingRef.current = false;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    try {
+      window.history.pushState({ projectPreview: project.id }, '');
+      pushedHistoryRef.current = true;
+    } catch {
+      pushedHistoryRef.current = false;
+    }
+
+    let raf1 = 0;
+    let raf2 = 0;
+    if (originRect && !prefersReducedMotionOrCompact() && window.innerWidth > 0 && window.innerHeight > 0) {
+      const sx = Math.max(0.1, originRect.width / window.innerWidth);
+      const sy = Math.max(0.1, originRect.height / window.innerHeight);
+      setFlipStyle({
+        transformOrigin: 'top left',
+        transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(${sx}, ${sy})`,
+        opacity: 0.72,
+        transition: 'none',
+      });
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setFlipStyle({
+            transformOrigin: 'top left',
+            transform: 'translate3d(0px, 0px, 0) scale(1, 1)',
+            opacity: 1,
+            transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out',
+          });
+        });
+      });
+    } else {
+      setFlipStyle({ opacity: 0, transition: 'none' });
+      raf1 = requestAnimationFrame(() => {
+        setFlipStyle({ opacity: 1, transition: 'opacity 160ms ease-out' });
+      });
+    }
+
+    closeButtonRef.current?.focus();
+
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    const handlePopState = () => {
+      pushedHistoryRef.current = false;
+      requestClose(true);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [originRect, project, requestClose]);
+
+  // Timeout fallback if external iframe takes too long or blocks silently
+  useEffect(() => {
+    if (!project || project.previewType !== 'iframe' || iframeLoaded || !isOnline) return;
+    const timer = window.setTimeout(() => {
+      setIframeFailed(true);
+    }, 10000);
+    return () => window.clearTimeout(timer);
+  }, [iframeLoaded, isOnline, project]);
+
+  // Escape & Focus Trap
+  useEffect(() => {
+    if (!project) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        requestClose(false);
+        return;
+      }
+
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter(
+          (el) =>
+            el.getClientRects().length > 0 ||
+            window.getComputedStyle(el).display !== 'none',
+        );
+
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (event.shiftKey) {
+          if (!active || !dialogRef.current.contains(active) || active === first) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (!active || !dialogRef.current.contains(active) || active === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [project, requestClose]);
+
+  if (!project) {
+    return null;
+  }
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 bg-[#070807]/90">
+      <section
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Preview em tela cheia: ${project.title}`}
+        data-testid="project-fullscreen-dialog"
+        style={flipStyle}
+        className="flex h-full w-full flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+      >
+        {/* Minimal Overlay Top Bar */}
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="tabular-nums font-mono text-xs text-[var(--accent)]">
+              {project.index}
+            </span>
+            <h3 className="truncate text-sm font-semibold text-[var(--text-primary)] sm:text-base">
+              {project.title}
+            </h3>
+            <span className="hidden rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:inline-block">
+              {project.status}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {project.liveUrl && (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+              >
+                Abrir em nova aba
+              </a>
+            )}
+            {project.repoUrl && (
+              <a
+                href={project.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden min-h-[44px] items-center rounded-md border border-[var(--border-hairline)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:inline-flex"
+              >
+                Ver repositório
+              </a>
+            )}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              data-testid="project-fullscreen-close"
+              aria-label="Fechar preview em tela cheia"
+              onClick={() => requestClose(false)}
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[#0e0f0e] transition-opacity hover:opacity-90"
+            >
+              <CloseIcon className="h-4 w-4" />
+              <span>Fechar</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Interactive Fullscreen Content Area */}
+        <div className="relative flex-1 overflow-hidden bg-[var(--bg-recessed)]">
+          {project.previewType === 'iframe' && project.embedUrl ? (
+            !isOnline ? (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent-warn)]">
+                  Sem conexão com a internet
+                </p>
+                <p className="mt-2 max-w-md text-sm text-[var(--text-secondary)]">
+                  Não foi possível carregar o preview interativo de {project.title} offline.
+                </p>
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 inline-flex min-h-[44px] items-center rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e]"
+                  >
+                    Abrir em nova aba
+                  </a>
+                )}
+              </div>
+            ) : iframeFailed ? (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent-warn)]">
+                  Preview incorporado indisponível
+                </p>
+                <p className="mt-2 max-w-md text-sm text-[var(--text-secondary)]">
+                  O servidor externo bloqueou ou demorou para responder dentro da moldura. Você pode
+                  acessar o site publicado diretamente.
+                </p>
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 inline-flex min-h-[44px] items-center rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e]"
+                  >
+                    Abrir em nova aba
+                  </a>
+                )}
+              </div>
+            ) : (
+              <>
+                {!iframeLoaded && (
+                  <div
+                    aria-live="polite"
+                    className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--bg-recessed)] p-6"
+                  >
+                    <div className="h-3 w-48 animate-pulse rounded bg-[var(--bg-elevated)]" />
+                    <p className="font-mono text-xs text-[var(--text-muted)]">
+                      Carregando aplicação ao vivo ({project.embedUrl})...
+                    </p>
+                  </div>
+                )}
+                <iframe
+                  data-testid="project-fullscreen-iframe"
+                  src={project.embedUrl}
+                  title={`Preview interativo ao vivo de ${project.title}`}
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  referrerPolicy="no-referrer"
+                  onLoad={() => setIframeLoaded(true)}
+                  onError={() => setIframeFailed(true)}
+                  className="h-full w-full border-0 bg-white"
+                />
+              </>
+            )
+          ) : project.videoUrl ? (
+            <div className="flex h-full items-center justify-center p-4 sm:p-8">
+              <video
+                controls
+                playsInline
+                preload="metadata"
+                poster={project.posterUrl}
+                src={project.videoUrl}
+                className="max-h-full w-full max-w-6xl rounded-md border border-[var(--border-hairline)] bg-black"
+              />
+            </div>
+          ) : (
+            <div className="flex h-full items-center justify-center p-6">
+              <div className="max-w-xl rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 sm:p-8">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                  Slot de Mídia Real · {project.status}
+                </p>
+                <h4 className="font-display mt-2 text-2xl font-normal text-[var(--text-primary)]">
+                  {project.title}
+                </h4>
+                <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {project.mediaSlot?.instructions}
+                </p>
+                {project.mediaSlot?.privacyNote && (
+                  <p className="mt-3 rounded-sm border border-[var(--accent-warn)]/30 bg-[var(--accent-warn)]/10 px-3 py-2 text-xs text-[var(--text-primary)]">
+                    {project.mediaSlot.privacyNote}
+                  </p>
+                )}
+                <div className="mt-4 border-t border-[var(--border-hairline)] pt-4 font-mono text-xs text-[var(--text-muted)]">
+                  Arquivo esperado: <span className="text-[var(--text-primary)]">{project.mediaSlot?.expectedAssets}</span>
+                </div>
+                {project.repoUrl && (
+                  <a
+                    href={project.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-strong)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+                  >
+                    Inspecionar código no GitHub
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>,
+    document.body,
+  );
+}
