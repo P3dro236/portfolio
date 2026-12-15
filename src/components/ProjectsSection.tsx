@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react';
 import { useScrollReveal } from '../hooks/useInteractiveEffects';
+import {
+  MAGNETIC_RING_CIRCUMFERENCE,
+  MAGNETIC_RING_RADIUS,
+  useMagneticDwell,
+} from '../hooks/useMagneticDwell';
 import { ProjectFullscreenModal } from './ProjectFullscreenModal';
 import type { RealProject } from './ProjectFullscreenModal';
 
@@ -109,9 +114,30 @@ export function ProjectsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [modalProject, setModalProject] = useState<RealProject | null>(null);
   const [originRect, setOriginRect] = useState<DOMRect | null>(null);
+  const [dwellHint, setDwellHint] = useState<string | null>(null);
 
   const previewStageRef = useRef<HTMLDivElement | null>(null);
   const openButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  const {
+    arenaRef,
+    cursorElRef,
+    ringCircleRef,
+    latchedIndex,
+    dwellProgress,
+    isMagneticEnabled,
+    registerCard,
+    handleArenaPointerMove,
+    handleArenaPointerLeave,
+    recordPointerType,
+    shouldIgnoreMouseClick,
+  } = useMagneticDwell({
+    activeIndex,
+    onActivate: (idx) => {
+      setActiveIndex(idx);
+      setDwellHint(null);
+    },
+  });
 
   const current = REAL_PROJECTS[activeIndex];
 
@@ -145,50 +171,128 @@ export function ProjectsSection() {
           </span>
         </div>
 
-        {/* Compact Horizontal Selector Strip (Distinct from Zen 4/8 switcher) */}
+        {/* Magnetic Dwell Project Selector Strip (0.4s center-latch + 36px breakaway resistance) */}
         <div
-          role="group"
-          aria-label="Selecionar projeto"
-          className="mb-6 grid grid-cols-1 border border-[var(--border-hairline)] sm:grid-cols-2 lg:grid-cols-4"
+          ref={arenaRef}
+          onPointerMove={handleArenaPointerMove}
+          onPointerLeave={handleArenaPointerLeave}
+          className="relative mb-6 overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2"
         >
-          {REAL_PROJECTS.map((project, idx) => {
-            const selected = idx === activeIndex;
-            return (
-              <button
-                key={project.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setActiveIndex(idx)}
-                className={`relative min-h-[68px] cursor-pointer border-b border-[var(--border-hairline)] px-4 py-3.5 text-left transition-colors sm:border-r lg:border-b-0 ${
-                  selected
-                    ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50'
-                }`}
-              >
-                {selected && (
+          {isMagneticEnabled && (
+            <div
+              ref={cursorElRef}
+              aria-hidden="true"
+              style={{ opacity: 0, transition: 'opacity 180ms ease' }}
+              className="pointer-events-none absolute top-0 left-0 z-30 hidden h-11 w-11 items-center justify-center sm:flex"
+            >
+              <svg viewBox="0 0 44 44" className="h-11 w-11 -rotate-90">
+                <circle
+                  cx="22"
+                  cy="22"
+                  r={MAGNETIC_RING_RADIUS}
+                  fill="none"
+                  stroke="rgba(134, 168, 137, 0.28)"
+                  strokeWidth="1.25"
+                />
+                <circle
+                  ref={ringCircleRef}
+                  cx="22"
+                  cy="22"
+                  r={MAGNETIC_RING_RADIUS}
+                  fill="none"
+                  stroke="#86a889"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeDasharray={MAGNETIC_RING_CIRCUMFERENCE}
+                  strokeDashoffset={MAGNETIC_RING_CIRCUMFERENCE}
+                />
+              </svg>
+              <span className="absolute h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+            </div>
+          )}
+
+          <div
+            role="group"
+            aria-label="Selecionar projeto"
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {REAL_PROJECTS.map((project, idx) => {
+              const selected = idx === activeIndex;
+              const isLatched = latchedIndex === idx;
+              return (
+                <button
+                  key={project.id}
+                  ref={registerCard(idx)}
+                  type="button"
+                  aria-pressed={selected}
+                  onPointerDown={(event) => recordPointerType(event.pointerType)}
+                  onClick={(event) => {
+                    if (shouldIgnoreMouseClick(event.detail)) {
+                      setDwellHint(
+                        `Sem clique — mantenha o cursor 0.4s em "${project.title}" para abrir.`,
+                      );
+                      return;
+                    }
+                    setActiveIndex(idx);
+                    setDwellHint(null);
+                  }}
+                  className={`relative min-h-[76px] cursor-pointer overflow-hidden rounded-sm border px-4 py-3.5 text-left transition-[border-color,background-color] duration-200 ${
+                    selected
+                      ? 'border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                      : isLatched
+                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)]/80 text-[var(--text-primary)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50'
+                  }`}
+                >
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-[2px] bg-[var(--accent)]"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left bg-[var(--accent)]"
+                    style={{
+                      transform: `scaleX(${selected ? 1 : isLatched ? dwellProgress : 0})`,
+                      transition: isLatched ? 'none' : 'transform 200ms ease-out',
+                    }}
                   />
-                )}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-baseline gap-2">
-                    <span
-                      className={`tabular-nums font-mono text-[11px] ${
-                        selected ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
-                      }`}
-                    >
-                      {project.index}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-baseline gap-2">
+                      <span
+                        className={`tabular-nums font-mono text-[11px] ${
+                          selected || isLatched ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {project.index}
+                      </span>
+                      <span className="text-sm font-semibold">{project.title}</span>
                     </span>
-                    <span className="text-sm font-semibold">{project.title}</span>
-                  </span>
-                </div>
-                <p className="mt-1 truncate font-mono text-[10px] text-[var(--text-muted)]">
-                  {project.status}
-                </p>
-              </button>
-            );
-          })}
+                    <span className="hidden font-mono text-[10px] text-[var(--text-muted)] sm:inline">
+                      {selected
+                        ? 'Ativo'
+                        : isLatched && dwellProgress > 0
+                          ? `${(dwellProgress * 0.4).toFixed(1)}s`
+                          : isMagneticEnabled
+                            ? '0.4s'
+                            : ''}
+                    </span>
+                  </div>
+                  <p className="mt-1 truncate font-mono text-[10px] text-[var(--text-muted)]">
+                    {project.status}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-2 flex items-center justify-between px-2 font-mono text-[10px] text-[var(--text-muted)]"
+          >
+            <span>
+              {dwellHint ??
+                (isMagneticEnabled
+                  ? 'Pouse o cursor 0.4s sobre um projeto para abrir o resumo (teclado e toque continuam ativos).'
+                  : 'Toque ou use o teclado para alternar entre os projetos.')}
+            </span>
+          </div>
         </div>
 
         {/* Full-Width Real Preview Stage + Technical Dossier */}

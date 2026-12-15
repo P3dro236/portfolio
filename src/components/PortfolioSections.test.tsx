@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AboutSection } from './AboutSection';
 import { ContactSection } from './ContactSection';
 import { ExperienceSection } from './ExperienceSection';
@@ -7,6 +7,38 @@ import { ProjectsSection } from './ProjectsSection';
 import { TechConstellationSection } from './TechConstellationSection';
 
 describe('Portfolio editorial sections', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('ignores normal mouse click on fine-pointer desktop and displays 0.4s dwell guidance', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(pointer: fine)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+
+    render(<ProjectsSection />);
+    const tonebaseBtn = screen.getByRole('button', { name: /MG Control \/ Tonebase/i });
+
+    // Mouse click (detail === 1) should be ignored in favor of 0.4s magnetic dwell
+    fireEvent.pointerDown(tonebaseBtn, { pointerType: 'mouse' });
+    fireEvent.click(tonebaseBtn, { detail: 1 });
+    expect(screen.getByRole('heading', { name: 'PaulaM_Portifolio' })).toBeInTheDocument();
+    expect(screen.getByText(/Sem clique — mantenha o cursor 0\.4s/i)).toBeInTheDocument();
+
+    // Keyboard activation (detail === 0) remains accessible
+    fireEvent.click(tonebaseBtn, { detail: 0 });
+    expect(screen.getByRole('heading', { name: 'MG Control / Tonebase' })).toBeInTheDocument();
+  });
   it('renders real CV projects, switches active stage, and opens/closes fullscreen live preview', async () => {
     render(<ProjectsSection />);
     expect(screen.getByRole('heading', { name: 'PaulaM_Portifolio' })).toBeInTheDocument();
