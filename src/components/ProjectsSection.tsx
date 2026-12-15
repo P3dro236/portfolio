@@ -123,14 +123,21 @@ export function ProjectsSection() {
     arenaRef,
     cursorElRef,
     ringCircleRef,
+    innerBloomRef,
+    tetherLineRef,
     latchedIndex,
     dwellProgress,
+    committedIndex,
+    rejectedIndex,
+    commitRipple,
+    soundEnabled,
     isMagneticEnabled,
     registerCard,
     handleArenaPointerMove,
     handleArenaPointerLeave,
     recordPointerType,
     shouldIgnoreMouseClick,
+    toggleSound,
   } = useMagneticDwell({
     activeIndex,
     onActivate: (idx) => {
@@ -171,27 +178,64 @@ export function ProjectsSection() {
           </span>
         </div>
 
-        {/* Magnetic Dwell Project Selector Strip (0.4s center-latch + 36px breakaway resistance) */}
+        {/* Tactile Magnetic Dwell Selector (Spring Physics + Tether + Detent Commit + 0.4s) */}
         <div
           ref={arenaRef}
           onPointerMove={handleArenaPointerMove}
           onPointerLeave={handleArenaPointerLeave}
-          className="relative mb-6 overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2"
+          className="relative mb-6 overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5"
         >
+          {/* SVG Elastic Tension Tether Layer (visible when tugging against magnetic latch) */}
+          {isMagneticEnabled && (
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-20 hidden h-full w-full sm:block"
+            >
+              <line
+                ref={tetherLineRef}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="0"
+                stroke="#a78bfa"
+                strokeWidth="1.25"
+                strokeDasharray="3 3"
+                strokeLinecap="round"
+                style={{ opacity: 0, transition: 'opacity 100ms ease' }}
+              />
+            </svg>
+          )}
+
+          {/* Expanding Ripple Ring on 0.4s Commit */}
+          {isMagneticEnabled && commitRipple && (
+            <span
+              key={commitRipple.id}
+              aria-hidden="true"
+              style={{ left: `${commitRipple.x}px`, top: `${commitRipple.y}px` }}
+              className="magnetic-commit-ripple pointer-events-none absolute z-20 hidden h-12 w-12 rounded-full border border-[#a78bfa] sm:block"
+            />
+          )}
+
+          {/* Spring-driven Magnetic Reticle + 0.4s Dwell Ring */}
           {isMagneticEnabled && (
             <div
               ref={cursorElRef}
               aria-hidden="true"
               style={{ opacity: 0, transition: 'opacity 180ms ease' }}
-              className="pointer-events-none absolute top-0 left-0 z-30 hidden h-11 w-11 items-center justify-center sm:flex"
+              className="pointer-events-none absolute top-0 left-0 z-30 hidden h-12 w-12 items-center justify-center sm:flex"
             >
-              <svg viewBox="0 0 44 44" className="h-11 w-11 -rotate-90">
+              <span
+                ref={innerBloomRef}
+                style={{ opacity: 0, transform: 'scale(0.45)' }}
+                className="absolute h-9 w-9 rounded-full bg-[#a78bfa]"
+              />
+              <svg viewBox="0 0 44 44" className="h-12 w-12 -rotate-90">
                 <circle
                   cx="22"
                   cy="22"
                   r={MAGNETIC_RING_RADIUS}
                   fill="none"
-                  stroke="rgba(134, 168, 137, 0.28)"
+                  stroke="rgba(167, 139, 250, 0.28)"
                   strokeWidth="1.25"
                 />
                 <circle
@@ -200,8 +244,8 @@ export function ProjectsSection() {
                   cy="22"
                   r={MAGNETIC_RING_RADIUS}
                   fill="none"
-                  stroke="#86a889"
-                  strokeWidth="2"
+                  stroke="#a78bfa"
+                  strokeWidth="2.25"
                   strokeLinecap="round"
                   strokeDasharray={MAGNETIC_RING_CIRCUMFERENCE}
                   strokeDashoffset={MAGNETIC_RING_CIRCUMFERENCE}
@@ -214,11 +258,19 @@ export function ProjectsSection() {
           <div
             role="group"
             aria-label="Selecionar projeto"
-            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
+            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
           >
             {REAL_PROJECTS.map((project, idx) => {
               const selected = idx === activeIndex;
               const isLatched = latchedIndex === idx;
+              const isCommitted = committedIndex === idx;
+              const isRejected = rejectedIndex === idx;
+              const bracketTone = selected
+                ? 'border-[var(--accent)] opacity-100'
+                : isLatched
+                  ? 'border-[var(--accent)]/80 opacity-90'
+                  : 'border-[var(--border-strong)] opacity-0';
+
               return (
                 <button
                   key={project.id}
@@ -227,7 +279,7 @@ export function ProjectsSection() {
                   aria-pressed={selected}
                   onPointerDown={(event) => recordPointerType(event.pointerType)}
                   onClick={(event) => {
-                    if (shouldIgnoreMouseClick(event.detail)) {
+                    if (shouldIgnoreMouseClick(event.detail, idx)) {
                       setDwellHint(
                         `Sem clique — mantenha o cursor 0.4s em "${project.title}" para abrir.`,
                       );
@@ -236,22 +288,44 @@ export function ProjectsSection() {
                     setActiveIndex(idx);
                     setDwellHint(null);
                   }}
-                  className={`relative min-h-[76px] cursor-pointer overflow-hidden rounded-sm border px-4 py-3.5 text-left transition-[border-color,background-color] duration-200 ${
+                  className={`relative min-h-[84px] cursor-pointer overflow-hidden rounded-sm border px-4 py-3.5 text-left transition-[border-color,background-color] duration-200 ${
+                    isCommitted ? 'magnetic-card-commit' : ''
+                  } ${isRejected ? 'magnetic-reject-shake' : ''} ${
                     selected
                       ? 'border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       : isLatched
-                        ? 'border-[var(--border-strong)] bg-[var(--bg-surface)]/80 text-[var(--text-primary)]'
+                        ? 'border-[var(--accent)]/55 bg-[var(--bg-surface)]/85 text-[var(--text-primary)]'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50'
                   }`}
                 >
+                  {/* Technical 6px Corner Detent Brackets that tighten on latch/select */}
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-1.5 left-1.5 h-2 w-2 border-t border-l transition-all duration-200 ${bracketTone}`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 border-t border-r transition-all duration-200 ${bracketTone}`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute bottom-1.5 left-1.5 h-2 w-2 border-b border-l transition-all duration-200 ${bracketTone}`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute right-1.5 bottom-1.5 h-2 w-2 border-r border-b transition-all duration-200 ${bracketTone}`}
+                  />
+
+                  {/* Top Hairline 0.4s Charge Rail */}
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left bg-[var(--accent)]"
                     style={{
                       transform: `scaleX(${selected ? 1 : isLatched ? dwellProgress : 0})`,
-                      transition: isLatched ? 'none' : 'transform 200ms ease-out',
+                      transition: isLatched ? 'none' : 'transform 220ms var(--ease-editorial)',
                     }}
                   />
+
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-baseline gap-2">
                       <span
@@ -263,7 +337,15 @@ export function ProjectsSection() {
                       </span>
                       <span className="text-sm font-semibold">{project.title}</span>
                     </span>
-                    <span className="hidden font-mono text-[10px] text-[var(--text-muted)] sm:inline">
+                    <span
+                      className={`hidden font-mono text-[10px] sm:inline ${
+                        selected
+                          ? 'text-[var(--accent)]'
+                          : isLatched
+                            ? 'text-[var(--text-primary)]'
+                            : 'text-[var(--text-muted)]'
+                      }`}
+                    >
                       {selected
                         ? 'Ativo'
                         : isLatched && dwellProgress > 0
@@ -273,7 +355,7 @@ export function ProjectsSection() {
                             : ''}
                     </span>
                   </div>
-                  <p className="mt-1 truncate font-mono text-[10px] text-[var(--text-muted)]">
+                  <p className="mt-1.5 truncate font-mono text-[10px] text-[var(--text-muted)]">
                     {project.status}
                   </p>
                 </button>
@@ -281,17 +363,34 @@ export function ProjectsSection() {
             })}
           </div>
 
-          <div
-            role="status"
-            aria-live="polite"
-            className="mt-2 flex items-center justify-between px-2 font-mono text-[10px] text-[var(--text-muted)]"
-          >
-            <span>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1.5 font-mono text-[10px] text-[var(--text-muted)]">
+            <span role="status" aria-live="polite">
               {dwellHint ??
                 (isMagneticEnabled
-                  ? 'Pouse o cursor 0.4s sobre um projeto para abrir o resumo (teclado e toque continuam ativos).'
+                  ? 'Pouse o cursor 0.4s sobre um card — sinta a trava magnética no centro (teclado e toque continuam ativos).'
                   : 'Toque ou use o teclado para alternar entre os projetos.')}
             </span>
+
+            {isMagneticEnabled && (
+              <button
+                type="button"
+                aria-pressed={soundEnabled}
+                onClick={toggleSound}
+                className={`inline-flex min-h-[28px] cursor-pointer items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[10px] transition-colors ${
+                  soundEnabled
+                    ? 'border-[var(--accent)]/60 bg-[var(--accent)]/12 text-[var(--accent)]'
+                    : 'border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    soundEnabled ? 'bg-[var(--accent)]' : 'bg-[var(--text-muted)]'
+                  }`}
+                />
+                <span>Som tátil: {soundEnabled ? 'On' : 'Off'}</span>
+              </button>
+            )}
           </div>
         </div>
 

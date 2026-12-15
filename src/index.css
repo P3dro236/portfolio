@@ -12,10 +12,10 @@
   --text-primary: #ecece7;
   --text-secondary: #a8aba5;
   --text-muted: #868a83;
-  --accent: #86a889;
-  --accent-editorial: #86a889;
-  --accent-editorial-on-paper: #315436;
-  --accent-active: #86a889;
+  --accent: #a78bfa;
+  --accent-editorial: #a78bfa;
+  --accent-editorial-on-paper: #5b21b6;
+  --accent-active: #a78bfa;
   --accent-done: #6faf84;
   --accent-warn: #d4a359;
 
@@ -477,11 +477,53 @@
 @keyframes project-crossfade {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 10px, 0) scale(0.992);
   }
   to {
     opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes magnetic-commit-ripple {
+  0% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.15);
+  }
+}
+
+@keyframes magnetic-card-commit {
+  0% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(0.982);
+  }
+  68% {
+    transform: scale(1.006);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes magnetic-reject-shake {
+  0%,
+  100% {
     transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  55% {
+    transform: translate3d(3px, 0, 0);
+  }
+  80% {
+    transform: translate3d(-1.5px, 0, 0);
   }
 }
 
@@ -545,7 +587,19 @@
 }
 
 .project-preview-crossfade {
-  animation: project-crossfade 380ms var(--ease-editorial) both;
+  animation: project-crossfade 420ms var(--ease-editorial) both;
+}
+
+.magnetic-commit-ripple {
+  animation: magnetic-commit-ripple 520ms var(--ease-editorial) forwards;
+}
+
+.magnetic-card-commit {
+  animation: magnetic-card-commit 360ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.magnetic-reject-shake {
+  animation: magnetic-reject-shake 240ms ease-out both;
 }
 
 /* Respect prefers-reduced-motion */

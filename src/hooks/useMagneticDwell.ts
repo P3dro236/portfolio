@@ -6,11 +6,19 @@ export const MAGNETIC_BREAKAWAY_PX = 36;
 export const MAGNETIC_RING_RADIUS = 19;
 export const MAGNETIC_RING_CIRCUMFERENCE = 2 * Math.PI * MAGNETIC_RING_RADIUS;
 
+type TactileSoundKind = 'latch' | 'commit' | 'release' | 'reject';
+
 interface UseMagneticDwellOptions {
   activeIndex: number;
   onActivate: (index: number) => void;
   dwellMs?: number;
   breakawayMarginPx?: number;
+}
+
+interface CommitRipple {
+  id: number;
+  x: number;
+  y: number;
 }
 
 function isFinePointerWithoutReducedMotion(): boolean {
@@ -20,6 +28,71 @@ function isFinePointerWithoutReducedMotion(): boolean {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = window.matchMedia('(pointer: fine)').matches;
   return !reduced && finePointer;
+}
+
+function playSynthesizedTick(ctxRef: React.MutableRefObject<AudioContext | null>, kind: TactileSoundKind) {
+  if (typeof window === 'undefined') return;
+  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+
+  try {
+    if (!ctxRef.current) {
+      ctxRef.current = new AudioCtx();
+    }
+    const ctx = ctxRef.current;
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (kind === 'latch') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.025);
+      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+      osc.start(now);
+      osc.stop(now + 0.03);
+    } else if (kind === 'commit') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.045);
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.065);
+    } else if (kind === 'release') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(210, now + 0.03);
+      gain.gain.setValueAtTime(0.028, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(170, now + 0.04);
+      gain.gain.setValueAtTime(0.03, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }
+  } catch {
+    // Ignore audio context restrictions gracefully
+  }
+}
+
+function closeAudioContext(ctxRef: React.MutableRefObject<AudioContext | null>) {
+  if (ctxRef.current) {
+    void ctxRef.current.close().catch(() => {});
+    ctxRef.current = null;
+  }
 }
 
 export function useMagneticDwell({
@@ -32,19 +105,33 @@ export function useMagneticDwell({
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const cursorElRef = useRef<HTMLDivElement | null>(null);
   const ringCircleRef = useRef<SVGCircleElement | null>(null);
+  const innerBloomRef = useRef<HTMLSpanElement | null>(null);
+  const tetherLineRef = useRef<SVGLineElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   const [latchedIndex, setLatchedIndex] = useState<number | null>(null);
   const [dwellProgress, setDwellProgress] = useState(0);
+  const [committedIndex, setCommittedIndex] = useState<number | null>(null);
+  const [rejectedIndex, setRejectedIndex] = useState<number | null>(null);
+  const [commitRipple, setCommitRipple] = useState<CommitRipple | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const [isMagneticEnabled] = useState(isFinePointerWithoutReducedMotion);
 
   const pointerRef = useRef({ x: 0, y: 0, inside: false });
   const lastPointerTypeRef = useRef<string>('mouse');
-  const smoothPosRef = useRef({ x: 0, y: 0 });
+  // True 2D damped spring state for cursor reticle
+  const springRef = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
+  // Smooth per-card spring offsets for physical counter-yield
+  const cardSpringRef = useRef<{ x: number; y: number }[]>([]);
   const latchedIdxRef = useRef<number | null>(null);
   const activeIndexRef = useRef(activeIndex);
   const onActivateRef = useRef(onActivate);
+  const soundEnabledRef = useRef(soundEnabled);
   const dwellStartRef = useRef<number | null>(null);
   const dwellTriggeredRef = useRef(false);
+  const rippleCounterRef = useRef(0);
+  const commitTimeoutRef = useRef<number | null>(null);
+  const rejectTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     activeIndexRef.current = activeIndex;
@@ -55,14 +142,39 @@ export function useMagneticDwell({
   }, [onActivate]);
 
   useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (commitTimeoutRef.current !== null) window.clearTimeout(commitTimeoutRef.current);
+      if (rejectTimeoutRef.current !== null) window.clearTimeout(rejectTimeoutRef.current);
+      closeAudioContext(audioCtxRef);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!isMagneticEnabled) return;
 
     let rafId = 0;
     let lastTime = 0;
 
+    const triggerCommitFeedback = (idx: number, cx: number, cy: number) => {
+      rippleCounterRef.current += 1;
+      setCommitRipple({ id: rippleCounterRef.current, x: cx, y: cy });
+      setCommittedIndex(idx);
+      if (soundEnabledRef.current) {
+        playSynthesizedTick(audioCtxRef, 'commit');
+      }
+      if (commitTimeoutRef.current !== null) window.clearTimeout(commitTimeoutRef.current);
+      commitTimeoutRef.current = window.setTimeout(() => {
+        setCommittedIndex(null);
+      }, 380);
+    };
+
     const tick = (now: number) => {
       if (lastTime === 0) lastTime = now;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
       const arena = arenaRef.current;
@@ -74,6 +186,9 @@ export function useMagneticDwell({
         const py = pointerRef.current.y;
         let targetX = px;
         let targetY = py;
+        let tugRatio = 0;
+        let cardCenterX = px;
+        let cardCenterY = py;
 
         let directHitIdx: number | null = null;
         if (pointerRef.current.inside) {
@@ -99,6 +214,9 @@ export function useMagneticDwell({
           dwellTriggeredRef.current = false;
           setLatchedIndex(latched);
           setDwellProgress(0);
+          if (soundEnabledRef.current) {
+            playSynthesizedTick(audioCtxRef, 'latch');
+          }
         } else if (latched !== null) {
           const cardEl = cardRefs.current[latched];
           if (cardEl) {
@@ -110,47 +228,62 @@ export function useMagneticDwell({
             const nearestX = Math.max(left, Math.min(px, right));
             const nearestY = Math.max(top, Math.min(py, bottom));
             const distOutside = Math.hypot(px - nearestX, py - nearestY);
+            tugRatio = Math.min(1, distOutside / breakawayMarginPx);
 
             if (distOutside > breakawayMarginPx) {
+              // Give snappy breakaway recoil toward the pointer when popping free
+              const dxPop = px - springRef.current.x;
+              const dyPop = py - springRef.current.y;
+              springRef.current.vx += dxPop * 6.5;
+              springRef.current.vy += dyPop * 6.5;
+
               latched = null;
               dwellStartRef.current = null;
               dwellTriggeredRef.current = false;
-              cardEl.style.transform = '';
               setLatchedIndex(null);
               setDwellProgress(0);
+              if (soundEnabledRef.current) {
+                playSynthesizedTick(audioCtxRef, 'release');
+              }
             }
           }
         }
         latchedIdxRef.current = latched;
 
-        cardRefs.current.forEach((cardEl, idx) => {
-          if (cardEl && idx !== latched) {
-            cardEl.style.transform = '';
-          }
-        });
-
         if (pointerRef.current.inside && latched !== null) {
           const cardEl = cardRefs.current[latched];
           if (cardEl) {
             const cr = cardEl.getBoundingClientRect();
-            const cardCx = cr.left - arenaRect.left + cr.width * 0.5;
-            const cardCy = cr.top - arenaRect.top + cr.height * 0.5;
+            cardCenterX = cr.left - arenaRect.left + cr.width * 0.5;
+            cardCenterY = cr.top - arenaRect.top + cr.height * 0.5;
 
-            const dx = px - cardCx;
-            const dy = py - cardCy;
+            // Non-linear rubber-band resistance: smooth asymptotic stretch up to 16px
+            const dx = px - cardCenterX;
+            const dy = py - cardCenterY;
             const stretchDist = Math.hypot(dx, dy);
-            const elastic = stretchDist > 0 ? Math.min(14, stretchDist * 0.14) : 0;
+            const maxStretch = 16;
+            const elastic = maxStretch * Math.tanh(stretchDist / 78);
             const ux = stretchDist > 0 ? dx / stretchDist : 0;
             const uy = stretchDist > 0 ? dy / stretchDist : 0;
 
-            targetX = cardCx + ux * elastic;
-            targetY = cardCy + uy * elastic;
+            targetX = cardCenterX + ux * elastic;
+            targetY = cardCenterY + uy * elastic;
 
-            const cardPull = stretchDist > 0 ? Math.min(6, stretchDist * 0.045) : 0;
-            cardEl.style.transform = `translate3d(${(ux * cardPull).toFixed(2)}px, ${(uy * cardPull).toFixed(2)}px, 0)`;
+            // Smooth card counter-yield toward pull (up to 6.5px)
+            const desiredCardX = ux * Math.min(6.5, stretchDist * 0.05);
+            const desiredCardY = uy * Math.min(5.5, stretchDist * 0.045);
+            const cs = cardSpringRef.current[latched] ?? { x: 0, y: 0 };
+            const cardAlpha = 1 - Math.exp(-dt * 14);
+            cs.x += (desiredCardX - cs.x) * cardAlpha;
+            cs.y += (desiredCardY - cs.y) * cardAlpha;
+            cardSpringRef.current[latched] = cs;
+
+            const tiltDeg = (cs.x / 6.5) * 0.85;
+            cardEl.style.transform = `translate3d(${cs.x.toFixed(2)}px, ${cs.y.toFixed(2)}px, 0) rotate(${tiltDeg.toFixed(2)}deg)`;
           }
         } else if (pointerRef.current.inside) {
-          let closestDist = 90;
+          // Smooth proximity gravity when gliding near a card (up to 105px)
+          let closestDist = 105;
           let closestCx = targetX;
           let closestCy = targetY;
 
@@ -169,22 +302,69 @@ export function useMagneticDwell({
             }
           });
 
-          if (closestDist < 90) {
-            const factor = (1 - closestDist / 90) * 0.28;
+          if (closestDist < 105) {
+            const norm = 1 - closestDist / 105;
+            const factor = norm * norm * 0.34;
             targetX = px + (closestCx - px) * factor;
             targetY = py + (closestCy - py) * factor;
           }
         }
 
-        const stiffness = latched !== null ? 14 : 11;
-        const alpha = 1 - Math.exp(-dt * stiffness);
-        smoothPosRef.current.x += (targetX - smoothPosRef.current.x) * alpha;
-        smoothPosRef.current.y += (targetY - smoothPosRef.current.y) * alpha;
+        // Relax non-latched cards smoothly back to rest
+        cardRefs.current.forEach((cardEl, idx) => {
+          if (!cardEl || idx === latched) return;
+          const cs = cardSpringRef.current[idx];
+          if (cs && (Math.abs(cs.x) > 0.05 || Math.abs(cs.y) > 0.05)) {
+            const relaxAlpha = 1 - Math.exp(-dt * 12);
+            cs.x *= 1 - relaxAlpha;
+            cs.y *= 1 - relaxAlpha;
+            cardEl.style.transform = `translate3d(${cs.x.toFixed(2)}px, ${cs.y.toFixed(2)}px, 0)`;
+          } else if (cardEl.style.transform) {
+            cardEl.style.transform = '';
+            if (cs) {
+              cs.x = 0;
+              cs.y = 0;
+            }
+          }
+        });
 
-        const scale = latched !== null ? 1.24 : 1;
+        // True damped spring integration for the reticle (crisp overshoot on latch & release!)
+        const stiffness = latched !== null ? 360 : 250;
+        const damping = latched !== null ? 24 : 22;
+        const s = springRef.current;
+        const ax = (targetX - s.x) * stiffness - s.vx * damping;
+        const ay = (targetY - s.y) * stiffness - s.vy * damping;
+        s.vx += ax * dt;
+        s.vy += ay * dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+
+        // Subtle elastic squash/stretch along velocity vector when moving fast
+        const speed = Math.hypot(s.vx, s.vy);
+        const speedStretch = Math.min(0.14, speed / 4200);
+        const baseScale = latched !== null ? 1.24 + tugRatio * 0.08 : 1;
+        const scaleX = baseScale * (1 + speedStretch);
+        const scaleY = baseScale * (1 - speedStretch * 0.65);
+
         cursorEl.style.opacity = pointerRef.current.inside ? '1' : '0';
-        cursorEl.style.transform = `translate3d(${smoothPosRef.current.x.toFixed(1)}px, ${smoothPosRef.current.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale})`;
+        cursorEl.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
 
+        // Render elastic tension tether line when pulling away from a latched card
+        if (tetherLineRef.current) {
+          const pullDist = Math.hypot(px - s.x, py - s.y);
+          if (pointerRef.current.inside && latched !== null && pullDist > 12) {
+            const tetherOpacity = Math.min(0.65, ((pullDist - 12) / 55) * 0.65);
+            tetherLineRef.current.setAttribute('x1', s.x.toFixed(1));
+            tetherLineRef.current.setAttribute('y1', s.y.toFixed(1));
+            tetherLineRef.current.setAttribute('x2', px.toFixed(1));
+            tetherLineRef.current.setAttribute('y2', py.toFixed(1));
+            tetherLineRef.current.style.opacity = tetherOpacity.toFixed(2);
+          } else {
+            tetherLineRef.current.style.opacity = '0';
+          }
+        }
+
+        // 0.4s dwell timer + smooth SVG ring & radial inner bloom
         if (latched !== null && activeIndexRef.current !== latched) {
           if (dwellStartRef.current === null) {
             dwellStartRef.current = now;
@@ -195,10 +375,15 @@ export function useMagneticDwell({
           if (ringCircleRef.current) {
             ringCircleRef.current.style.strokeDashoffset = `${(MAGNETIC_RING_CIRCUMFERENCE * (1 - pct)).toFixed(2)}`;
           }
+          if (innerBloomRef.current) {
+            innerBloomRef.current.style.opacity = (pct * 0.22).toFixed(2);
+            innerBloomRef.current.style.transform = `scale(${(0.45 + pct * 0.55).toFixed(3)})`;
+          }
           setDwellProgress(pct);
 
           if (pct >= 1 && !dwellTriggeredRef.current) {
             dwellTriggeredRef.current = true;
+            triggerCommitFeedback(latched, cardCenterX, cardCenterY);
             onActivateRef.current(latched);
           }
         } else {
@@ -206,6 +391,10 @@ export function useMagneticDwell({
           dwellTriggeredRef.current = false;
           if (ringCircleRef.current) {
             ringCircleRef.current.style.strokeDashoffset = `${MAGNETIC_RING_CIRCUMFERENCE}`;
+          }
+          if (innerBloomRef.current) {
+            innerBloomRef.current.style.opacity = '0';
+            innerBloomRef.current.style.transform = 'scale(0.45)';
           }
         }
       }
@@ -231,7 +420,7 @@ export function useMagneticDwell({
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
     if (!pointerRef.current.inside) {
-      smoothPosRef.current = { x, y };
+      springRef.current = { x, y, vx: 0, vy: 0 };
     }
     pointerRef.current = { x, y, inside: true };
   }, []);
@@ -242,9 +431,9 @@ export function useMagneticDwell({
     dwellStartRef.current = null;
     setLatchedIndex(null);
     setDwellProgress(0);
-    cardRefs.current.forEach((el) => {
-      if (el) el.style.transform = '';
-    });
+    if (tetherLineRef.current) {
+      tetherLineRef.current.style.opacity = '0';
+    }
   }, []);
 
   const registerCard = useCallback((index: number) => {
@@ -258,23 +447,52 @@ export function useMagneticDwell({
   }, []);
 
   const shouldIgnoreMouseClick = useCallback(
-    (clickDetail: number) => {
-      return isMagneticEnabled && clickDetail > 0 && lastPointerTypeRef.current === 'mouse';
+    (clickDetail: number, cardIndex?: number) => {
+      const ignored =
+        isMagneticEnabled && clickDetail > 0 && lastPointerTypeRef.current === 'mouse';
+      if (ignored && typeof cardIndex === 'number') {
+        setRejectedIndex(cardIndex);
+        if (soundEnabledRef.current) {
+          playSynthesizedTick(audioCtxRef, 'reject');
+        }
+        if (rejectTimeoutRef.current !== null) window.clearTimeout(rejectTimeoutRef.current);
+        rejectTimeoutRef.current = window.setTimeout(() => {
+          setRejectedIndex(null);
+        }, 260);
+      }
+      return ignored;
     },
     [isMagneticEnabled],
   );
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        playSynthesizedTick(audioCtxRef, 'latch');
+      }
+      return next;
+    });
+  }, []);
 
   return {
     arenaRef,
     cursorElRef,
     ringCircleRef,
+    innerBloomRef,
+    tetherLineRef,
     latchedIndex,
     dwellProgress,
+    committedIndex,
+    rejectedIndex,
+    commitRipple,
+    soundEnabled,
     isMagneticEnabled,
     registerCard,
     handleArenaPointerMove,
     handleArenaPointerLeave,
     recordPointerType,
     shouldIgnoreMouseClick,
+    toggleSound,
   };
 }
