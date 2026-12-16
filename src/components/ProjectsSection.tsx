@@ -197,7 +197,7 @@ export function ProjectsSection() {
                 y1="0"
                 x2="0"
                 y2="0"
-                stroke="#a78bfa"
+                stroke="var(--accent)"
                 strokeWidth="1.25"
                 strokeDasharray="3 3"
                 strokeLinecap="round"
@@ -212,7 +212,7 @@ export function ProjectsSection() {
               key={commitRipple.id}
               aria-hidden="true"
               style={{ left: `${commitRipple.x}px`, top: `${commitRipple.y}px` }}
-              className="magnetic-commit-ripple pointer-events-none absolute z-20 hidden h-12 w-12 rounded-full border border-[#a78bfa] sm:block"
+              className="magnetic-commit-ripple pointer-events-none absolute z-20 hidden h-12 w-12 rounded-full border border-[var(--accent)] sm:block"
             />
           )}
 
@@ -227,7 +227,7 @@ export function ProjectsSection() {
               <span
                 ref={innerBloomRef}
                 style={{ opacity: 0, transform: 'scale(0.45)' }}
-                className="absolute h-9 w-9 rounded-full bg-[#a78bfa]"
+                className="absolute h-9 w-9 rounded-full bg-[var(--accent)]"
               />
               <svg viewBox="0 0 44 44" className="h-12 w-12 -rotate-90">
                 <circle
@@ -235,7 +235,7 @@ export function ProjectsSection() {
                   cy="22"
                   r={MAGNETIC_RING_RADIUS}
                   fill="none"
-                  stroke="rgba(167, 139, 250, 0.28)"
+                  stroke="rgba(217, 107, 67, 0.28)"
                   strokeWidth="1.25"
                 />
                 <circle
@@ -244,7 +244,7 @@ export function ProjectsSection() {
                   cy="22"
                   r={MAGNETIC_RING_RADIUS}
                   fill="none"
-                  stroke="#a78bfa"
+                  stroke="var(--accent)"
                   strokeWidth="2.25"
                   strokeLinecap="round"
                   strokeDasharray={MAGNETIC_RING_CIRCUMFERENCE}

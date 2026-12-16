@@ -31,7 +31,7 @@ const AGENT_STATUS_STYLES: Record<AgentStatus, { dot: string; label: string }> =
 };
 
 const AGENT_ACCENTS: Record<AgentId, { color: string }> = {
-  orchestrator: { color: '#a78bfa' },
+  orchestrator: { color: 'var(--accent)' },
   architect: { color: '#ecece7' },
   developer: { color: '#a8aba5' },
   auditor: { color: '#d4a359' },
