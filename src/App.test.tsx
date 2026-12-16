@@ -47,13 +47,12 @@ describe('App integration flow', () => {
     expect(screen.getByTestId('simulated-site-blank')).toBeInTheDocument();
     expect(screen.getByTestId('agent-workspace-panel')).toBeInTheDocument();
 
-    // Playback controls & mobile tabs are rendered and interactive
+    // Playback controls & mobile tabs are rendered and interactive (speed fixed at 3x, no toggle)
     expect(screen.getByTestId('demo-play-pause')).toBeInTheDocument();
     expect(screen.getByTestId('demo-prev-step')).toBeInTheDocument();
     expect(screen.getByTestId('demo-next-step')).toBeInTheDocument();
-    expect(screen.getByTestId('demo-speed-toggle')).toHaveTextContent('1x');
-    fireEvent.click(screen.getByTestId('demo-speed-toggle'));
-    expect(screen.getByTestId('demo-speed-toggle')).toHaveTextContent('2x');
+    expect(screen.queryByTestId('demo-speed-toggle')).not.toBeInTheDocument();
+    expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'split');
 
     const siteTab = screen.getByTestId('demo-mobile-tab-site');
     const docsTab = screen.getByTestId('demo-mobile-tab-docs');
@@ -62,8 +61,11 @@ describe('App integration flow', () => {
     expect(docsTab).toHaveAttribute('aria-selected', 'true');
 
     act(() => {
-      vi.advanceTimersByTime(80000);
+      vi.advanceTimersByTime(35000);
     });
+
+    expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'showcase');
+    expect(screen.queryByTestId('demo-mobile-tab-site')).not.toBeInTheDocument();
 
     const restartBtn = screen.getByTestId('restart-simulation-button');
     expect(restartBtn).toBeInTheDocument();
@@ -73,7 +75,7 @@ describe('App integration flow', () => {
     expect(screen.queryByTestId('expanded-workbench')).not.toBeInTheDocument();
   });
 
-  it('completes the entire 24-step simulation at default 1x speed without stalling', () => {
+  it('completes the entire 24-step simulation at default 3x speed and enters showcase layout', () => {
     render(<App />);
     fireEvent.click(screen.getByTestId('prompt-send-button'));
 
@@ -81,17 +83,116 @@ describe('App integration flow', () => {
       vi.advanceTimersByTime(SEND_ANIMATION_MS);
     });
 
-    // Advance step-by-step in 1x speed across the full ~79s timeline (in 500ms increments so every tick renders)
-    for (let elapsed = 0; elapsed < 90000; elapsed += 500) {
+    // Advance step-by-step at default 3x speed across the full ~79s simulated timeline (~26.5s wall time)
+    for (let elapsed = 0; elapsed < 32000; elapsed += 250) {
       act(() => {
-        vi.advanceTimersByTime(500);
+        vi.advanceTimersByTime(250);
       });
     }
 
+    expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'showcase');
+    expect(screen.getByTestId('demo-browser-stage')).toBeInTheDocument();
+    expect(screen.getByTestId('demo-docs-stage')).toBeInTheDocument();
     expect(screen.getByTestId('workspace-document-body')).toHaveTextContent(
       'Resumo Executivo da Entrega',
     );
     expect(screen.getByTestId('demo-play-pause')).toBeDisabled();
     expect(screen.getByTestId('demo-skip-end')).toBeDisabled();
+  });
+
+  it('runs FLIP + clip-path Web Animations on completion, cancels on prevStep, and skips under reduced motion', () => {
+    const cancelSpy = vi.fn();
+    const animateSpy = vi.fn(() => ({ cancel: cancelSpy }) as unknown as Animation);
+    const originalAnimate = Element.prototype.animate;
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: animateSpy,
+    });
+
+    try {
+      const { unmount } = render(<App />);
+      fireEvent.click(screen.getByTestId('prompt-send-button'));
+      act(() => {
+        vi.advanceTimersByTime(SEND_ANIMATION_MS);
+      });
+
+      const browserStage = screen.getByTestId('demo-browser-stage');
+      const docsStage = screen.getByTestId('demo-docs-stage');
+
+      // Mock split-mode rects before completion, then full-vw stacked showcase rects after completion
+      let isShowcase = false;
+      vi.spyOn(browserStage, 'getBoundingClientRect').mockImplementation(
+        () =>
+          (isShowcase
+            ? { left: 32, top: 180, width: 1376, height: 816, right: 1408, bottom: 996, x: 32, y: 180, toJSON: () => {} }
+            : { left: 24, top: 180, width: 690, height: 616, right: 714, bottom: 796, x: 24, y: 180, toJSON: () => {} }) as DOMRect,
+      );
+      vi.spyOn(docsStage, 'getBoundingClientRect').mockImplementation(
+        () =>
+          (isShowcase
+            ? { left: 32, top: 1012, width: 1376, height: 648, right: 1408, bottom: 1660, x: 32, y: 1012, toJSON: () => {} }
+            : { left: 726, top: 180, width: 666, height: 616, right: 1392, bottom: 796, x: 726, y: 180, toJSON: () => {} }) as DOMRect,
+      );
+
+      // Trigger skipToEnd: capturePreCompleteRects reads split rects, then layout flips to showcase
+      const origSkipClick = () => {
+        // Flip mock rects immediately after synchronous capture on skip click
+        const origBrowserRect = browserStage.getBoundingClientRect;
+        let browserReads = 0;
+        vi.spyOn(browserStage, 'getBoundingClientRect').mockImplementation(() => {
+          browserReads += 1;
+          isShowcase = browserReads > 1;
+          return origBrowserRect.call(browserStage);
+        });
+        fireEvent.click(screen.getByTestId('demo-skip-end'));
+      };
+      origSkipClick();
+
+      expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'showcase');
+      expect(animateSpy).toHaveBeenCalledTimes(2);
+
+      // Verify both browser and docs animations include clipPath with right & bottom insets
+      const [browserFrames] = animateSpy.mock.calls[0] as unknown as [Keyframe[]];
+      const [docsFrames] = animateSpy.mock.calls[1] as unknown as [Keyframe[]];
+      expect(String(browserFrames[0].clipPath)).toContain('inset(0px 686.0px 200.0px 0px round 0.75rem)');
+      expect(String(docsFrames[0].clipPath)).toContain('inset(0px 710.0px 32.0px 0px round 0.75rem)');
+
+      // Clicking prevStep cancels active animations and restores split layout + mobile tabs
+      fireEvent.click(screen.getByTestId('demo-prev-step'));
+      expect(cancelSpy).toHaveBeenCalled();
+      expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'split');
+      expect(screen.getByTestId('demo-mobile-tab-site')).toBeInTheDocument();
+
+      unmount();
+
+      // Under prefers-reduced-motion: reduce, animate must NOT be called
+      animateSpy.mockClear();
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }));
+
+      render(<App />);
+      fireEvent.click(screen.getByTestId('prompt-send-button'));
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      fireEvent.click(screen.getByTestId('demo-skip-end'));
+      expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'showcase');
+      expect(animateSpy).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(Element.prototype, 'animate', {
+        configurable: true,
+        writable: true,
+        value: originalAnimate,
+      });
+    }
   });
 });

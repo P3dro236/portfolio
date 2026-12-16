@@ -308,6 +308,10 @@
   margin-right: auto;
 }
 
+.demo-completed-showcase .raw-html-preview.css-layout .kova-container {
+  max-width: 1320px;
+}
+
 .raw-html-preview.css-layout .kova-header-inner {
   display: flex;
   align-items: center;

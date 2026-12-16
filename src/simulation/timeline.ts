@@ -10,6 +10,7 @@ import type {
 import { DEMO_PROMPT, INITIAL_FILE_STATUSES } from './workspaceData';
 
 export const SEND_ANIMATION_MS = 350;
+export const DEFAULT_SIMULATION_SPEED = 3;
 
 const AGENT_META: Record<AgentId, { name: string; role: string }> = {
   orchestrator: { name: 'Orchestrator', role: 'Coordenação' },
@@ -1040,7 +1041,7 @@ export function createInitialSnapshot(
     stepElapsedMs: 0,
     writeRatio: 1,
     isPaused: false,
-    speed: 1,
+    speed: DEFAULT_SIMULATION_SPEED,
     submittedPrompt,
     activeAgent: null,
     activeStepLabel: 'Aguardando envio do prompt pelo visitante',
@@ -1112,7 +1113,7 @@ export function buildSnapshotAtStep(
   options?: {
     stepElapsedMs?: number;
     isPaused?: boolean;
-    speed?: 1 | 2;
+    speed?: number;
   },
 ): SimulationSnapshot {
   if (stepIndex < 0) {
@@ -1138,7 +1139,7 @@ export function buildSnapshotAtStep(
   const current = TIMELINE_STEPS[clampedIndex];
   const stepElapsedMs = options?.stepElapsedMs ?? current.durationMs;
   const isPaused = options?.isPaused ?? false;
-  const speed = options?.speed ?? 1;
+  const speed = options?.speed ?? DEFAULT_SIMULATION_SPEED;
   const writeRatio = computeWriteRatio(clampedIndex, stepElapsedMs, reducedMotion);
   const { touchedFileCount, hasLiveFileActivity } = summarizeFiles(mergedFiles);
 

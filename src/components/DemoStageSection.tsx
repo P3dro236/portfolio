@@ -1,5 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
-import { useSimulationTimeline } from '../simulation/useSimulationTimeline';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  prefersReducedMotion,
+  useSimulationTimeline,
+} from '../simulation/useSimulationTimeline';
 import { AgentStatusBar } from './AgentStatusBar';
 import { AgentWorkspacePanel } from './AgentWorkspacePanel';
 import { FloatingPromptBox } from './FloatingPromptBox';
@@ -17,6 +20,20 @@ import { WindowsFileExplorer } from './WindowsFileExplorer';
 
 export function DemoStageSection() {
   const demoStageRef = useRef<HTMLElement | null>(null);
+  const browserWrapRef = useRef<HTMLDivElement | null>(null);
+  const docsWrapRef = useRef<HTMLDivElement | null>(null);
+  const preCompleteRectsRef = useRef<{ browser: DOMRect | null; docs: DOMRect | null } | null>(
+    null,
+  );
+  const activeAnimsRef = useRef<Animation[]>([]);
+
+  const capturePreCompleteRects = useCallback(() => {
+    preCompleteRectsRef.current = {
+      browser: browserWrapRef.current?.getBoundingClientRect() ?? null,
+      docs: docsWrapRef.current?.getBoundingClientRect() ?? null,
+    };
+  }, []);
+
   const {
     snapshot,
     submitPrompt,
@@ -24,10 +41,141 @@ export function DemoStageSection() {
     togglePause,
     prevStep,
     nextStep,
-    toggleSpeed,
     skipToEnd,
-  } = useSimulationTimeline(demoStageRef);
+  } = useSimulationTimeline(demoStageRef, capturePreCompleteRects);
   const [mobileTab, setMobileTab] = useState<'site' | 'docs'>('site');
+
+  const isCompleted = snapshot.phase === 'completed';
+
+  // Fluid FLIP + clip-path transition when simulation completes:
+  // - Mock site expands smoothly to full padded viewport width & nearly full viewport height (zero distortion).
+  // - Files & documents panel glides smoothly from the side column to beneath the mock site.
+  useLayoutEffect(() => {
+    const cancelActiveAnims = () => {
+      activeAnimsRef.current.forEach((anim) => anim.cancel());
+      activeAnimsRef.current = [];
+    };
+
+    cancelActiveAnims();
+
+    if (!isCompleted) {
+      preCompleteRectsRef.current = null;
+      return;
+    }
+
+    const captured = preCompleteRectsRef.current;
+    preCompleteRectsRef.current = null;
+
+    if (prefersReducedMotion()) {
+      return;
+    }
+
+    const browserEl = browserWrapRef.current;
+    const docsEl = docsWrapRef.current;
+    const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+    if (browserEl && typeof browserEl.animate === 'function') {
+      if (captured?.browser && captured.browser.width > 0 && captured.browser.height > 0) {
+        const lastBrowser = browserEl.getBoundingClientRect();
+        const dx = captured.browser.left - lastBrowser.left;
+        const dy = captured.browser.top - lastBrowser.top;
+        const rightInset = Math.max(0, lastBrowser.width - captured.browser.width);
+        const bottomInset = Math.max(0, lastBrowser.height - captured.browser.height);
+
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1 || rightInset > 1 || bottomInset > 1) {
+          const browserAnim = browserEl.animate(
+            [
+              {
+                transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`,
+                clipPath: `inset(0px ${rightInset.toFixed(1)}px ${bottomInset.toFixed(1)}px 0px round 0.75rem)`,
+              },
+              {
+                transform: 'translate3d(0px, 0px, 0px)',
+                clipPath: 'inset(0px 0px 0px 0px round 0.75rem)',
+              },
+            ],
+            {
+              duration: 720,
+              easing,
+              fill: 'none',
+            },
+          );
+          activeAnimsRef.current.push(browserAnim);
+        }
+      } else {
+        const browserEntranceAnim = browserEl.animate(
+          [
+            { transform: 'translate3d(0px, -16px, 0)', opacity: 0 },
+            { transform: 'translate3d(0px, 0px, 0px)', opacity: 1 },
+          ],
+          {
+            duration: 540,
+            easing,
+            fill: 'none',
+          },
+        );
+        activeAnimsRef.current.push(browserEntranceAnim);
+      }
+    }
+
+    if (docsEl && typeof docsEl.animate === 'function') {
+      const lastDocs = docsEl.getBoundingClientRect();
+      if (captured?.docs && captured.docs.width > 0 && captured.docs.height > 0) {
+        const dx = captured.docs.left - lastDocs.left;
+        const dy = captured.docs.top - lastDocs.top;
+        const rightInset = Math.max(0, lastDocs.width - captured.docs.width);
+        const bottomInset = Math.max(0, lastDocs.height - captured.docs.height);
+
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1 || rightInset > 1 || bottomInset > 1) {
+          const docsAnim = docsEl.animate(
+            [
+              {
+                transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`,
+                clipPath: `inset(0px ${rightInset.toFixed(1)}px ${bottomInset.toFixed(1)}px 0px round 0.75rem)`,
+                opacity: 0.85,
+              },
+              {
+                transform: 'translate3d(0px, 0px, 0px)',
+                clipPath: 'inset(0px 0px 0px 0px round 0.75rem)',
+                opacity: 1,
+              },
+            ],
+            {
+              duration: 780,
+              easing,
+              fill: 'none',
+            },
+          );
+          activeAnimsRef.current.push(docsAnim);
+        }
+      } else {
+        const docsEntranceAnim = docsEl.animate(
+          [
+            { transform: 'translate3d(0px, -24px, 0)', opacity: 0 },
+            { transform: 'translate3d(0px, 0px, 0px)', opacity: 1 },
+          ],
+          {
+            duration: 540,
+            easing,
+            fill: 'none',
+          },
+        );
+        activeAnimsRef.current.push(docsEntranceAnim);
+      }
+    }
+
+    const handleResize = () => {
+      cancelActiveAnims();
+    };
+    if (activeAnimsRef.current.length > 0) {
+      window.addEventListener('resize', handleResize, { passive: true });
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      cancelActiveAnims();
+    };
+  }, [isCompleted]);
 
   // Keep AgentStatusBar's actions prop referentially stable during progressive typing ticks
   const explorerAction = useMemo(
@@ -54,13 +202,15 @@ export function DemoStageSection() {
       id="demo-stage"
       ref={demoStageRef}
       aria-label="Experiência interativa de desenvolvimento assistido por IA"
-      className="scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)]"
+      className="scroll-mt-16 overflow-x-clip border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)]"
     >
       <div
-        className={`mx-auto px-3 sm:px-6 ${
-          snapshot.isBrowserExpanded
-            ? 'max-w-[1680px] py-3 sm:py-4'
-            : 'max-w-[1120px] py-20 sm:py-28'
+        className={`mx-auto ${
+          !snapshot.isBrowserExpanded
+            ? 'max-w-[1120px] px-4 py-20 sm:px-8 sm:py-28'
+            : isCompleted
+              ? 'w-full max-w-none px-4 py-3 sm:px-6 sm:py-4 lg:px-8'
+              : 'max-w-[1680px] px-3 py-3 sm:px-6 sm:py-4'
         }`}
       >
         {!snapshot.isBrowserExpanded ? (
@@ -95,7 +245,12 @@ export function DemoStageSection() {
         ) : (
           <div
             data-testid="expanded-workbench"
-            className="lg:flex lg:h-[clamp(580px,calc(100svh-5.25rem),840px)] lg:flex-col"
+            data-layout-mode={isCompleted ? 'showcase' : 'split'}
+            className={
+              isCompleted
+                ? 'demo-completed-showcase flex flex-col'
+                : 'lg:flex lg:h-[clamp(580px,calc(100svh-5.25rem),840px)] lg:flex-col'
+            }
           >
             {/* Compact submitted prompt bar + Visible playback controls */}
             <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5">
@@ -117,7 +272,7 @@ export function DemoStageSection() {
                 aria-label="Controles de reprodução da simulação"
                 className="flex flex-wrap items-center gap-1.5"
               >
-                {snapshot.reducedMotion && snapshot.phase !== 'completed' && (
+                {snapshot.reducedMotion && !isCompleted && (
                   <span className="hidden rounded border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-1 text-[10px] text-[var(--text-secondary)] sm:inline-block">
                     Avanço manual (Movimento reduzido)
                   </span>
@@ -140,7 +295,7 @@ export function DemoStageSection() {
                   type="button"
                   data-testid="demo-play-pause"
                   aria-label={snapshot.isPaused ? 'Continuar simulação' : 'Pausar simulação'}
-                  disabled={snapshot.phase === 'completed'}
+                  disabled={isCompleted}
                   onClick={togglePause}
                   className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-editorial)] disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-[34px]"
                 >
@@ -172,25 +327,10 @@ export function DemoStageSection() {
 
                 <button
                   type="button"
-                  data-testid="demo-speed-toggle"
-                  aria-pressed={snapshot.speed === 2}
-                  aria-label={`Velocidade atual ${snapshot.speed}x. Alternar entre 1x e 2x`}
-                  onClick={toggleSpeed}
-                  className={`tabular-nums inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border px-2.5 text-xs font-medium transition-colors lg:min-h-[34px] lg:min-w-[36px] ${
-                    snapshot.speed === 2
-                      ? 'border-[var(--accent-editorial)] bg-[var(--accent-editorial)]/18 text-[var(--text-primary)]'
-                      : 'border-[var(--border-hairline)] bg-[var(--bg-recessed)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {snapshot.speed}x
-                </button>
-
-                <button
-                  type="button"
                   data-testid="demo-skip-end"
                   aria-label="Pular para o resultado"
                   title="Pular para o resultado"
-                  disabled={snapshot.phase === 'completed'}
+                  disabled={isCompleted}
                   onClick={skipToEnd}
                   className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent-editorial)] disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-[34px]"
                 >
@@ -224,48 +364,62 @@ export function DemoStageSection() {
               actions={explorerAction}
             />
 
-            {/* Mobile & Tablet (< 1024px) Site / Documentos Switcher Tabs */}
-            <div
-              role="tablist"
-              aria-label="Alternar entre Site e Documentos"
-              className="mb-2 grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 lg:hidden"
-            >
-              <button
-                type="button"
-                role="tab"
-                data-testid="demo-mobile-tab-site"
-                aria-selected={mobileTab === 'site'}
-                onClick={() => setMobileTab('site')}
-                className={`min-h-[48px] cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  mobileTab === 'site'
-                    ? 'bg-[var(--accent-editorial)]/18 text-[var(--text-primary)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Site
-              </button>
-              <button
-                type="button"
-                role="tab"
-                data-testid="demo-mobile-tab-docs"
-                aria-selected={mobileTab === 'docs'}
-                onClick={() => setMobileTab('docs')}
-                className={`min-h-[48px] cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  mobileTab === 'docs'
-                    ? 'bg-[var(--accent-editorial)]/18 text-[var(--text-primary)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Documentos
-              </button>
-            </div>
-
-            {/* Integrated ~50/50 Browser & Large Document Reader */}
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)]">
+            {/* Mobile & Tablet (< 1024px) Site / Documentos Switcher Tabs (only while running) */}
+            {!isCompleted && (
               <div
-                className={`h-[70svh] min-h-[480px] flex-col lg:flex lg:h-full lg:min-h-0 ${
-                  mobileTab === 'site' ? 'flex' : 'hidden'
-                }`}
+                role="tablist"
+                aria-label="Alternar entre Site e Documentos"
+                className="mb-2 grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 lg:hidden"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="demo-mobile-tab-site"
+                  aria-selected={mobileTab === 'site'}
+                  onClick={() => setMobileTab('site')}
+                  className={`min-h-[48px] cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors ${
+                    mobileTab === 'site'
+                      ? 'bg-[var(--accent-editorial)]/18 text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Site
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  data-testid="demo-mobile-tab-docs"
+                  aria-selected={mobileTab === 'docs'}
+                  onClick={() => setMobileTab('docs')}
+                  className={`min-h-[48px] cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors ${
+                    mobileTab === 'docs'
+                      ? 'bg-[var(--accent-editorial)]/18 text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  Documentos
+                </button>
+              </div>
+            )}
+
+            {/* Split 50/50 while running → Full-viewport Mock Site + Bottom Documents Showcase on completion */}
+            <div
+              className={
+                isCompleted
+                  ? 'grid grid-cols-1 gap-4'
+                  : 'grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)]'
+              }
+            >
+              <div
+                ref={browserWrapRef}
+                data-testid="demo-browser-stage"
+                className={
+                  isCompleted
+                    ? 'relative z-10 flex h-[calc(100svh-6.5rem)] min-h-[540px] flex-col sm:h-[calc(100svh-5.5rem)] lg:h-[calc(100svh-5.25rem)] lg:min-h-[620px]'
+                    : `h-[70svh] min-h-[480px] flex-col lg:flex lg:h-full lg:min-h-0 ${
+                        mobileTab === 'site' ? 'flex' : 'hidden'
+                      }`
+                }
               >
                 <SimulatedBrowser
                   phase={snapshot.phase}
@@ -278,9 +432,15 @@ export function DemoStageSection() {
               </div>
 
               <div
-                className={`h-[70svh] min-h-[480px] flex-col lg:flex lg:h-full lg:min-h-0 ${
-                  mobileTab === 'docs' ? 'flex' : 'hidden'
-                }`}
+                ref={docsWrapRef}
+                data-testid="demo-docs-stage"
+                className={
+                  isCompleted
+                    ? 'relative z-0 flex h-[clamp(500px,72svh,760px)] flex-col'
+                    : `h-[70svh] min-h-[480px] flex-col lg:flex lg:h-full lg:min-h-0 ${
+                        mobileTab === 'docs' ? 'flex' : 'hidden'
+                      }`
+                }
               >
                 <AgentWorkspacePanel snapshot={snapshot} />
               </div>

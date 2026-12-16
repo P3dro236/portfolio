@@ -92,10 +92,13 @@ describe('useSimulationTimeline', () => {
     expect(result.current.snapshot.isBrowserExpanded).toBe(false);
   });
 
-  it('supports pause, step navigation, 2x speed, skipToEnd, and manual-step under prefers-reduced-motion', () => {
+  it('supports pause, step navigation, default 3x speed, skipToEnd, and manual-step under prefers-reduced-motion', () => {
     const el = document.createElement('section');
     const ref = { current: el };
-    const { result } = renderHook(() => useSimulationTimeline(ref));
+    const onBeforeComplete = vi.fn();
+    const { result } = renderHook(() => useSimulationTimeline(ref, onBeforeComplete));
+
+    expect(result.current.snapshot.speed).toBe(3);
 
     act(() => {
       result.current.submitPrompt();
@@ -104,6 +107,7 @@ describe('useSimulationTimeline', () => {
       vi.advanceTimersByTime(SEND_ANIMATION_MS);
     });
     expect(result.current.snapshot.stepIndex).toBe(0);
+    expect(result.current.snapshot.speed).toBe(3);
 
     // Pause and navigate steps manually
     act(() => {
@@ -122,15 +126,11 @@ describe('useSimulationTimeline', () => {
     });
     expect(result.current.snapshot.stepIndex).toBe(0);
 
-    // Toggle 2x speed and skipToEnd
-    act(() => {
-      result.current.toggleSpeed();
-    });
-    expect(result.current.snapshot.speed).toBe(2);
-
+    // skipToEnd invokes onBeforeComplete and completes immediately
     act(() => {
       result.current.skipToEnd();
     });
+    expect(onBeforeComplete).toHaveBeenCalledTimes(1);
     expect(result.current.snapshot.phase).toBe('completed');
     expect(result.current.snapshot.activeFileHint).toBe('atelier-kova/DELIVERY_SUMMARY.md');
 
@@ -181,19 +181,21 @@ describe('useSimulationTimeline', () => {
     });
     expect(result.current.snapshot.stepIndex).toBe(0);
 
-    // Step 0 has writeMs=1400, durationMs=3200 (1800ms hold). Advance past writeMs + 1000ms of hold.
+    // Step 0 has writeMs=1400, durationMs=3200. At 3x speed:
+    // ~540ms wall time finishes writing (1620ms simulated), leaving ~527ms wall hold.
     act(() => {
-      vi.advanceTimersByTime(1400);
+      vi.advanceTimersByTime(540);
     });
     expect(result.current.snapshot.writeRatio).toBe(1);
     expect(result.current.snapshot.stepIndex).toBe(0);
 
+    // Advance 300ms into hold (~227ms remaining)
     act(() => {
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(300);
     });
     expect(result.current.snapshot.stepIndex).toBe(0);
 
-    // Pause for 5s and resume: only ~800ms of hold should remain (not a fresh 1800ms!)
+    // Pause for 5s and resume: only ~227ms of hold should remain (not a fresh ~527ms!)
     act(() => {
       result.current.togglePause();
     });
@@ -206,8 +208,53 @@ describe('useSimulationTimeline', () => {
       result.current.togglePause();
     });
     act(() => {
-      vi.advanceTimersByTime(900);
+      vi.advanceTimersByTime(280);
     });
     expect(result.current.snapshot.stepIndex).toBe(1);
+  });
+
+  it('invokes onBeforeComplete accurately for skipToEnd guards, manual nextStep, and natural completion', () => {
+    const el = document.createElement('section');
+    const ref = { current: el };
+    const onBeforeComplete = vi.fn();
+    const { result } = renderHook(() => useSimulationTimeline(ref, onBeforeComplete));
+
+    // Calling skipToEnd before submit must NOT invoke onBeforeComplete
+    act(() => {
+      result.current.skipToEnd();
+    });
+    expect(onBeforeComplete).not.toHaveBeenCalled();
+
+    // Start and complete naturally at 3x speed
+    act(() => {
+      result.current.submitPrompt();
+    });
+    act(() => {
+      vi.advanceTimersByTime(SEND_ANIMATION_MS);
+    });
+    for (let elapsed = 0; elapsed < 32000; elapsed += 200) {
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+    }
+    expect(result.current.snapshot.phase).toBe('completed');
+    expect(onBeforeComplete).toHaveBeenCalledTimes(1);
+
+    // Calling skipToEnd again when already completed must NOT re-invoke onBeforeComplete
+    act(() => {
+      result.current.skipToEnd();
+    });
+    expect(onBeforeComplete).toHaveBeenCalledTimes(1);
+
+    // Stepping back to penultimate step and advancing via nextStep invokes onBeforeComplete once
+    act(() => {
+      result.current.prevStep();
+    });
+    expect(result.current.snapshot.phase).not.toBe('completed');
+    act(() => {
+      result.current.nextStep();
+    });
+    expect(result.current.snapshot.phase).toBe('completed');
+    expect(onBeforeComplete).toHaveBeenCalledTimes(2);
   });
 });
