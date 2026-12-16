@@ -45,8 +45,10 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  html[data-smooth-scroll="active"] {
-    scroll-behavior: auto;
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 
   body {
@@ -92,23 +94,14 @@
   font-size: 15px;
   line-height: 1.45;
   padding: 12px;
+  contain: layout style;
   transition:
-    background-color 220ms ease-out,
-    color 220ms ease-out,
-    padding 220ms ease-out;
+    background-color 200ms ease-out,
+    color 200ms ease-out;
 }
 
 .raw-html-preview * {
   box-sizing: border-box;
-  transition:
-    color 180ms ease-out,
-    background-color 180ms ease-out,
-    border-color 180ms ease-out,
-    padding 180ms ease-out,
-    margin 180ms ease-out,
-    font-size 180ms ease-out,
-    letter-spacing 180ms ease-out,
-    opacity 160ms ease-out;
 }
 
 .raw-html-preview header,

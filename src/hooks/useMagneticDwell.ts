@@ -129,9 +129,17 @@ export function useMagneticDwell({
   const soundEnabledRef = useRef(soundEnabled);
   const dwellStartRef = useRef<number | null>(null);
   const dwellTriggeredRef = useRef(false);
+  const lastReportedDwellRef = useRef(0);
   const rippleCounterRef = useRef(0);
   const commitTimeoutRef = useRef<number | null>(null);
   const rejectTimeoutRef = useRef<number | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const lastFrameTimeRef = useRef(0);
+  const startLoopRef = useRef<() => void>(() => {});
+  const rectsDirtyRef = useRef(true);
+  const cachedCardRectsRef = useRef<
+    ({ left: number; right: number; top: number; bottom: number; cx: number; cy: number } | null)[]
+  >([]);
 
   useEffect(() => {
     activeIndexRef.current = activeIndex;
@@ -156,8 +164,44 @@ export function useMagneticDwell({
   useEffect(() => {
     if (!isMagneticEnabled) return;
 
-    let rafId = 0;
-    let lastTime = 0;
+    const markRectsDirty = () => {
+      rectsDirtyRef.current = true;
+    };
+
+    const refreshCardRects = (arena: HTMLDivElement) => {
+      const arenaRect = arena.getBoundingClientRect();
+      cachedCardRectsRef.current = cardRefs.current.map((cardEl) => {
+        if (!cardEl) return null;
+        // Measure un-transformed layout geometry so active spring offsets/rotation never pollute cached hitboxes
+        const prevTransform = cardEl.style.transform;
+        if (prevTransform) {
+          cardEl.style.transform = '';
+        }
+        const cr = cardEl.getBoundingClientRect();
+        if (prevTransform) {
+          cardEl.style.transform = prevTransform;
+        }
+        const left = cr.left - arenaRect.left;
+        const top = cr.top - arenaRect.top;
+        return {
+          left,
+          right: cr.right - arenaRect.left,
+          top,
+          bottom: cr.bottom - arenaRect.top,
+          cx: left + cr.width * 0.5,
+          cy: top + cr.height * 0.5,
+        };
+      });
+      rectsDirtyRef.current = false;
+    };
+
+    const reportDwellProgress = (pct: number) => {
+      const quantized = pct >= 1 ? 1 : pct <= 0 ? 0 : Math.round(pct * 20) / 20;
+      if (quantized !== lastReportedDwellRef.current) {
+        lastReportedDwellRef.current = quantized;
+        setDwellProgress(quantized);
+      }
+    };
 
     const triggerCommitFeedback = (idx: number, cx: number, cy: number) => {
       rippleCounterRef.current += 1;
@@ -173,15 +217,21 @@ export function useMagneticDwell({
     };
 
     const tick = (now: number) => {
-      if (lastTime === 0) lastTime = now;
-      const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
-      lastTime = now;
+      rafIdRef.current = null;
+      if (lastFrameTimeRef.current === 0) lastFrameTimeRef.current = now;
+      const dt = Math.min(0.032, Math.max(0.001, (now - lastFrameTimeRef.current) / 1000));
+      lastFrameTimeRef.current = now;
 
       const arena = arenaRef.current;
       const cursorEl = cursorElRef.current;
+      let hasCardMotion = false;
 
       if (arena && cursorEl) {
-        const arenaRect = arena.getBoundingClientRect();
+        if (rectsDirtyRef.current) {
+          refreshCardRects(arena);
+        }
+
+        const cachedCards = cachedCardRectsRef.current;
         const px = pointerRef.current.x;
         const py = pointerRef.current.y;
         let targetX = px;
@@ -192,17 +242,14 @@ export function useMagneticDwell({
 
         let directHitIdx: number | null = null;
         if (pointerRef.current.inside) {
-          cardRefs.current.forEach((cardEl, idx) => {
-            if (!cardEl) return;
-            const cr = cardEl.getBoundingClientRect();
-            const left = cr.left - arenaRect.left;
-            const right = cr.right - arenaRect.left;
-            const top = cr.top - arenaRect.top;
-            const bottom = cr.bottom - arenaRect.top;
-            if (px >= left && px <= right && py >= top && py <= bottom) {
+          for (let idx = 0; idx < cachedCards.length; idx += 1) {
+            const cr = cachedCards[idx];
+            if (!cr) continue;
+            if (px >= cr.left && px <= cr.right && py >= cr.top && py <= cr.bottom) {
               directHitIdx = idx;
+              break;
             }
-          });
+          }
         }
 
         let latched = latchedIdxRef.current;
@@ -213,20 +260,15 @@ export function useMagneticDwell({
           dwellStartRef.current = null;
           dwellTriggeredRef.current = false;
           setLatchedIndex(latched);
-          setDwellProgress(0);
+          reportDwellProgress(0);
           if (soundEnabledRef.current) {
             playSynthesizedTick(audioCtxRef, 'latch');
           }
         } else if (latched !== null) {
-          const cardEl = cardRefs.current[latched];
-          if (cardEl) {
-            const cr = cardEl.getBoundingClientRect();
-            const left = cr.left - arenaRect.left;
-            const right = cr.right - arenaRect.left;
-            const top = cr.top - arenaRect.top;
-            const bottom = cr.bottom - arenaRect.top;
-            const nearestX = Math.max(left, Math.min(px, right));
-            const nearestY = Math.max(top, Math.min(py, bottom));
+          const cr = cachedCards[latched];
+          if (cr) {
+            const nearestX = Math.max(cr.left, Math.min(px, cr.right));
+            const nearestY = Math.max(cr.top, Math.min(py, cr.bottom));
             const distOutside = Math.hypot(px - nearestX, py - nearestY);
             tugRatio = Math.min(1, distOutside / breakawayMarginPx);
 
@@ -241,7 +283,7 @@ export function useMagneticDwell({
               dwellStartRef.current = null;
               dwellTriggeredRef.current = false;
               setLatchedIndex(null);
-              setDwellProgress(0);
+              reportDwellProgress(0);
               if (soundEnabledRef.current) {
                 playSynthesizedTick(audioCtxRef, 'release');
               }
@@ -252,10 +294,10 @@ export function useMagneticDwell({
 
         if (pointerRef.current.inside && latched !== null) {
           const cardEl = cardRefs.current[latched];
-          if (cardEl) {
-            const cr = cardEl.getBoundingClientRect();
-            cardCenterX = cr.left - arenaRect.left + cr.width * 0.5;
-            cardCenterY = cr.top - arenaRect.top + cr.height * 0.5;
+          const cr = cachedCards[latched];
+          if (cardEl && cr) {
+            cardCenterX = cr.cx;
+            cardCenterY = cr.cy;
 
             // Non-linear rubber-band resistance: smooth asymptotic stretch up to 16px
             const dx = px - cardCenterX;
@@ -287,20 +329,18 @@ export function useMagneticDwell({
           let closestCx = targetX;
           let closestCy = targetY;
 
-          cardRefs.current.forEach((cardEl) => {
-            if (!cardEl) return;
-            const cr = cardEl.getBoundingClientRect();
-            const cx = cr.left - arenaRect.left + cr.width * 0.5;
-            const cy = cr.top - arenaRect.top + cr.height * 0.5;
-            const nearestX = Math.max(cr.left - arenaRect.left, Math.min(px, cr.right - arenaRect.left));
-            const nearestY = Math.max(cr.top - arenaRect.top, Math.min(py, cr.bottom - arenaRect.top));
+          for (let idx = 0; idx < cachedCards.length; idx += 1) {
+            const cr = cachedCards[idx];
+            if (!cr) continue;
+            const nearestX = Math.max(cr.left, Math.min(px, cr.right));
+            const nearestY = Math.max(cr.top, Math.min(py, cr.bottom));
             const dist = Math.hypot(px - nearestX, py - nearestY);
             if (dist < closestDist) {
               closestDist = dist;
-              closestCx = cx;
-              closestCy = cy;
+              closestCx = cr.cx;
+              closestCy = cr.cy;
             }
-          });
+          }
 
           if (closestDist < 105) {
             const norm = 1 - closestDist / 105;
@@ -315,6 +355,7 @@ export function useMagneticDwell({
           if (!cardEl || idx === latched) return;
           const cs = cardSpringRef.current[idx];
           if (cs && (Math.abs(cs.x) > 0.05 || Math.abs(cs.y) > 0.05)) {
+            hasCardMotion = true;
             const relaxAlpha = 1 - Math.exp(-dt * 12);
             cs.x *= 1 - relaxAlpha;
             cs.y *= 1 - relaxAlpha;
@@ -379,7 +420,7 @@ export function useMagneticDwell({
             innerBloomRef.current.style.opacity = (pct * 0.22).toFixed(2);
             innerBloomRef.current.style.transform = `scale(${(0.45 + pct * 0.55).toFixed(3)})`;
           }
-          setDwellProgress(pct);
+          reportDwellProgress(pct);
 
           if (pct >= 1 && !dwellTriggeredRef.current) {
             dwellTriggeredRef.current = true;
@@ -399,41 +440,67 @@ export function useMagneticDwell({
         }
       }
 
-      rafId = requestAnimationFrame(tick);
+      // Stop rAF automatically once pointer leaves the arena and all springs settle (0% idle CPU)
+      if (pointerRef.current.inside || hasCardMotion) {
+        rafIdRef.current = requestAnimationFrame(tick);
+      } else {
+        lastFrameTimeRef.current = 0;
+      }
     };
 
-    rafId = requestAnimationFrame(tick);
+    const startLoop = () => {
+      if (rafIdRef.current === null) {
+        lastFrameTimeRef.current = 0;
+        rafIdRef.current = requestAnimationFrame(tick);
+      }
+    };
+    startLoopRef.current = startLoop;
+
+    window.addEventListener('resize', markRectsDirty, { passive: true });
     const cardsSnapshot = cardRefs.current;
     return () => {
-      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', markRectsDirty);
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      startLoopRef.current = () => {};
       cardsSnapshot.forEach((el) => {
         if (el) el.style.transform = '';
       });
     };
   }, [breakawayMarginPx, dwellMs, isMagneticEnabled]);
 
-  const handleArenaPointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    lastPointerTypeRef.current = event.pointerType || 'mouse';
-    const arena = arenaRef.current;
-    if (!arena) return;
-    const rect = arena.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    if (!pointerRef.current.inside) {
-      springRef.current = { x, y, vx: 0, vy: 0 };
-    }
-    pointerRef.current = { x, y, inside: true };
-  }, []);
+  const handleArenaPointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      lastPointerTypeRef.current = event.pointerType || 'mouse';
+      if (!isMagneticEnabled) return;
+      const arena = arenaRef.current;
+      if (!arena) return;
+      const rect = arena.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (!pointerRef.current.inside) {
+        springRef.current = { x, y, vx: 0, vy: 0 };
+        rectsDirtyRef.current = true;
+      }
+      pointerRef.current = { x, y, inside: true };
+      startLoopRef.current();
+    },
+    [isMagneticEnabled],
+  );
 
   const handleArenaPointerLeave = useCallback(() => {
     pointerRef.current.inside = false;
     latchedIdxRef.current = null;
     dwellStartRef.current = null;
+    lastReportedDwellRef.current = 0;
     setLatchedIndex(null);
     setDwellProgress(0);
     if (tetherLineRef.current) {
       tetherLineRef.current.style.opacity = '0';
     }
+    startLoopRef.current();
   }, []);
 
   const registerCard = useCallback((index: number) => {

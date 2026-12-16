@@ -1,19 +1,25 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSmoothScroll } from './useSmoothScroll';
 
 function SmoothScrollHarness() {
   useSmoothScroll();
-  return null;
+  return (
+    <div>
+      <a href="#destino">Ir para destino</a>
+      <section id="destino">Destino</section>
+    </div>
+  );
 }
 
 describe('useSmoothScroll', () => {
   afterEach(() => {
-    delete document.documentElement.dataset.smoothScroll;
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  it('activates smooth scroll on fine pointer when reduced motion is disabled and cleans up on unmount', () => {
+  it('preserves native wheel scrolling without calling preventDefault and scrolls anchors smoothly', () => {
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
@@ -28,14 +34,18 @@ describe('useSmoothScroll', () => {
       })),
     );
 
-    const { unmount } = render(<SmoothScrollHarness />);
-    expect(document.documentElement.dataset.smoothScroll).toBe('active');
+    render(<SmoothScrollHarness />);
 
-    unmount();
-    expect(document.documentElement.dataset.smoothScroll).toBeUndefined();
+    const wheelEvent = new WheelEvent('wheel', { deltaY: 120, cancelable: true });
+    window.dispatchEvent(wheelEvent);
+    expect(wheelEvent.defaultPrevented).toBe(false);
+
+    fireEvent.click(screen.getByRole('link', { name: 'Ir para destino' }));
+    expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
   });
 
-  it('does not activate smooth scroll when prefers-reduced-motion is enabled', () => {
+  it('uses instant anchor scrolling when prefers-reduced-motion is enabled', () => {
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
@@ -51,6 +61,7 @@ describe('useSmoothScroll', () => {
     );
 
     render(<SmoothScrollHarness />);
-    expect(document.documentElement.dataset.smoothScroll).toBeUndefined();
+    fireEvent.click(screen.getByRole('link', { name: 'Ir para destino' }));
+    expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
   });
 });
