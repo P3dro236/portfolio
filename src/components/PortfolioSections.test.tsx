@@ -70,8 +70,8 @@ describe('Portfolio editorial sections', () => {
     expect(screen.getByRole('heading', { name: 'Chatbot de Tarefas' })).toBeInTheDocument();
     expect(screen.getByTestId('project-media-slot')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Validador Pré-SAP/i }));
-    expect(screen.getByRole('heading', { name: 'Validador Pré-SAP' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Bloco de Notas Vivo/i }));
+    expect(screen.getByRole('heading', { name: 'Bloco de Notas Vivo' })).toBeInTheDocument();
   });
 
   it('switches technical domains via click and ArrowDown keyboard navigation in TechConstellationSection', () => {

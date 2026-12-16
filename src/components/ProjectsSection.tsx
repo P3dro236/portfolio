@@ -83,8 +83,8 @@ const REAL_PROJECTS: RealProject[] = [
   {
     id: 'bloco-de-notas-vivo',
     index: '04',
-    title: 'Validador Pré-SAP',
-    subtitle: 'Aplicativo desktop de conferência cadastral criado na operação da Vivo',
+    title: 'Bloco de Notas Vivo',
+    subtitle: 'Aplicativo desktop de validação pré-SAP criado na operação',
     status: 'App desktop Electron · ~5 colegas',
     built:
       'Aplicativo desktop em Electron para validar dados cadastrais e de aparelhos antes do lançamento no SAP.',

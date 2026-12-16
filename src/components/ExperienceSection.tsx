@@ -46,7 +46,7 @@ const ENTRIES: TimelineEntry[] = [
     summary:
       'Referência técnica da loja na operação do SAP, além de desenvolver software interno para resolver gargalos de validação da equipe.',
     highlights: [
-      'Desenvolveu o app desktop Validador Pré-SAP (Electron + JS + ViaCEP) adotado por ~5 colegas e mantido após a saída',
+      'Desenvolveu o app desktop Bloco de Notas Vivo (Electron + JS + ViaCEP) adotado por ~5 colegas e mantido após a saída',
       'Superou metas sazonais com R$ 170 mil em celulares diante da meta de R$ 100 mil (+70%) e conduziu atendimentos em inglês',
     ],
   },
