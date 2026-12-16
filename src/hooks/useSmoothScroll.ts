@@ -51,6 +51,33 @@ function hasScrollableAncestor(target: EventTarget | null, deltaY: number): bool
   return false;
 }
 
+interface SmoothScrollController {
+  scrollTo: (destY: number, durationMs?: number) => void;
+  cancel: () => void;
+}
+
+let activeController: SmoothScrollController | null = null;
+
+/**
+ * Programmatically scrolls to a vertical offset using the active smooth-scroll
+ * controller so wheel, hash anchors, and showcase camera motion share ONE rAF loop.
+ */
+export function smoothScrollTo(rawTargetY: number, durationMs?: number): void {
+  if (typeof window === 'undefined') return;
+  const clampedY = Math.min(getMaxScroll(), Math.max(0, rawTargetY));
+  if (activeController) {
+    activeController.scrollTo(clampedY, durationMs);
+    return;
+  }
+  if (typeof window.scrollTo === 'function') {
+    window.scrollTo({ top: clampedY, behavior: 'auto' });
+  }
+}
+
+export function cancelSmoothScroll(): void {
+  activeController?.cancel();
+}
+
 /**
  * Provides silky inertial wheel scrolling on fine-pointer desktops (zero layout reads
  * during wheel frames via cached maxScroll) and interruptible quintic ease-out
@@ -141,7 +168,11 @@ export function useSmoothScroll(): void {
       }
 
       const delta = normalizeWheelDelta(event);
-      if (delta === 0 || hasScrollableAncestor(event.target, delta)) {
+      if (delta === 0) {
+        return;
+      }
+      if (hasScrollableAncestor(event.target, delta)) {
+        cancelAnchorScroll();
         return;
       }
 
@@ -162,6 +193,46 @@ export function useSmoothScroll(): void {
       if (wheelRafId === null) {
         wheelRafId = requestAnimationFrame(tickWheel);
       }
+    };
+
+    const animateTo = (rawDestY: number, customDurationMs?: number) => {
+      cancelAllScrolls();
+      cachedMaxScroll = getMaxScroll();
+      const startY = window.scrollY;
+      const destY = Math.min(cachedMaxScroll, Math.max(0, rawDestY));
+      const distance = destY - startY;
+
+      if (Math.abs(distance) < 1) {
+        window.scrollTo(0, destY);
+        currentY = destY;
+        targetY = destY;
+        lastWrittenY = destY;
+        return;
+      }
+
+      const duration =
+        customDurationMs ?? Math.min(540, Math.max(320, 260 + Math.abs(distance) * 0.14));
+      let startTime = 0;
+
+      const tickAnchor = (now: number) => {
+        anchorRafId = null;
+        if (startTime === 0) startTime = now;
+        const elapsed = Math.max(0, now - startTime);
+        const progress = Math.min(1, elapsed / duration);
+        const eased = 1 - Math.pow(1 - progress, 5);
+        const nextY = startY + distance * eased;
+        window.scrollTo(0, progress >= 1 ? destY : nextY);
+
+        if (progress < 1) {
+          anchorRafId = requestAnimationFrame(tickAnchor);
+        } else {
+          currentY = destY;
+          targetY = destY;
+          lastWrittenY = destY;
+        }
+      };
+
+      anchorRafId = requestAnimationFrame(tickAnchor);
     };
 
     const handleClick = (event: MouseEvent) => {
@@ -186,13 +257,11 @@ export function useSmoothScroll(): void {
       if (!targetEl) return;
 
       event.preventDefault();
-      cancelAllScrolls();
 
       cachedMaxScroll = getMaxScroll();
-      const startY = window.scrollY;
       const destY = Math.min(
         cachedMaxScroll,
-        Math.max(0, startY + targetEl.getBoundingClientRect().top - STICKY_HEADER_OFFSET),
+        Math.max(0, window.scrollY + targetEl.getBoundingClientRect().top - STICKY_HEADER_OFFSET),
       );
 
       try {
@@ -201,33 +270,7 @@ export function useSmoothScroll(): void {
         // Ignore history restriction if any
       }
 
-      const distance = destY - startY;
-      if (Math.abs(distance) < 1) {
-        window.scrollTo(0, destY);
-      } else {
-        const duration = Math.min(540, Math.max(320, 260 + Math.abs(distance) * 0.14));
-        let startTime = 0;
-
-        const tickAnchor = (now: number) => {
-          anchorRafId = null;
-          if (startTime === 0) startTime = now;
-          const elapsed = now - startTime;
-          const progress = Math.min(1, elapsed / duration);
-          const eased = 1 - Math.pow(1 - progress, 5);
-          const nextY = startY + distance * eased;
-          window.scrollTo(0, progress >= 1 ? destY : nextY);
-
-          if (progress < 1) {
-            anchorRafId = requestAnimationFrame(tickAnchor);
-          } else {
-            currentY = destY;
-            targetY = destY;
-            lastWrittenY = destY;
-          }
-        };
-
-        anchorRafId = requestAnimationFrame(tickAnchor);
-      }
+      animateTo(destY);
 
       if (!targetEl.hasAttribute('tabindex')) {
         targetEl.setAttribute('tabindex', '-1');
@@ -239,11 +282,21 @@ export function useSmoothScroll(): void {
       cancelAllScrolls();
     };
 
+    const handlePointerDown = () => {
+      cancelAnchorScroll();
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (SCROLL_KEYS.has(event.key)) {
         cancelAllScrolls();
       }
     };
+
+    const controller: SmoothScrollController = {
+      scrollTo: animateTo,
+      cancel: cancelAllScrolls,
+    };
+    activeController = controller;
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
@@ -254,15 +307,20 @@ export function useSmoothScroll(): void {
     window.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('resize', refreshMaxScroll, { passive: true });
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('keydown', handleKeyDown, { passive: true });
     document.addEventListener('click', handleClick);
 
     return () => {
+      if (activeController === controller) {
+        activeController = null;
+      }
       cancelAllScrolls();
       resizeObserver?.disconnect();
       window.removeEventListener('wheel', handleWheel);
       window.removeEventListener('resize', refreshMaxScroll);
       window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('click', handleClick);
     };

@@ -1,10 +1,20 @@
-# Branch Atual: `fix/bloco-poster-zoom`
+# Branch Atual: `feat/showcase-fluid-motion`
 
 > **Ciclo de vida:** esta pasta (`docs/actual-branch/`) existe apenas enquanto a branch estiver aberta e **deve ser removida ao realizar o merge na `main`**.
 
 ## Motivo da Branch
-Ajustar o enquadramento (zoom) do poster estático de **Bloco de Notas Vivo** (`public/previews/bloco-de-notas-vivo-poster.png`) para aproximar a janela do aplicativo no card da seção `#projetos`, mantendo resolução Retina `2x`, proporção exata `16:9` e deixando visível apenas o primeiro botão verde (`+`) na parte inferior, acima da faixa de legenda.
+1. Ajustar o enquadramento (zoom) do poster de **Bloco de Notas Vivo** em `#projetos` para preencher melhor o stage exibindo apenas o primeiro botão verde (`+`) na base.
+2. Elevar a fluidez e a satisfação tátil da animação de conclusão do `#demo-stage` (expansão do site mock Atelier Kova + descida dos documentos para baixo do site).
 
 ## O Que Esta Branch Faz
-1. Recaptura `public/previews/bloco-de-notas-vivo-poster.png` em resolução Retina `2x` e proporção exata `16:9`, com enquadramento mais próximo da janela do Electron + guia lateral e corte limpo logo abaixo do primeiro botão verde (`+`), sem exibir os botões inferiores subsequentes nem deixar espaço ocioso excessivo nas laterais.
-2. Valida visualmente o card em `http://localhost:5173/#projetos` (fora de tela cheia) e executa `typecheck`, `lint`, `test` e `build`.
+1. **Poster de `Bloco de Notas Vivo` (`99e26a6`):**
+   - `public/previews/bloco-de-notas-vivo-poster.png` recapturado em `2848×1602` (Retina `2x`, exato `16:9`), enquadramento aproximado exibindo apenas o primeiro botão verde (`+`) acima da faixa de legenda.
+2. **Coreografia ultra-fluida de conclusão no `#demo-stage`:**
+   - `DemoStageSection.tsx`:
+     - **Site mock (`browserWrapRef`):** expansão multi-keyframe (`1080ms`, `cubic-bezier(0.16, 1, 0.3, 1)`) com leve elevação (`-7px`, `scale(1.005)`), abertura horizontal ligeiramente adiantada em relação à altura (efeito Stage Manager) e `will-change` estritamente limitado ao voo (limpo em `onfinish`/`cancel`).
+     - **Painel de documentos (`docsWrapRef`):** descida em **arco curvo sem colisão** (`1180ms`, `delay: 75ms`, `fill: 'backwards'`) — segura no lugar sem flicker enquanto o site inicia a elevação, cede para baixo antes de deslizar à esquerda e atraca suavemente em largura total abaixo do site.
+     - **Alinhamento suave da câmera:** deslize `rAF` quintic ease-out (`860ms`) para enquadrar `#demo-stage` abaixo do cabeçalho fixo se o visitante estiver olhando a demo, cancelado instantaneamente ao tocar na roda/toque/teclado.
+     - **Faixa de conexão editorial (`demo-docs-dock-cue`):** entra com stagger (`420ms`) entre o site expandido e os documentos, com atalho `"Ver documentos abaixo ↓"`.
+   - `SimulatedBrowser.tsx` + `src/index.css`:
+     - Cross-settle interno (`.demo-showcase-site-settle`) eliminando o salto seco de `375px → desktop` quando a auditoria encerra.
+     - Brilho de borda terracota 100% GPU-composited (`.demo-showcase-browser-stage::after`) marcando a conclusão sem neon.

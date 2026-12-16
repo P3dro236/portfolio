@@ -115,7 +115,7 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
             disabled={!canToggleViewport}
             aria-pressed={activeViewport === 'desktop'}
             onClick={() => setManualViewport('desktop')}
-            className={`inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-[11px] transition-colors sm:min-h-[32px] ${
+            className={`inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-[11px] transition-colors lg:min-h-[32px] ${
               activeViewport === 'desktop'
                 ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : 'text-[var(--text-muted)]'
@@ -130,7 +130,7 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
             disabled={!canToggleViewport}
             aria-pressed={activeViewport === 'mobile'}
             onClick={() => setManualViewport('mobile')}
-            className={`tabular-nums inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-[11px] transition-colors sm:min-h-[32px] ${
+            className={`tabular-nums inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-[11px] transition-colors lg:min-h-[32px] ${
               activeViewport === 'mobile'
                 ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : 'text-[var(--text-muted)]'
@@ -185,9 +185,9 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
           </div>
         )}
         <div
-          className={`[container-type:inline-size] mx-auto min-h-full overflow-hidden border border-[var(--border-hairline)] bg-white transition-[max-width] duration-150 ease-out ${
+          className={`[container-type:inline-size] mx-auto min-h-full overflow-hidden border border-[var(--border-hairline)] bg-white transition-[max-width] duration-300 ease-out ${
             activeViewport === 'mobile' ? 'max-w-[375px]' : 'max-w-full'
-          }`}
+          } ${phase === 'completed' ? 'demo-showcase-site-settle' : ''}`}
         >
           <AtelierKovaSite
             htmlStep={htmlStep}
