@@ -15,6 +15,7 @@
      - **Painel de documentos (`docsWrapRef`):** descida em **arco curvo sem colisão** (`1180ms`, `delay: 75ms`, `fill: 'backwards'`) — segura no lugar sem flicker enquanto o site inicia a elevação, cede para baixo antes de deslizar à esquerda e atraca suavemente em largura total abaixo do site.
      - **Alinhamento suave da câmera:** deslize `rAF` quintic ease-out (`860ms`) para enquadrar `#demo-stage` abaixo do cabeçalho fixo se o visitante estiver olhando a demo, cancelado instantaneamente ao tocar na roda/toque/teclado.
      - **Faixa de conexão editorial (`demo-docs-dock-cue`):** entra com stagger (`420ms`) entre o site expandido e os documentos, com atalho `"Ver documentos abaixo ↓"`.
-   - `SimulatedBrowser.tsx` + `src/index.css`:
+   - `SimulatedBrowser.tsx` + `DemoFullscreenModal.tsx` + `src/index.css`:
      - Cross-settle interno (`.demo-showcase-site-settle`) eliminando o salto seco de `375px → desktop` quando a auditoria encerra.
      - Brilho de borda terracota 100% GPU-composited (`.demo-showcase-browser-stage::after`) marcando a conclusão sem neon.
+     - **Zero armadilha de rolagem interna no mock inline:** em modo embutido no `#demo-stage`, a área de preview usa `overflow-hidden` (deixando a roda do mouse rolar a página do portfólio livremente) e clicar no site ou em **"Ver em tela cheia ↗"** abre `DemoFullscreenModal` (com zoom FLIP, trava de scroll da página, alternador `Desktop`/`375px`, `Escape`, botão Voltar `popstate` e rolagem livre do Atelier Kova em tela cheia).

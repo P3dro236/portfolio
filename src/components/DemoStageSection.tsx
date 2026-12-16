@@ -1,8 +1,10 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cancelSmoothScroll, smoothScrollTo } from '../hooks/useSmoothScroll';
+import type { ViewportMode } from '../simulation/types';
 import { useSimulationTimeline } from '../simulation/useSimulationTimeline';
 import { AgentStatusBar } from './AgentStatusBar';
 import { AgentWorkspacePanel } from './AgentWorkspacePanel';
+import { DemoFullscreenModal } from './DemoFullscreenModal';
 import { FloatingPromptBox } from './FloatingPromptBox';
 import {
   CheckIcon,
@@ -20,10 +22,38 @@ export function DemoStageSection() {
   const demoStageRef = useRef<HTMLElement | null>(null);
   const browserWrapRef = useRef<HTMLDivElement | null>(null);
   const docsWrapRef = useRef<HTMLDivElement | null>(null);
+  const fullscreenTriggerRef = useRef<HTMLButtonElement | null>(null);
   const preCompleteRectsRef = useRef<{ browser: DOMRect | null; docs: DOMRect | null } | null>(
     null,
   );
   const activeAnimsRef = useRef<Animation[]>([]);
+  const [fullscreenState, setFullscreenState] = useState<{
+    open: boolean;
+    viewport: ViewportMode;
+    originRect: DOMRect | null;
+  }>({
+    open: false,
+    viewport: 'desktop',
+    originRect: null,
+  });
+
+  const handleOpenFullscreen = useCallback((viewport: ViewportMode) => {
+    cancelSmoothScroll();
+    activeAnimsRef.current.forEach((anim) => anim.cancel());
+    activeAnimsRef.current = [];
+    if (browserWrapRef.current) browserWrapRef.current.style.willChange = '';
+    if (docsWrapRef.current) docsWrapRef.current.style.willChange = '';
+    const rect = browserWrapRef.current?.getBoundingClientRect() ?? null;
+    setFullscreenState({
+      open: true,
+      viewport,
+      originRect: rect,
+    });
+  }, []);
+
+  const handleCloseFullscreen = useCallback(() => {
+    setFullscreenState((prev) => ({ ...prev, open: false }));
+  }, []);
 
   const capturePreCompleteRects = useCallback(() => {
     preCompleteRectsRef.current = {
@@ -416,7 +446,10 @@ export function DemoStageSection() {
                   data-testid="demo-prev-step"
                   aria-label="Etapa anterior"
                   disabled={snapshot.stepIndex <= 0}
-                  onClick={prevStep}
+                  onClick={() => {
+                    setFullscreenState((prev) => (prev.open ? { ...prev, open: false } : prev));
+                    prevStep();
+                  }}
                   className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent-editorial)] disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-[34px] lg:min-w-[34px]"
                   title="Etapa anterior"
                 >
@@ -477,6 +510,7 @@ export function DemoStageSection() {
                   aria-label="Reiniciar simulação"
                   title="Reiniciar simulação"
                   onClick={() => {
+                    setFullscreenState((prev) => (prev.open ? { ...prev, open: false } : prev));
                     setMobileTab('site');
                     resetSimulation();
                   }}
@@ -561,6 +595,8 @@ export function DemoStageSection() {
                   viewportMode={snapshot.viewportMode}
                   mobileMenuFixed={snapshot.mobileMenuFixed}
                   auditAlert={snapshot.auditAlert}
+                  onOpenFullscreen={handleOpenFullscreen}
+                  fullscreenTriggerRef={fullscreenTriggerRef}
                 />
               </div>
 
@@ -607,6 +643,15 @@ export function DemoStageSection() {
           </div>
         )}
       </div>
+
+      <DemoFullscreenModal
+        key={isCompleted && fullscreenState.open ? 'demo-fullscreen-open' : 'demo-fullscreen-closed'}
+        open={isCompleted && fullscreenState.open}
+        initialViewport={fullscreenState.viewport}
+        originRect={fullscreenState.originRect}
+        returnFocusRef={fullscreenTriggerRef}
+        onClose={handleCloseFullscreen}
+      />
     </section>
   );
 }

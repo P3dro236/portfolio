@@ -171,6 +171,42 @@ describe('App integration flow', () => {
       expect(browserStage.style.willChange).toBe('');
       expect(docsStage.style.willChange).toBe('');
 
+      // Inline embedded preview stays inert so keyboard focus never enters hidden overflow
+      const inlineSiteContent = browserStage.querySelector('[data-testid="simulated-site-content"]');
+      expect(inlineSiteContent?.parentElement?.hasAttribute('inert')).toBe(true);
+
+      // Clicking the inline mock opens the fullscreen Atelier Kova modal without duplicate DOM IDs
+      fireEvent.click(screen.getByTestId('demo-browser-stage-open'));
+      const dialog = screen.getByTestId('demo-fullscreen-dialog');
+      expect(dialog).toBeInTheDocument();
+      expect(screen.getByTestId('demo-fullscreen-scroll-area')).toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('hidden');
+
+      const allIds = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
+      expect(new Set(allIds).size).toBe(allIds.length);
+      const modalNameLabel = dialog.querySelector('label[for]');
+      expect(modalNameLabel).not.toBeNull();
+      const targetInput = document.getElementById(modalNameLabel!.getAttribute('for')!);
+      expect(dialog.contains(targetInput)).toBe(true);
+
+      // Pressing Escape closes the modal cleanly and restores page scroll lock
+      fireEvent.keyDown(document, { key: 'Escape' });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.queryByTestId('demo-fullscreen-dialog')).not.toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('');
+
+      // Opening via toolbar button and triggering browser Back (popstate) also closes cleanly
+      fireEvent.click(screen.getByTestId('demo-browser-fullscreen-trigger'));
+      expect(screen.getByTestId('demo-fullscreen-dialog')).toBeInTheDocument();
+      fireEvent(window, new PopStateEvent('popstate'));
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.queryByTestId('demo-fullscreen-dialog')).not.toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('');
+
       unmount();
 
       // Even when OS prefers-reduced-motion: reduce is active, showcase animations still run
