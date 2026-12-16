@@ -31,10 +31,11 @@ export function ContactSection() {
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <a
             ref={emailMagnetic.ref}
+            onPointerEnter={emailMagnetic.handlePointerEnter}
             onPointerMove={emailMagnetic.handlePointerMove}
             onPointerLeave={emailMagnetic.handlePointerLeave}
             href="mailto:pedrohq236@gmail.com"
-            className="inline-flex min-h-[48px] items-center rounded-xl bg-[var(--ink-paper)] px-6 py-3 text-sm font-medium text-[var(--bg-paper)] transition-[transform,opacity] duration-150 ease-out hover:opacity-90"
+            className="inline-flex min-h-[48px] items-center rounded-xl bg-[var(--ink-paper)] px-6 py-3 text-sm font-medium text-[var(--bg-paper)] transition-[transform,opacity] duration-200 ease-out hover:opacity-90 active:scale-[0.97]"
           >
             pedrohq236@gmail.com
           </a>

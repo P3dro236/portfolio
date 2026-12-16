@@ -135,6 +135,7 @@ export function useMagneticDwell({
   const lastFrameTimeRef = useRef(0);
   const startLoopRef = useRef<() => void>(() => {});
   const rectsDirtyRef = useRef(true);
+  const arenaRectRef = useRef<{ left: number; top: number } | null>(null);
   const cachedCardRectsRef = useRef<
     ({ left: number; right: number; top: number; bottom: number; cx: number; cy: number } | null)[]
   >([]);
@@ -164,6 +165,7 @@ export function useMagneticDwell({
 
     const markRectsDirty = () => {
       rectsDirtyRef.current = true;
+      arenaRectRef.current = null;
     };
 
     const refreshCardRects = (arena: HTMLDivElement) => {
@@ -385,6 +387,7 @@ export function useMagneticDwell({
         const scaleX = baseScale * (1 + speedStretch);
         const scaleY = baseScale * (1 - speedStretch * 0.65);
 
+        cursorEl.style.willChange = 'transform';
         cursorEl.style.opacity = pointerRef.current.inside ? '1' : '0';
         cursorEl.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
 
@@ -443,6 +446,9 @@ export function useMagneticDwell({
         rafIdRef.current = requestAnimationFrame(tick);
       } else {
         lastFrameTimeRef.current = 0;
+        if (cursorElRef.current) {
+          cursorElRef.current.style.willChange = '';
+        }
       }
     };
 
@@ -455,14 +461,20 @@ export function useMagneticDwell({
     startLoopRef.current = startLoop;
 
     window.addEventListener('resize', markRectsDirty, { passive: true });
+    window.addEventListener('scroll', markRectsDirty, { passive: true });
     const cardsSnapshot = cardRefs.current;
+    const cursorSnapshot = cursorElRef.current;
     return () => {
       window.removeEventListener('resize', markRectsDirty);
+      window.removeEventListener('scroll', markRectsDirty);
       if (rafIdRef.current !== null) {
         cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
       startLoopRef.current = () => {};
+      if (cursorSnapshot) {
+        cursorSnapshot.style.willChange = '';
+      }
       cardsSnapshot.forEach((el) => {
         if (el) el.style.transform = '';
       });
@@ -475,9 +487,14 @@ export function useMagneticDwell({
       if (!isMagneticEnabled) return;
       const arena = arenaRef.current;
       if (!arena) return;
-      const rect = arena.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
+      let arenaOrigin = arenaRectRef.current;
+      if (!arenaOrigin || !pointerRef.current.inside) {
+        const rect = arena.getBoundingClientRect();
+        arenaOrigin = { left: rect.left, top: rect.top };
+        arenaRectRef.current = arenaOrigin;
+      }
+      const x = event.clientX - arenaOrigin.left;
+      const y = event.clientY - arenaOrigin.top;
       if (!pointerRef.current.inside) {
         springRef.current = { x, y, vx: 0, vy: 0 };
         rectsDirtyRef.current = true;

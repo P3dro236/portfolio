@@ -59,7 +59,7 @@ export function AboutSection() {
               para leitura técnica e comunicação.
             </p>
 
-            <div className="grid grid-cols-1 gap-6 border-t border-[var(--border-hairline)] pt-8 sm:grid-cols-3">
+            <div className="reveal-stagger grid grid-cols-1 gap-6 border-t border-[var(--border-hairline)] pt-8 sm:grid-cols-3">
               {APPROACH_PILLARS.map((pillar) => (
                 <div key={pillar.index}>
                   <span className="tabular-nums font-mono text-xs text-[var(--accent-editorial)]">

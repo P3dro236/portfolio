@@ -88,7 +88,7 @@ export function ExperienceSection() {
           </h2>
         </div>
 
-        <ol className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
+        <ol className="reveal-stagger divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
           {ENTRIES.map((entry) => (
             <li
               key={`${entry.period}-${entry.role}`}

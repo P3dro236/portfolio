@@ -60,6 +60,9 @@ export function ProjectFullscreenModal({
   const pushedHistoryRef = useRef(false);
   const closingRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
+  const openRaf1Ref = useRef<number | null>(null);
+  const openRaf2Ref = useRef<number | null>(null);
+  const openSettleTimerRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
 
   useEffect(() => {
@@ -107,6 +110,19 @@ export function ProjectFullscreenModal({
       closingRef.current = true;
       setBackdropVisible(false);
 
+      if (openRaf1Ref.current !== null) {
+        cancelAnimationFrame(openRaf1Ref.current);
+        openRaf1Ref.current = null;
+      }
+      if (openRaf2Ref.current !== null) {
+        cancelAnimationFrame(openRaf2Ref.current);
+        openRaf2Ref.current = null;
+      }
+      if (openSettleTimerRef.current !== null) {
+        window.clearTimeout(openSettleTimerRef.current);
+        openSettleTimerRef.current = null;
+      }
+
       if (!fromPopstate && pushedHistoryRef.current && window.history.state?.projectPreview) {
         pushedHistoryRef.current = false;
         window.history.back();
@@ -123,15 +139,17 @@ export function ProjectFullscreenModal({
           transformOrigin: 'top left',
           transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(${sx}, ${sy})`,
           opacity: 0.15,
-          transition: 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease-out',
+          willChange: 'transform, opacity',
+          transition: 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out',
         });
-        closeTimerRef.current = window.setTimeout(finishClose, 300);
+        closeTimerRef.current = window.setTimeout(finishClose, 240);
       } else {
         setFlipStyle({
           opacity: 0,
-          transition: 'opacity 160ms ease-out',
+          willChange: 'opacity',
+          transition: 'opacity 150ms ease-out',
         });
-        closeTimerRef.current = window.setTimeout(finishClose, 160);
+        closeTimerRef.current = window.setTimeout(finishClose, 150);
       }
     },
     [finishClose, originRect],
@@ -152,8 +170,6 @@ export function ProjectFullscreenModal({
       pushedHistoryRef.current = false;
     }
 
-    let raf1 = 0;
-    let raf2 = 0;
     if (originRect && !isCompactViewport() && window.innerWidth > 0 && window.innerHeight > 0) {
       const sx = Math.max(0.1, originRect.width / window.innerWidth);
       const sy = Math.max(0.1, originRect.height / window.innerHeight);
@@ -161,26 +177,49 @@ export function ProjectFullscreenModal({
         transformOrigin: 'top left',
         transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(${sx}, ${sy})`,
         opacity: 1,
+        willChange: 'transform, opacity',
         transition: 'none',
       });
-      raf1 = requestAnimationFrame(() => {
+      openRaf1Ref.current = requestAnimationFrame(() => {
+        openRaf1Ref.current = null;
+        if (closingRef.current) return;
         // Force layout read so the origin transform is committed before animating to 1:1
         dialogRef.current?.getBoundingClientRect();
         setBackdropVisible(true);
-        raf2 = requestAnimationFrame(() => {
+        openRaf2Ref.current = requestAnimationFrame(() => {
+          openRaf2Ref.current = null;
+          if (closingRef.current) return;
           setFlipStyle({
             transformOrigin: 'top left',
             transform: 'translate3d(0px, 0px, 0) scale(1, 1)',
             opacity: 1,
-            transition: 'transform 400ms cubic-bezier(0.16, 1, 0.3, 1)',
+            willChange: 'transform, opacity',
+            transition: 'transform 340ms cubic-bezier(0.16, 1, 0.3, 1)',
           });
+          openSettleTimerRef.current = window.setTimeout(() => {
+            openSettleTimerRef.current = null;
+            if (closingRef.current) return;
+            setFlipStyle({
+              transform: 'none',
+              opacity: 1,
+              willChange: 'auto',
+              transition: 'none',
+            });
+          }, 350);
         });
       });
     } else {
-      setFlipStyle({ opacity: 0, transition: 'none' });
-      raf1 = requestAnimationFrame(() => {
+      setFlipStyle({ opacity: 0, willChange: 'opacity', transition: 'none' });
+      openRaf1Ref.current = requestAnimationFrame(() => {
+        openRaf1Ref.current = null;
+        if (closingRef.current) return;
         setBackdropVisible(true);
-        setFlipStyle({ opacity: 1, transition: 'opacity 180ms ease-out' });
+        setFlipStyle({ opacity: 1, willChange: 'opacity', transition: 'opacity 180ms ease-out' });
+        openSettleTimerRef.current = window.setTimeout(() => {
+          openSettleTimerRef.current = null;
+          if (closingRef.current) return;
+          setFlipStyle({ opacity: 1, willChange: 'auto', transition: 'none' });
+        }, 190);
       });
     }
 
@@ -198,8 +237,18 @@ export function ProjectFullscreenModal({
     window.addEventListener('popstate', handlePopState);
 
     return () => {
-      cancelAnimationFrame(raf1);
-      cancelAnimationFrame(raf2);
+      if (openRaf1Ref.current !== null) {
+        cancelAnimationFrame(openRaf1Ref.current);
+        openRaf1Ref.current = null;
+      }
+      if (openRaf2Ref.current !== null) {
+        cancelAnimationFrame(openRaf2Ref.current);
+        openRaf2Ref.current = null;
+      }
+      if (openSettleTimerRef.current !== null) {
+        window.clearTimeout(openSettleTimerRef.current);
+        openSettleTimerRef.current = null;
+      }
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
@@ -273,11 +322,13 @@ export function ProjectFullscreenModal({
   }
 
   return createPortal(
-    <div
-      className={`fixed inset-0 z-50 transition-colors duration-300 ${
-        backdropVisible ? 'bg-[#070807]/92' : 'bg-[#070807]/0'
-      }`}
-    >
+    <div className="fixed inset-0 z-50">
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 bg-[#070807]/92 transition-opacity duration-250 ease-out ${
+          backdropVisible ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
       <section
         ref={dialogRef}
         role="dialog"
@@ -328,7 +379,7 @@ export function ProjectFullscreenModal({
               data-testid="project-fullscreen-close"
               aria-label="Fechar preview em tela cheia"
               onClick={() => requestClose(false)}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[#0e0f0e] transition-opacity hover:opacity-90"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.97]"
             >
               <CloseIcon className="h-4 w-4" />
               <span>Fechar</span>
@@ -390,7 +441,7 @@ export function ProjectFullscreenModal({
                     />
                     <div
                       aria-live="polite"
-                      className="absolute right-4 bottom-4 rounded-md border border-[var(--border-strong)] bg-[#0e0f0e]/90 px-3 py-1.5 font-mono text-[11px] text-[var(--text-primary)] backdrop-blur-sm"
+                      className="absolute right-4 bottom-4 rounded-md border border-[var(--border-strong)] bg-[#0e0f0e]/94 px-3 py-1.5 font-mono text-[11px] text-[var(--text-primary)]"
                     >
                       Conectando versão ao vivo...
                     </div>

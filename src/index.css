@@ -23,6 +23,8 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-snappy: cubic-bezier(0.34, 1.35, 0.64, 1);
 
   /* Windows 11 Explorer light chrome */
   --win-mica: #f3f3f3;
@@ -41,13 +43,12 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
   }
 
   body {
     margin: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   a:focus-visible,
@@ -875,10 +876,37 @@
   font-family: var(--font-display);
 }
 
+@keyframes scroll-progress-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@supports (animation-timeline: scroll(root block)) {
+  .scroll-progress-fill {
+    transform-origin: 0% 50%;
+    animation: scroll-progress-grow linear both;
+    animation-timeline: scroll(root block);
+    will-change: transform;
+  }
+}
+
+#inicio,
+#sobre,
+#competencias,
+#projetos,
+#experiencia,
+#contato {
+  contain: layout style;
+}
+
 @keyframes editorial-reveal {
   from {
     opacity: 0;
-    transform: translate3d(0, 16px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
@@ -889,11 +917,22 @@
 @keyframes project-crossfade {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.992);
+    transform: translate3d(0, 6px, 0) scale(0.996);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes panel-glide {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -964,15 +1003,15 @@
 }
 
 .editorial-enter {
-  animation: editorial-reveal 760ms var(--ease-editorial) both;
+  animation: editorial-reveal 500ms var(--ease-out-quint) both;
 }
 
 .editorial-enter-delay-1 {
-  animation: editorial-reveal 760ms var(--ease-editorial) 140ms both;
+  animation: editorial-reveal 500ms var(--ease-out-quint) 70ms both;
 }
 
 .editorial-enter-delay-2 {
-  animation: editorial-reveal 760ms var(--ease-editorial) 280ms both;
+  animation: editorial-reveal 500ms var(--ease-out-quint) 140ms both;
 }
 
 .audit-scanner-beam {
@@ -987,10 +1026,10 @@
 
 .reveal-section {
   opacity: 0;
-  transform: translate3d(0, 20px, 0);
+  transform: translate3d(0, 12px, 0);
   transition:
-    opacity 820ms var(--ease-editorial),
-    transform 820ms var(--ease-editorial);
+    opacity 420ms var(--ease-out-quint),
+    transform 460ms var(--ease-out-quint);
 }
 
 .reveal-section.is-visible {
@@ -998,8 +1037,37 @@
   transform: translate3d(0, 0, 0);
 }
 
+.reveal-stagger > * {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 380ms var(--ease-out-quint),
+    transform 420ms var(--ease-out-quint);
+}
+
+.reveal-section.is-visible .reveal-stagger > * {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal-section.is-visible .reveal-stagger > *:nth-child(2) {
+  transition-delay: 35ms;
+}
+
+.reveal-section.is-visible .reveal-stagger > *:nth-child(3) {
+  transition-delay: 70ms;
+}
+
+.reveal-section.is-visible .reveal-stagger > *:nth-child(n + 4) {
+  transition-delay: 105ms;
+}
+
 .project-preview-crossfade {
-  animation: project-crossfade 420ms var(--ease-editorial) both;
+  animation: project-crossfade 260ms var(--ease-out-quint) both;
+}
+
+.panel-glide-enter {
+  animation: panel-glide 240ms var(--ease-out-quint) both;
 }
 
 .magnetic-commit-ripple {

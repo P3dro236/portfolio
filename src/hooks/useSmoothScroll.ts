@@ -1,11 +1,169 @@
 import { useEffect } from 'react';
 
+const STICKY_HEADER_OFFSET = 64;
+const SCROLL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' ',
+]);
+
+function isFinePointer(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(pointer: fine)').matches;
+}
+
+function getMaxScroll(): number {
+  return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+}
+
+function normalizeWheelDelta(event: WheelEvent): number {
+  if (event.deltaMode === 1) return event.deltaY * 36;
+  if (event.deltaMode === 2) return event.deltaY * window.innerHeight * 0.85;
+  return event.deltaY;
+}
+
+function hasScrollableAncestor(target: EventTarget | null, deltaY: number): boolean {
+  let node = target instanceof Element ? target : null;
+  while (node && node !== document.body && node !== document.documentElement) {
+    const tag = node.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'IFRAME') {
+      return true;
+    }
+
+    if (node.scrollHeight > node.clientHeight + 1) {
+      const overflowY = window.getComputedStyle(node).overflowY;
+      if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
+        const atTop = node.scrollTop <= 0;
+        const atBottom = node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
+        if ((deltaY < 0 && !atTop) || (deltaY > 0 && !atBottom)) {
+          return true;
+        }
+      }
+    }
+    node = node.parentElement;
+  }
+  return false;
+}
+
 /**
- * Preserves native browser wheel/touch scrolling (no passive:false wheel hijacking)
- * while giving in-page hash anchors smooth scrolling with sticky header offset.
+ * Provides silky inertial wheel scrolling on fine-pointer desktops (zero layout reads
+ * during wheel frames via cached maxScroll) and interruptible quintic ease-out
+ * scrolling for in-page hash anchors, always active regardless of OS reduced-motion.
  */
 export function useSmoothScroll(): void {
   useEffect(() => {
+    const doc = document.documentElement;
+    let cachedMaxScroll = getMaxScroll();
+
+    let wheelRafId: number | null = null;
+    let anchorRafId: number | null = null;
+    let currentY = window.scrollY;
+    let targetY = window.scrollY;
+    let lastWrittenY = window.scrollY;
+    let lastWheelTime = 0;
+
+    const refreshMaxScroll = () => {
+      cachedMaxScroll = getMaxScroll();
+      if (targetY > cachedMaxScroll) {
+        targetY = cachedMaxScroll;
+      }
+    };
+
+    const cancelAnchorScroll = () => {
+      if (anchorRafId !== null) {
+        cancelAnimationFrame(anchorRafId);
+        anchorRafId = null;
+      }
+    };
+
+    const cancelWheelScroll = () => {
+      if (wheelRafId !== null) {
+        cancelAnimationFrame(wheelRafId);
+        wheelRafId = null;
+      }
+      lastWheelTime = 0;
+      const y = window.scrollY;
+      currentY = y;
+      targetY = y;
+      lastWrittenY = y;
+    };
+
+    const cancelAllScrolls = () => {
+      cancelAnchorScroll();
+      cancelWheelScroll();
+    };
+
+    const tickWheel = (now: number) => {
+      wheelRafId = null;
+
+      // Stop cleanly if the user dragged the scrollbar or jumped via another mechanism
+      if (Math.abs(window.scrollY - lastWrittenY) > 2) {
+        cancelWheelScroll();
+        return;
+      }
+
+      if (lastWheelTime === 0) lastWheelTime = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastWheelTime) / 1000));
+      lastWheelTime = now;
+
+      const diff = targetY - currentY;
+      if (Math.abs(diff) < 0.35) {
+        const finalY = Math.round(targetY);
+        lastWrittenY = finalY;
+        currentY = finalY;
+        window.scrollTo(0, finalY);
+        lastWheelTime = 0;
+        return;
+      }
+
+      const alpha = 1 - Math.exp(-dt * 14.5);
+      currentY += diff * alpha;
+      lastWrittenY = currentY;
+      window.scrollTo(0, currentY);
+      wheelRafId = requestAnimationFrame(tickWheel);
+    };
+
+    const handleWheel = (event: WheelEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        !isFinePointer() ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
+        document.body.style.overflow === 'hidden'
+      ) {
+        return;
+      }
+
+      const delta = normalizeWheelDelta(event);
+      if (delta === 0 || hasScrollableAncestor(event.target, delta)) {
+        return;
+      }
+
+      event.preventDefault();
+      cancelAnchorScroll();
+
+      if (wheelRafId === null) {
+        const y = window.scrollY;
+        currentY = y;
+        targetY = y;
+        lastWrittenY = y;
+        lastWheelTime = 0;
+        cachedMaxScroll = getMaxScroll();
+      }
+
+      targetY = Math.min(cachedMaxScroll, Math.max(0, targetY + delta));
+
+      if (wheelRafId === null) {
+        wheelRafId = requestAnimationFrame(tickWheel);
+      }
+    };
+
     const handleClick = (event: MouseEvent) => {
       if (
         event.defaultPrevented ||
@@ -28,10 +186,13 @@ export function useSmoothScroll(): void {
       if (!targetEl) return;
 
       event.preventDefault();
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const targetTop = Math.min(
-        maxScroll,
-        Math.max(0, window.scrollY + targetEl.getBoundingClientRect().top - 64),
+      cancelAllScrolls();
+
+      cachedMaxScroll = getMaxScroll();
+      const startY = window.scrollY;
+      const destY = Math.min(
+        cachedMaxScroll,
+        Math.max(0, startY + targetEl.getBoundingClientRect().top - STICKY_HEADER_OFFSET),
       );
 
       try {
@@ -40,10 +201,33 @@ export function useSmoothScroll(): void {
         // Ignore history restriction if any
       }
 
-      window.scrollTo({
-        top: targetTop,
-        behavior: 'smooth',
-      });
+      const distance = destY - startY;
+      if (Math.abs(distance) < 1) {
+        window.scrollTo(0, destY);
+      } else {
+        const duration = Math.min(540, Math.max(320, 260 + Math.abs(distance) * 0.14));
+        let startTime = 0;
+
+        const tickAnchor = (now: number) => {
+          anchorRafId = null;
+          if (startTime === 0) startTime = now;
+          const elapsed = now - startTime;
+          const progress = Math.min(1, elapsed / duration);
+          const eased = 1 - Math.pow(1 - progress, 5);
+          const nextY = startY + distance * eased;
+          window.scrollTo(0, progress >= 1 ? destY : nextY);
+
+          if (progress < 1) {
+            anchorRafId = requestAnimationFrame(tickAnchor);
+          } else {
+            currentY = destY;
+            targetY = destY;
+            lastWrittenY = destY;
+          }
+        };
+
+        anchorRafId = requestAnimationFrame(tickAnchor);
+      }
 
       if (!targetEl.hasAttribute('tabindex')) {
         targetEl.setAttribute('tabindex', '-1');
@@ -51,8 +235,35 @@ export function useSmoothScroll(): void {
       targetEl.focus({ preventScroll: true });
     };
 
+    const handleTouchStart = () => {
+      cancelAllScrolls();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(event.key)) {
+        cancelAllScrolls();
+      }
+    };
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(refreshMaxScroll);
+      resizeObserver.observe(doc);
+    }
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('resize', refreshMaxScroll, { passive: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('keydown', handleKeyDown, { passive: true });
     document.addEventListener('click', handleClick);
+
     return () => {
+      cancelAllScrolls();
+      resizeObserver?.disconnect();
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('resize', refreshMaxScroll);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('click', handleClick);
     };
   }, []);

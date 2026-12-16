@@ -38,11 +38,11 @@ export function PlatformHeader() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[#0e0f0e]/92 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[#0e0f0e]/97 [transform:translateZ(0)] [contain:layout_style]">
       <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-3 px-4 py-2 sm:px-8 sm:py-3">
         <a
           href="#inicio"
-          className="inline-flex min-h-[44px] min-w-0 items-center gap-2.5 sm:min-h-[36px]"
+          className="inline-flex min-h-[44px] min-w-0 items-center gap-2.5 transition-transform duration-150 active:scale-[0.98] sm:min-h-[36px]"
         >
           <span
             aria-hidden="true"
@@ -72,12 +72,12 @@ export function PlatformHeader() {
                 key={item.id}
                 href={`#${item.id}`}
                 aria-current={isActive ? 'location' : undefined}
-                className={`${visibilityClass} min-h-[44px] items-center whitespace-nowrap rounded-md px-3 py-1.5 transition-colors sm:min-h-[36px] ${
+                className={`${visibilityClass} relative min-h-[44px] items-center whitespace-nowrap rounded-md px-3 py-1.5 transition-[color,border-color,transform] duration-200 ease-out active:scale-[0.97] sm:min-h-[36px] ${
                   isPrimary
                     ? 'border border-[var(--border-strong)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)] hover:border-[var(--accent)]'
                     : isActive
-                      ? 'text-[var(--accent)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'text-[var(--accent)] after:absolute after:right-3 after:bottom-1 after:left-3 after:h-[1.5px] after:origin-left after:scale-x-100 after:bg-[var(--accent)] after:transition-transform after:duration-200 after:ease-out'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] after:absolute after:right-3 after:bottom-1 after:left-3 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-[var(--accent)] after:transition-transform after:duration-200 after:ease-out'
                 }`}
               >
                 {item.label}

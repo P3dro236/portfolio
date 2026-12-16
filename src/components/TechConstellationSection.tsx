@@ -165,12 +165,18 @@ export function TechConstellationSection() {
                       document.getElementById(`domain-tab-${nextDomain.id}`)?.focus();
                     }
                   }}
-                  className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between px-3 py-3 text-left transition-colors ${
+                  className={`relative flex min-h-[52px] w-full cursor-pointer items-center justify-between px-3 py-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.99] ${
                     isSelected
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50 hover:text-[var(--text-primary)]'
                   }`}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-1.5 bottom-1.5 left-0 w-[2px] origin-center rounded-full bg-[var(--accent)] transition-transform duration-200 ease-out ${
+                      isSelected ? 'scale-y-100' : 'scale-y-0'
+                    }`}
+                  />
                   <span className="flex items-baseline gap-3">
                     <span
                       className={`tabular-nums font-mono text-xs ${
@@ -191,10 +197,11 @@ export function TechConstellationSection() {
 
           {/* Right Editorial Domain Specification Stage */}
           <div
+            key={active.id}
             id={`domain-panel-${active.id}`}
             role="tabpanel"
             aria-labelledby={`domain-tab-${active.id}`}
-            className="flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10 lg:col-span-8"
+            className="panel-glide-enter flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10 lg:col-span-8"
           >
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">

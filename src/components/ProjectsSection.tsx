@@ -312,19 +312,19 @@ export function ProjectsSection() {
                   {/* Technical 6px Corner Detent Brackets that tighten on latch/select */}
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute top-1.5 left-1.5 h-2 w-2 border-t border-l transition-all duration-200 ${bracketTone}`}
+                    className={`pointer-events-none absolute top-1.5 left-1.5 h-2 w-2 border-t border-l transition-[opacity,border-color] duration-200 ${bracketTone}`}
                   />
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 border-t border-r transition-all duration-200 ${bracketTone}`}
+                    className={`pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 border-t border-r transition-[opacity,border-color] duration-200 ${bracketTone}`}
                   />
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute bottom-1.5 left-1.5 h-2 w-2 border-b border-l transition-all duration-200 ${bracketTone}`}
+                    className={`pointer-events-none absolute bottom-1.5 left-1.5 h-2 w-2 border-b border-l transition-[opacity,border-color] duration-200 ${bracketTone}`}
                   />
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute right-1.5 bottom-1.5 h-2 w-2 border-r border-b transition-all duration-200 ${bracketTone}`}
+                    className={`pointer-events-none absolute right-1.5 bottom-1.5 h-2 w-2 border-r border-b transition-[opacity,border-color] duration-200 ${bracketTone}`}
                   />
 
                   {/* Top Hairline 0.4s Charge Rail */}
@@ -426,7 +426,7 @@ export function ProjectsSection() {
               type="button"
               data-testid="project-fullscreen-trigger"
               onClick={handleOpenFullscreen}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e] transition-opacity hover:opacity-90"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.98]"
             >
               <span>
                 {current.previewType === 'desktop-app'
@@ -454,9 +454,9 @@ export function ProjectsSection() {
                 <img
                   src={current.posterUrl}
                   alt={`Captura real da interface de ${current.title}`}
-                  loading="lazy"
+                  loading={activeIndex === 0 ? 'eager' : 'lazy'}
                   decoding="async"
-                  className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.015]"
+                  className="h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.012]"
                 />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/85 px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
                   <span>

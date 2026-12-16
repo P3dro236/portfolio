@@ -20,12 +20,16 @@ export function useScrollReveal<T extends HTMLElement>() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) {
+        const entry = entries[0];
+        if (!entry) return;
+        const alreadyScrolledPast =
+          entry.boundingClientRect && entry.boundingClientRect.bottom <= 0;
+        if (entry.isIntersecting || alreadyScrolledPast) {
           setIsVisible(true);
           observer.disconnect();
         }
       },
-      { threshold: 0.12 },
+      { threshold: 0.02, rootMargin: '0px 0px -3% 0px' },
     );
 
     observer.observe(node);
@@ -37,27 +41,74 @@ export function useScrollReveal<T extends HTMLElement>() {
 
 export function useMagneticButton<T extends HTMLElement>(strengthPx = 5) {
   const ref = useRef<T | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+  const rafIdRef = useRef<number | null>(null);
+  const pendingRef = useRef<{ dx: number; dy: number } | null>(null);
+
+  useEffect(() => {
+    const invalidateRect = () => {
+      rectRef.current = null;
+    };
+
+    window.addEventListener('scroll', invalidateRect, { passive: true });
+    window.addEventListener('resize', invalidateRect, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', invalidateRect);
+      window.removeEventListener('resize', invalidateRect);
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, []);
+
+  const handlePointerEnter = useCallback(() => {
+    const node = ref.current;
+    if (!node || isCoarsePointer()) return;
+    rectRef.current = node.getBoundingClientRect();
+    node.style.willChange = 'transform';
+  }, []);
 
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<T>) => {
       const node = ref.current;
       if (!node || isCoarsePointer()) return;
 
-      const rect = node.getBoundingClientRect();
+      const rect = rectRef.current ?? node.getBoundingClientRect();
+      rectRef.current = rect;
       if (rect.width === 0 || rect.height === 0) return;
 
       const dx = ((event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)) * strengthPx;
       const dy = ((event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)) * strengthPx;
-      node.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      pendingRef.current = { dx, dy };
+
+      if (rafIdRef.current === null) {
+        rafIdRef.current = requestAnimationFrame(() => {
+          rafIdRef.current = null;
+          const targetNode = ref.current;
+          const pending = pendingRef.current;
+          if (!targetNode || !pending) return;
+          targetNode.style.willChange = 'transform';
+          targetNode.style.transform = `translate3d(${pending.dx.toFixed(1)}px, ${pending.dy.toFixed(1)}px, 0)`;
+        });
+      }
     },
     [strengthPx],
   );
 
   const handlePointerLeave = useCallback(() => {
+    rectRef.current = null;
+    pendingRef.current = null;
+    if (rafIdRef.current !== null) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = null;
+    }
     const node = ref.current;
     if (!node) return;
     node.style.transform = '';
+    node.style.willChange = '';
   }, []);
 
-  return { ref, handlePointerMove, handlePointerLeave };
+  return { ref, handlePointerEnter, handlePointerMove, handlePointerLeave };
 }

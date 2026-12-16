@@ -34,16 +34,17 @@ export function HeroSection() {
             <div className="editorial-enter-delay-2 mt-9 flex flex-wrap items-center gap-3">
               <a
                 ref={primaryMagnetic.ref}
+                onPointerEnter={primaryMagnetic.handlePointerEnter}
                 onPointerMove={primaryMagnetic.handlePointerMove}
                 onPointerLeave={primaryMagnetic.handlePointerLeave}
                 href="#projetos"
-                className="inline-flex min-h-[46px] items-center rounded-md bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90"
+                className="inline-flex min-h-[46px] items-center rounded-md bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[#0e0f0e] transition-[transform,opacity] duration-200 ease-out hover:opacity-90 active:scale-[0.97]"
               >
                 Explorar projetos
               </a>
               <a
                 href="#demo-stage"
-                className="inline-flex min-h-[46px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+                className="inline-flex min-h-[46px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-[border-color,transform] duration-200 ease-out hover:border-[var(--accent)] active:scale-[0.97]"
               >
                 Ver simulação de IA
               </a>
