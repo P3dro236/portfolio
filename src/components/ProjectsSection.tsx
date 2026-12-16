@@ -37,7 +37,7 @@ const REAL_PROJECTS: RealProject[] = [
     index: '02',
     title: 'Tonebase (MG Control)',
     subtitle: 'Plataforma web e desktop para a pedaleira NUX MG-300',
-    status: 'Em produção desde 12/2026 · Sem usuários ativos',
+    status: 'Em produção desde 12/2026 · VPS própria',
     built:
       'Plataforma para controle e gerenciamento da pedaleira NUX MG-300, estruturada em monorepo com fluxo de staging e produção.',
     problem:
@@ -48,7 +48,7 @@ const REAL_PROJECTS: RealProject[] = [
     challenges:
       'Integrar testes no hardware físico com pipeline de staging/produção e controle de aprovação.',
     results:
-      'Em produção pública desde 12/2026 (ainda sem usuários ativos) com painel administrativo restrito separado da área pública.',
+      'Publicado em produção desde 12/2026 em VPS Linux própria, com painel administrativo restrito separado da área pública.',
     liveUrl: 'https://tonebase.tech/pt/',
     embedUrl: 'https://tonebase.tech/pt/',
     previewType: 'iframe',
