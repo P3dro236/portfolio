@@ -92,7 +92,7 @@ const DOMAINS: DomainSpec[] = [
     headline: 'Orquestração de agentes, Structured Outputs e memória persistente.',
     items: [
       { name: 'IA Agêntica (Antigravity & Claude)', context: 'Separação entre arquitetura, implementação, auditoria e documentação Markdown.' },
-      { name: 'Google Gemini API', context: 'Structured Outputs e fallback de modelos integrados ao ChatBot-Tarefas.' },
+      { name: 'Google Gemini API', context: 'Structured Outputs e fallback de modelos integrados ao Chatbot de Tarefas.' },
     ],
     related: ['Frontend', 'Backend'],
   },

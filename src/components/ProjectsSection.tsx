@@ -12,7 +12,7 @@ const REAL_PROJECTS: RealProject[] = [
   {
     id: 'paulam',
     index: '01',
-    title: 'PaulaM_Portifolio',
+    title: 'Portfólio Paula Miotto',
     subtitle: 'Portfólio editorial responsivo para cliente real de moda',
     status: 'Em produção · Vercel',
     built:
@@ -35,7 +35,7 @@ const REAL_PROJECTS: RealProject[] = [
   {
     id: 'tonebase',
     index: '02',
-    title: 'MG Control / Tonebase',
+    title: 'Tonebase (MG Control)',
     subtitle: 'Plataforma web e desktop para a pedaleira NUX MG-300',
     status: 'Em produção desde 12/2026 · Sem usuários ativos',
     built:
@@ -57,7 +57,7 @@ const REAL_PROJECTS: RealProject[] = [
   {
     id: 'chatbot-tarefas',
     index: '03',
-    title: 'ChatBot-Tarefas',
+    title: 'Chatbot de Tarefas',
     subtitle: 'Chatbot WhatsApp e API REST para organização acadêmica',
     status: 'Ambiente local · Sem deploy',
     built:
@@ -83,8 +83,8 @@ const REAL_PROJECTS: RealProject[] = [
   {
     id: 'bloco-de-notas-vivo',
     index: '04',
-    title: 'blocoDeNotasVivo',
-    subtitle: 'Aplicativo desktop de validação pré-SAP criado na operação',
+    title: 'Validador Pré-SAP',
+    subtitle: 'Aplicativo desktop de conferência cadastral criado na operação da Vivo',
     status: 'App desktop Electron · ~5 colegas',
     built:
       'Aplicativo desktop em Electron para validar dados cadastrais e de aparelhos antes do lançamento no SAP.',

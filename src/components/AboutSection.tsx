@@ -4,7 +4,7 @@ const APPROACH_PILLARS = [
   {
     index: '01',
     title: 'Software útil para pessoas reais',
-    body: 'Antes de focar em efeitos, construo soluções que resolvem problemas concretos — como o blocoDeNotasVivo, usado por colegas para validar dados antes do SAP.',
+    body: 'Antes de focar em efeitos, construo soluções que resolvem problemas concretos — como o Validador Pré-SAP, usado por colegas para validar dados antes do SAP.',
   },
   {
     index: '02',

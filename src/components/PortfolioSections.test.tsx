@@ -28,26 +28,26 @@ describe('Portfolio editorial sections', () => {
     );
 
     render(<ProjectsSection />);
-    const tonebaseBtn = screen.getByRole('button', { name: /MG Control \/ Tonebase/i });
+    const tonebaseBtn = screen.getByRole('button', { name: /Tonebase \(MG Control\)/i });
 
     // Mouse click (detail === 1) should be ignored in favor of 0.4s magnetic dwell
     fireEvent.pointerDown(tonebaseBtn, { pointerType: 'mouse' });
     fireEvent.click(tonebaseBtn, { detail: 1 });
-    expect(screen.getByRole('heading', { name: 'PaulaM_Portifolio' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Portfólio Paula Miotto' })).toBeInTheDocument();
     expect(screen.getByText(/Sem clique — mantenha o cursor 0\.4s/i)).toBeInTheDocument();
 
     // Keyboard activation (detail === 0) remains accessible
     fireEvent.click(tonebaseBtn, { detail: 0 });
-    expect(screen.getByRole('heading', { name: 'MG Control / Tonebase' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tonebase (MG Control)' })).toBeInTheDocument();
   });
   it('renders real CV projects, switches active stage, and opens/closes fullscreen live preview', async () => {
     render(<ProjectsSection />);
-    expect(screen.getByRole('heading', { name: 'PaulaM_Portifolio' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Portfólio Paula Miotto' })).toBeInTheDocument();
 
-    // Open fullscreen modal for PaulaM_Portifolio (iframe)
+    // Open fullscreen modal for Portfólio Paula Miotto (iframe)
     fireEvent.click(screen.getByTestId('project-fullscreen-trigger'));
     const dialog = screen.getByRole('dialog', {
-      name: /Preview em tela cheia: PaulaM_Portifolio/i,
+      name: /Preview em tela cheia: Portfólio Paula Miotto/i,
     });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
 
@@ -61,17 +61,17 @@ describe('Portfolio editorial sections', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-    expect(screen.getByRole('heading', { name: 'PaulaM_Portifolio' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Portfólio Paula Miotto' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /MG Control \/ Tonebase/i }));
-    expect(screen.getByRole('heading', { name: 'MG Control / Tonebase' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tonebase \(MG Control\)/i }));
+    expect(screen.getByRole('heading', { name: 'Tonebase (MG Control)' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /ChatBot-Tarefas/i }));
-    expect(screen.getByRole('heading', { name: 'ChatBot-Tarefas' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Chatbot de Tarefas/i }));
+    expect(screen.getByRole('heading', { name: 'Chatbot de Tarefas' })).toBeInTheDocument();
     expect(screen.getByTestId('project-media-slot')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /blocoDeNotasVivo/i }));
-    expect(screen.getByRole('heading', { name: 'blocoDeNotasVivo' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Validador Pré-SAP/i }));
+    expect(screen.getByRole('heading', { name: 'Validador Pré-SAP' })).toBeInTheDocument();
   });
 
   it('switches technical domains via click and ArrowDown keyboard navigation in TechConstellationSection', () => {
