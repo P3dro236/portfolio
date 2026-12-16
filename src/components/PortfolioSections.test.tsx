@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AboutSection } from './AboutSection';
 import { ContactSection } from './ContactSection';
@@ -9,6 +9,8 @@ import { ProjectsSection } from './ProjectsSection';
 import { TechConstellationSection } from './TechConstellationSection';
 
 const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+const originalInnerWidthDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+const originalInnerHeightDescriptor = Object.getOwnPropertyDescriptor(window, 'innerHeight');
 
 describe('Portfolio editorial sections', () => {
   afterEach(() => {
@@ -18,6 +20,12 @@ describe('Portfolio editorial sections', () => {
       Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
     } else {
       Reflect.deleteProperty(navigator, 'clipboard');
+    }
+    if (originalInnerWidthDescriptor) {
+      Object.defineProperty(window, 'innerWidth', originalInnerWidthDescriptor);
+    }
+    if (originalInnerHeightDescriptor) {
+      Object.defineProperty(window, 'innerHeight', originalInnerHeightDescriptor);
     }
   });
 
@@ -266,5 +274,178 @@ describe('Portfolio editorial sections', () => {
       expect(failingWrite).toHaveBeenCalledWith('pedrohq236@gmail.com');
       expect(copyBtn).toHaveTextContent('Copiar e-mail');
     });
+  });
+
+  it('locks scroll, pushes history, closes immediately on popstate with preventScroll focus return and restores scroll styles', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches:
+          query.includes('max-width: 639px') || query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+
+    const pushStateSpy = vi.spyOn(window.history, 'pushState');
+    const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+
+    render(<ProjectsSection />);
+    const trigger = screen.getByTestId('project-fullscreen-trigger');
+    const focusSpy = vi.spyOn(trigger, 'focus');
+
+    fireEvent.click(trigger);
+    expect(screen.getByTestId('project-fullscreen-dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('project-fullscreen-close')).toBeInTheDocument();
+    expect(pushStateSpy).toHaveBeenCalledWith({ projectPreview: 'tonebase' }, '');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.body.style.overscrollBehavior).toBe('none');
+
+    // Simulate mobile browser back button (popstate): closes immediately under reduced motion
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.queryByTestId('project-fullscreen-dialog')).not.toBeInTheDocument();
+    expect(backSpy).not.toHaveBeenCalled();
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.body.style.overflow).toBe('');
+
+    await waitFor(() => {
+      expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    // Re-open and close via button -> calls history.back()
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByTestId('project-fullscreen-close'));
+    expect(backSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('project-fullscreen-dialog')).not.toBeInTheDocument();
+  });
+
+  it('supports ArrowRight/ArrowLeft on mobile sticky tabs and aligns scrolled content below sticky bar', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches:
+          query.includes('max-width: 639px') || query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    render(<TechConstellationSection />);
+    const stickyBar = screen.getByTestId('competencias-sticky-bar');
+    const tablist = screen.getByRole('tablist', { name: 'Áreas de competência' });
+    expect(tablist).toHaveAttribute('aria-orientation', 'horizontal');
+
+    const trackScrollSpy = vi.fn();
+    Object.defineProperty(tablist, 'scrollTo', { configurable: true, value: trackScrollSpy });
+
+    const panel = document.getElementById('domain-panel-frontend')!;
+    vi.spyOn(stickyBar, 'getBoundingClientRect').mockReturnValue({
+      top: 57,
+      bottom: 110,
+      left: 0,
+      right: 390,
+      width: 390,
+      height: 53,
+      x: 0,
+      y: 57,
+      toJSON: () => {},
+    });
+    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({
+      top: -120,
+      bottom: 300,
+      left: 0,
+      right: 390,
+      width: 390,
+      height: 420,
+      x: 0,
+      y: -120,
+      toJSON: () => {},
+    });
+
+    const frontendTab = screen.getByRole('tab', { name: /Frontend/i });
+    frontendTab.focus();
+    fireEvent.keyDown(frontendTab, { key: 'ArrowRight' });
+    const backendTab = screen.getByRole('tab', { name: /Backend/i });
+    expect(backendTab).toHaveAttribute('aria-selected', 'true');
+    expect(trackScrollSpy).toHaveBeenCalled();
+    expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ top: 0, behavior: 'auto' }));
+
+    fireEvent.keyDown(backendTab, { key: 'ArrowLeft' });
+    expect(frontendTab).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('supports ArrowRight/ArrowLeft and horizontal/vertical alignment on mobile Projetos sticky bar', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches:
+          query.includes('max-width: 639px') || query === '(prefers-reduced-motion: reduce)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    render(<ProjectsSection />);
+    const stickyBar = screen.getByTestId('projetos-sticky-bar');
+    const group = screen.getByRole('group', { name: 'Selecionar projeto' });
+    const trackScrollSpy = vi.fn();
+    Object.defineProperty(group, 'scrollTo', { configurable: true, value: trackScrollSpy });
+
+    const article = document.querySelector('#projetos article')!;
+    vi.spyOn(stickyBar, 'getBoundingClientRect').mockReturnValue({
+      top: 57,
+      bottom: 110,
+      left: 0,
+      right: 390,
+      width: 390,
+      height: 53,
+      x: 0,
+      y: 57,
+      toJSON: () => {},
+    });
+    vi.spyOn(article, 'getBoundingClientRect').mockReturnValue({
+      top: -90,
+      bottom: 400,
+      left: 0,
+      right: 390,
+      width: 390,
+      height: 490,
+      x: 0,
+      y: -90,
+      toJSON: () => {},
+    });
+
+    const firstBtn = within(group).getByRole('button', { name: /Tonebase \(MG Control\)/i });
+    firstBtn.focus();
+    fireEvent.keyDown(firstBtn, { key: 'ArrowRight' });
+    const secondBtn = within(group).getByRole('button', { name: /Portfólio Paula Miotto/i });
+    expect(secondBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(trackScrollSpy).toHaveBeenCalled();
+    expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+
+    fireEvent.keyDown(secondBtn, { key: 'ArrowLeft' });
+    expect(firstBtn).toHaveAttribute('aria-pressed', 'true');
   });
 });

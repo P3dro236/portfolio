@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import type { RefObject } from 'react';
 import { CloseIcon } from './Icons';
+import { prefersReducedMotion } from '../utils/viewport';
 
 export interface RealProject {
   id: string;
@@ -138,7 +139,9 @@ export function ProjectArchitectureOverview({
 
 function isCompactViewport(): boolean {
   if (typeof window === 'undefined') return true;
-  return window.innerWidth < 768;
+  return (
+    window.innerWidth < 768 || (window.innerHeight <= 500 && window.innerWidth <= 1023)
+  );
 }
 
 export function ProjectFullscreenModal({
@@ -173,6 +176,7 @@ export function ProjectFullscreenModal({
       project &&
       originRect &&
       !isCompactViewport() &&
+      !prefersReducedMotion() &&
       typeof window !== 'undefined' &&
       window.innerWidth > 0 &&
       window.innerHeight > 0
@@ -193,7 +197,7 @@ export function ProjectFullscreenModal({
     const returnEl = returnFocusRef.current;
     onCloseRef.current();
     requestAnimationFrame(() => {
-      returnEl?.focus();
+      returnEl?.focus({ preventScroll: true });
     });
   }, [returnFocusRef]);
 
@@ -225,7 +229,13 @@ export function ProjectFullscreenModal({
         window.clearTimeout(closeTimerRef.current);
       }
 
-      if (originRect && !isCompactViewport() && window.innerWidth > 0 && window.innerHeight > 0) {
+      if (
+        originRect &&
+        !isCompactViewport() &&
+        !prefersReducedMotion() &&
+        window.innerWidth > 0 &&
+        window.innerHeight > 0
+      ) {
         const sx = Math.max(0.1, originRect.width / window.innerWidth);
         const sy = Math.max(0.1, originRect.height / window.innerHeight);
         setFlipStyle({
@@ -236,6 +246,8 @@ export function ProjectFullscreenModal({
           transition: 'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out',
         });
         closeTimerRef.current = window.setTimeout(finishClose, 240);
+      } else if (prefersReducedMotion()) {
+        finishClose();
       } else {
         setFlipStyle({
           opacity: 0,
@@ -253,8 +265,16 @@ export function ProjectFullscreenModal({
     if (!project) return;
     closingRef.current = false;
 
-    const prevOverflow = document.body.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    const savedScrollY = window.scrollY;
+
+    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
     document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
 
     try {
       window.history.pushState({ projectPreview: project.id }, '');
@@ -263,7 +283,13 @@ export function ProjectFullscreenModal({
       pushedHistoryRef.current = false;
     }
 
-    if (originRect && !isCompactViewport() && window.innerWidth > 0 && window.innerHeight > 0) {
+    if (
+      originRect &&
+      !isCompactViewport() &&
+      !prefersReducedMotion() &&
+      window.innerWidth > 0 &&
+      window.innerHeight > 0
+    ) {
       const sx = Math.max(0.1, originRect.width / window.innerWidth);
       const sy = Math.max(0.1, originRect.height / window.innerHeight);
       setFlipStyle({
@@ -301,6 +327,9 @@ export function ProjectFullscreenModal({
           }, 350);
         });
       });
+    } else if (prefersReducedMotion()) {
+      setBackdropVisible(true);
+      setFlipStyle({ opacity: 1, willChange: 'auto', transition: 'none' });
     } else {
       setFlipStyle({ opacity: 0, willChange: 'opacity', transition: 'none' });
       openRaf1Ref.current = requestAnimationFrame(() => {
@@ -316,7 +345,7 @@ export function ProjectFullscreenModal({
       });
     }
 
-    closeButtonRef.current?.focus();
+    closeButtonRef.current?.focus({ preventScroll: true });
 
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
@@ -346,7 +375,13 @@ export function ProjectFullscreenModal({
         window.clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
       }
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+      if (Math.abs(window.scrollY - savedScrollY) > 2) {
+        window.scrollTo(0, savedScrollY);
+      }
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('popstate', handlePopState);
@@ -415,7 +450,7 @@ export function ProjectFullscreenModal({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50">
+    <div className="modal-fullscreen-root fixed inset-0 z-50 w-full overflow-hidden overscroll-none">
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 bg-[#070807]/92 transition-opacity duration-250 ease-out ${
@@ -429,12 +464,12 @@ export function ProjectFullscreenModal({
         aria-label={`Preview em tela cheia: ${project.title}`}
         data-testid="project-fullscreen-dialog"
         style={flipStyle}
-        className="flex h-full w-full flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-2xl"
+        className="relative z-10 flex h-full w-full flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-2xl"
       >
-        {/* Minimal Overlay Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="tabular-nums font-mono text-xs text-[var(--accent)]">
+        {/* Minimal Overlay Top Bar — always pinned above iframe with safe-area padding */}
+        <header className="modal-fullscreen-header relative z-20 flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:flex-wrap sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+            <span className="tabular-nums shrink-0 font-mono text-xs text-[var(--accent)]">
               {project.index}
             </span>
             <h2 className="truncate text-sm font-semibold text-[var(--text-primary)] sm:text-base">
@@ -445,15 +480,16 @@ export function ProjectFullscreenModal({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {project.liveUrl && (
               <a
                 href={project.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+                className="inline-flex min-h-[44px] shrink-0 items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] sm:px-3.5"
               >
-                Abrir em nova aba
+                <span className="sm:hidden">Abrir ↗</span>
+                <span className="hidden sm:inline">Abrir em nova aba</span>
               </a>
             )}
             {project.repoUrl && (
@@ -461,7 +497,7 @@ export function ProjectFullscreenModal({
                 href={project.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden min-h-[44px] items-center rounded-md border border-[var(--border-hairline)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:inline-flex"
+                className="hidden min-h-[44px] shrink-0 items-center rounded-md border border-[var(--border-hairline)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:inline-flex"
               >
                 Ver repositório
               </a>
@@ -472,7 +508,7 @@ export function ProjectFullscreenModal({
               data-testid="project-fullscreen-close"
               aria-label="Fechar preview em tela cheia"
               onClick={() => requestClose(false)}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.97]"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.97] sm:px-3.5"
             >
               <CloseIcon className="h-4 w-4" />
               <span>Fechar</span>
@@ -480,8 +516,11 @@ export function ProjectFullscreenModal({
           </div>
         </header>
 
-        {/* Interactive Fullscreen Content Area */}
-        <div className="relative flex-1 overflow-hidden bg-[var(--bg-recessed)]">
+        {/* Interactive Fullscreen Content Area — isolated flex item so iframe never overlaps header */}
+        <div
+          className="relative z-10 min-h-0 flex-1 overflow-hidden isolate bg-[var(--bg-recessed)]"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+        >
           {project.previewType === 'iframe' && project.embedUrl ? (
             !isOnline ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
@@ -588,8 +627,8 @@ export function ProjectFullscreenModal({
                     </div>
                   )}
 
-                  {/* Windows-style Desktop App Frame (585x710) */}
-                  <div className="flex h-[min(710px,calc(100vh-110px))] min-h-[540px] w-full max-w-[585px] shrink-0 flex-col overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[#181818] shadow-2xl">
+                  {/* Windows-style Desktop App Frame (585x710 on desktop, fluid 100dvh on mobile) */}
+                  <div className="modal-desktop-app-frame flex h-[calc(100dvh-96px)] min-h-0 w-full max-w-[585px] shrink-0 flex-col overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[#181818] shadow-2xl sm:h-[min(710px,calc(100vh-110px))] sm:min-h-[540px]">
                     <div className="flex items-center justify-between border-b border-white/10 bg-[#121212] px-3 py-2 text-xs text-[var(--text-secondary)]">
                       <div className="flex min-w-0 items-center gap-2">
                         {project.desktopAppMeta?.iconUrl && (

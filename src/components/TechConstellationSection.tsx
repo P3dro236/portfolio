@@ -1,5 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useScrollReveal } from '../hooks/useInteractiveEffects';
+import {
+  MOBILE_COMPACT_BAR_QUERY,
+  alignContentBelowStickyBar,
+  isMobileCompactBar,
+  scrollChipIntoView,
+} from '../utils/viewport';
 
 interface DomainSpec {
   id: string;
@@ -116,8 +122,30 @@ const DOMAINS: DomainSpec[] = [
 export function TechConstellationSection() {
   const { ref, isVisible } = useScrollReveal<HTMLElement>();
   const [activeId, setActiveId] = useState<string>('frontend');
+  const [isCompactBar, setIsCompactBar] = useState(isMobileCompactBar);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const active = DOMAINS.find((d) => d.id === activeId) ?? DOMAINS[0];
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(MOBILE_COMPACT_BAR_QUERY);
+    const handleChange = (event: MediaQueryListEvent) => setIsCompactBar(event.matches);
+    mq.addEventListener?.('change', handleChange);
+    return () => mq.removeEventListener?.('change', handleChange);
+  }, []);
+
+  useEffect(() => {
+    scrollChipIntoView(trackRef.current, tabRefs.current[activeId] ?? null);
+  }, [activeId]);
+
+  const selectDomain = (domainId: string) => {
+    setActiveId(domainId);
+    alignContentBelowStickyBar(barRef.current, panelRef.current);
+  };
 
   return (
     <section
@@ -145,73 +173,81 @@ export function TechConstellationSection() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-          {/* Left Typographic Domain Index */}
-          <div
-            role="tablist"
-            aria-label="Áreas de competência"
-            aria-orientation="vertical"
-            className="flex flex-col divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] lg:col-span-4"
-          >
-            {DOMAINS.map((domain, idx) => {
-              const isSelected = domain.id === active.id;
-              return (
-                <button
-                  key={domain.id}
-                  id={`domain-tab-${domain.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  aria-controls={`domain-panel-${domain.id}`}
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => setActiveId(domain.id)}
-                  onKeyDown={(event) => {
-                    let nextIdx: number | null = null;
-                    if (event.key === 'ArrowDown') nextIdx = (idx + 1) % DOMAINS.length;
-                    else if (event.key === 'ArrowUp')
-                      nextIdx = (idx - 1 + DOMAINS.length) % DOMAINS.length;
-                    else if (event.key === 'Home') nextIdx = 0;
-                    else if (event.key === 'End') nextIdx = DOMAINS.length - 1;
+        <div className="flex flex-col gap-6 sm:gap-8 lg:grid lg:grid-cols-12 lg:gap-12">
+          {/* Left Typographic Domain Index (sticky horizontal chip strip on mobile) */}
+          <div ref={barRef} data-testid="competencias-sticky-bar" className="mobile-sticky-bar lg:col-span-4">
+            <div
+              ref={trackRef}
+              role="tablist"
+              aria-label="Áreas de competência"
+              aria-orientation={isCompactBar ? 'horizontal' : 'vertical'}
+              className="mobile-sticky-track no-scrollbar flex flex-col divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]"
+            >
+              {DOMAINS.map((domain, idx) => {
+                const isSelected = domain.id === active.id;
+                return (
+                  <button
+                    key={domain.id}
+                    ref={(el) => {
+                      tabRefs.current[domain.id] = el;
+                    }}
+                    id={`domain-tab-${domain.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    aria-controls={`domain-panel-${domain.id}`}
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => selectDomain(domain.id)}
+                    onKeyDown={(event) => {
+                      let nextIdx: number | null = null;
+                      if (event.key === 'ArrowDown' || event.key === 'ArrowRight')
+                        nextIdx = (idx + 1) % DOMAINS.length;
+                      else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft')
+                        nextIdx = (idx - 1 + DOMAINS.length) % DOMAINS.length;
+                      else if (event.key === 'Home') nextIdx = 0;
+                      else if (event.key === 'End') nextIdx = DOMAINS.length - 1;
 
-                    if (nextIdx !== null) {
-                      event.preventDefault();
-                      const nextDomain = DOMAINS[nextIdx];
-                      setActiveId(nextDomain.id);
-                      document.getElementById(`domain-tab-${nextDomain.id}`)?.focus();
-                    }
-                  }}
-                  className={`relative flex min-h-[52px] w-full cursor-pointer items-center justify-between px-3 py-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.99] ${
-                    isSelected
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50 hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute top-1.5 bottom-1.5 left-0 w-[2px] origin-center rounded-full bg-[var(--accent)] transition-transform duration-200 ease-out ${
-                      isSelected ? 'scale-y-100' : 'scale-y-0'
+                      if (nextIdx !== null) {
+                        event.preventDefault();
+                        const nextDomain = DOMAINS[nextIdx];
+                        selectDomain(nextDomain.id);
+                        tabRefs.current[nextDomain.id]?.focus({ preventScroll: true });
+                      }
+                    }}
+                    className={`mobile-sticky-chip relative flex min-h-[52px] w-full cursor-pointer items-center justify-between px-3 py-3 text-left transition-[background-color,color,transform] duration-150 active:scale-[0.99] ${
+                      isSelected
+                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50 hover:text-[var(--text-primary)]'
                     }`}
-                  />
-                  <span className="flex items-baseline gap-3">
+                  >
                     <span
-                      className={`tabular-nums font-mono text-xs ${
-                        isSelected ? 'text-[var(--accent-editorial)]' : 'text-[var(--text-muted)]'
+                      aria-hidden="true"
+                      className={`mobile-only-hide pointer-events-none absolute top-1.5 bottom-1.5 left-0 w-[2px] origin-center rounded-full bg-[var(--accent)] transition-transform duration-200 ease-out ${
+                        isSelected ? 'scale-y-100' : 'scale-y-0'
                       }`}
-                    >
-                      {domain.index}
+                    />
+                    <span className="flex items-baseline gap-2 sm:gap-3">
+                      <span
+                        className={`tabular-nums font-mono text-xs ${
+                          isSelected ? 'text-[var(--accent-editorial)]' : 'text-[var(--text-muted)]'
+                        }`}
+                      >
+                        {domain.index}
+                      </span>
+                      <span className="text-xs font-medium sm:text-sm">{domain.label}</span>
                     </span>
-                    <span className="text-sm font-medium">{domain.label}</span>
-                  </span>
-                  <span className="tabular-nums font-mono text-[11px] text-[var(--text-muted)]">
-                    {domain.items.length}
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="mobile-only-hide tabular-nums font-mono text-[11px] text-[var(--text-muted)]">
+                      {domain.items.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Right Editorial Domain Specification Stage */}
           <div
+            ref={panelRef}
             key={active.id}
             id={`domain-panel-${active.id}`}
             role="tabpanel"

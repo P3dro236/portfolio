@@ -1,10 +1,16 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useScrollReveal } from '../hooks/useInteractiveEffects';
 import {
   MAGNETIC_RING_CIRCUMFERENCE,
   MAGNETIC_RING_RADIUS,
   useMagneticDwell,
 } from '../hooks/useMagneticDwell';
+import {
+  MOBILE_COMPACT_BAR_QUERY,
+  alignContentBelowStickyBar,
+  isMobileCompactBar,
+  scrollChipIntoView,
+} from '../utils/viewport';
 import { ProjectArchitectureOverview, ProjectFullscreenModal } from './ProjectFullscreenModal';
 import type { RealProject } from './ProjectFullscreenModal';
 
@@ -137,10 +143,14 @@ const REAL_PROJECTS: RealProject[] = [
 export function ProjectsSection() {
   const { ref, isVisible } = useScrollReveal<HTMLElement>();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isCompactBar, setIsCompactBar] = useState(isMobileCompactBar);
   const [modalProject, setModalProject] = useState<RealProject | null>(null);
   const [originRect, setOriginRect] = useState<DOMRect | null>(null);
 
   const previewStageRef = useRef<HTMLDivElement | null>(null);
+  const articleRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const openButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const {
@@ -167,6 +177,24 @@ export function ProjectsSection() {
   });
 
   const current = REAL_PROJECTS[activeIndex];
+  const showMagnetic = isMagneticEnabled && !isCompactBar;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(MOBILE_COMPACT_BAR_QUERY);
+    const handleChange = (event: MediaQueryListEvent) => setIsCompactBar(event.matches);
+    mq.addEventListener?.('change', handleChange);
+    return () => mq.removeEventListener?.('change', handleChange);
+  }, []);
+
+  useEffect(() => {
+    scrollChipIntoView(trackRef.current, chipRefs.current[activeIndex] ?? null);
+  }, [activeIndex]);
+
+  const selectProject = (idx: number) => {
+    setActiveIndex(idx);
+    alignContentBelowStickyBar(arenaRef.current, articleRef.current);
+  };
   const hasVisualStage = Boolean(
     ((current.previewType === 'iframe' || current.previewType === 'desktop-app') &&
       current.posterUrl) ||
@@ -207,15 +235,16 @@ export function ProjectsSection() {
           </span>
         </div>
 
-        {/* Tactile Magnetic Dwell Selector (Spring Physics + Tether + Detent Commit + 0.4s) */}
+        {/* Tactile Magnetic Dwell Selector (sticky horizontal chip strip on mobile) */}
         <div
           ref={arenaRef}
-          onPointerMove={handleArenaPointerMove}
-          onPointerLeave={handleArenaPointerLeave}
-          className="relative mb-6 overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5"
+          data-testid="projetos-sticky-bar"
+          onPointerMove={showMagnetic ? handleArenaPointerMove : undefined}
+          onPointerLeave={showMagnetic ? handleArenaPointerLeave : undefined}
+          className="mobile-sticky-bar relative mb-6 sm:overflow-hidden sm:border sm:border-[var(--border-hairline)] sm:bg-[var(--bg-recessed)] sm:p-2.5"
         >
           {/* SVG Elastic Tension Tether Layer (visible when tugging against magnetic latch) */}
-          {isMagneticEnabled && (
+          {showMagnetic && (
             <svg
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-20 hidden h-full w-full sm:block"
@@ -236,7 +265,7 @@ export function ProjectsSection() {
           )}
 
           {/* Expanding Ripple Ring on 0.4s Commit */}
-          {isMagneticEnabled && commitRipple && (
+          {showMagnetic && commitRipple && (
             <span
               key={commitRipple.id}
               aria-hidden="true"
@@ -246,7 +275,7 @@ export function ProjectsSection() {
           )}
 
           {/* Spring-driven Magnetic Reticle + 0.4s Dwell Ring */}
-          {isMagneticEnabled && (
+          {showMagnetic && (
             <div
               ref={cursorElRef}
               aria-hidden="true"
@@ -285,9 +314,10 @@ export function ProjectsSection() {
           )}
 
           <div
+            ref={trackRef}
             role="group"
             aria-label="Selecionar projeto"
-            className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+            className="mobile-sticky-track no-scrollbar grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
           >
             {REAL_PROJECTS.map((project, idx) => {
               const selected = idx === activeIndex;
@@ -298,17 +328,33 @@ export function ProjectsSection() {
                 : isLatched
                   ? 'border-[var(--accent)]/80 opacity-90'
                   : 'border-[var(--border-strong)] opacity-0';
+              const cardCallback = registerCard(idx);
 
               return (
                 <button
                   key={project.id}
-                  ref={registerCard(idx)}
+                  ref={(el) => {
+                    chipRefs.current[idx] = el;
+                    cardCallback(el);
+                  }}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => {
-                    setActiveIndex(idx);
+                  onClick={() => selectProject(idx)}
+                  onKeyDown={(event) => {
+                    let nextIdx: number | null = null;
+                    if (event.key === 'ArrowRight') nextIdx = (idx + 1) % REAL_PROJECTS.length;
+                    else if (event.key === 'ArrowLeft')
+                      nextIdx = (idx - 1 + REAL_PROJECTS.length) % REAL_PROJECTS.length;
+                    else if (event.key === 'Home') nextIdx = 0;
+                    else if (event.key === 'End') nextIdx = REAL_PROJECTS.length - 1;
+
+                    if (nextIdx !== null) {
+                      event.preventDefault();
+                      selectProject(nextIdx);
+                      chipRefs.current[nextIdx]?.focus({ preventScroll: true });
+                    }
                   }}
-                  className={`relative min-h-[84px] cursor-pointer overflow-hidden rounded-sm border px-4 py-3.5 text-left transition-[border-color,background-color] duration-200 ${
+                  className={`mobile-sticky-chip relative min-h-[84px] cursor-pointer overflow-hidden rounded-sm border px-4 py-3.5 text-left transition-[border-color,background-color] duration-200 ${
                     isCommitted ? 'magnetic-card-commit' : ''
                   } ${
                     selected
@@ -321,19 +367,19 @@ export function ProjectsSection() {
                   {/* Technical 6px Corner Detent Brackets that tighten on latch/select */}
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute top-1.5 left-1.5 h-2 w-2 border-t border-l transition-[opacity,border-color] duration-200 ${bracketTone}`}
+                    className={`mobile-only-hide pointer-events-none absolute top-1.5 left-1.5 h-2 w-2 border-t border-l transition-[opacity,border-color] duration-200 ${bracketTone}`}
                   />
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 border-t border-r transition-[opacity,border-color] duration-200 ${bracketTone}`}
+                    className={`mobile-only-hide pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 border-t border-r transition-[opacity,border-color] duration-200 ${bracketTone}`}
                   />
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute bottom-1.5 left-1.5 h-2 w-2 border-b border-l transition-[opacity,border-color] duration-200 ${bracketTone}`}
+                    className={`mobile-only-hide pointer-events-none absolute bottom-1.5 left-1.5 h-2 w-2 border-b border-l transition-[opacity,border-color] duration-200 ${bracketTone}`}
                   />
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none absolute right-1.5 bottom-1.5 h-2 w-2 border-r border-b transition-[opacity,border-color] duration-200 ${bracketTone}`}
+                    className={`mobile-only-hide pointer-events-none absolute right-1.5 bottom-1.5 h-2 w-2 border-r border-b transition-[opacity,border-color] duration-200 ${bracketTone}`}
                   />
 
                   {/* Top Hairline 0.4s Charge Rail */}
@@ -355,10 +401,10 @@ export function ProjectsSection() {
                       >
                         {project.index}
                       </span>
-                      <span className="text-sm font-semibold">{project.title}</span>
+                      <span className="text-xs font-semibold sm:text-sm">{project.title}</span>
                     </span>
                     <span
-                      className={`hidden font-mono text-[10px] sm:inline ${
+                      className={`mobile-only-hide hidden font-mono text-[10px] sm:inline ${
                         selected
                           ? 'text-[var(--accent)]'
                           : isLatched
@@ -375,7 +421,7 @@ export function ProjectsSection() {
                             : ''}
                     </span>
                   </div>
-                  <p className="mt-1.5 truncate font-mono text-[10px] text-[var(--text-muted)]">
+                  <p className="mobile-only-hide mt-1.5 truncate font-mono text-[10px] text-[var(--text-muted)]">
                     {project.status}
                   </p>
                 </button>
@@ -383,7 +429,7 @@ export function ProjectsSection() {
             })}
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1.5 font-mono text-[10px] text-[var(--text-muted)]">
+          <div className="mobile-only-hide mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1.5 font-mono text-[10px] text-[var(--text-muted)]">
             <span role="status" aria-live="polite">
               {isMagneticEnabled
                 ? 'Clique em qualquer projeto ou pouse o cursor por 0.4s para alternar (teclado e toque também ativos).'
@@ -415,6 +461,7 @@ export function ProjectsSection() {
 
         {/* Full-Width Real Preview Stage + Technical Dossier */}
         <article
+          ref={articleRef}
           key={current.id}
           className="project-preview-crossfade border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
         >
