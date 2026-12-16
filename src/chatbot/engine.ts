@@ -12,8 +12,9 @@ import {
 } from './formatter';
 import { extractTaskLocally } from './localExtractor';
 import type {
+  AiTaskResponse,
   ConversationTurn,
-  ExecutionTrace,
+  ExecutionRoute,
   ProcessMessageResult,
   TaskRecord,
   TraceStep,
@@ -133,30 +134,45 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
     }
   };
 
-  const processMessage = (rawInput: string): ProcessMessageResult => {
-    const messageBody = rawInput.trim();
-    const normalizedCommand = messageBody.toLowerCase();
-    const traceId = nextTraceId();
-    const steps: TraceStep[] = [
-      {
-        nodeId: 'whatsapp_in',
-        status: 'done',
-        summary: 'Mensagem recebida do WhatsApp',
-        detail: `Payload de entrada (${messageBody.length} caracteres) entregue ao listener message.`,
-        payload: { from: 'visitante@c.us', body: messageBody },
-      },
-    ];
+  const buildResult = (params: {
+    input: string;
+    route: ExecutionRoute;
+    steps: TraceStep[];
+    replies: string[];
+    usedFallback?: boolean;
+    aiResponse?: AiTaskResponse;
+    sqlPreview?: string;
+  }): ProcessMessageResult => ({
+    replies: params.replies,
+    trace: {
+      id: nextTraceId(),
+      input: params.input,
+      route: params.route,
+      steps: params.steps,
+      finalNode: 'formatter',
+      usedFallback: Boolean(params.usedFallback),
+      aiResponse: params.aiResponse,
+      sqlPreview: params.sqlPreview,
+    },
+    tasks: getTasks(),
+    memory: getMemory(),
+  });
 
-    // Guard: max length
-    if (messageBody.length > MAX_MESSAGE_LENGTH) {
-      steps.push(
+  const handleTooLong = (input: string, baseSteps: TraceStep[]): ProcessMessageResult =>
+    buildResult({
+      input,
+      route: 'too_long',
+      replies: [MESSAGE_TOO_LONG_MESSAGE],
+      steps: [
+        ...baseSteps,
         {
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
           status: 'warn',
           summary: 'Limite de 4000 caracteres excedido',
-          detail: 'Controller bloqueia mensagens acima de MAX_MESSAGE_LENGTH antes de acionar IA ou banco.',
-          payload: { length: messageBody.length, max: MAX_MESSAGE_LENGTH },
+          detail:
+            'Controller bloqueia mensagens acima de MAX_MESSAGE_LENGTH antes de acionar IA ou banco.',
+          payload: { length: input.length, max: MAX_MESSAGE_LENGTH },
         },
         {
           nodeId: 'formatter',
@@ -165,25 +181,16 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           summary: 'Resposta de validação enviada',
           detail: MESSAGE_TOO_LONG_MESSAGE,
         },
-      );
-      return {
-        replies: [MESSAGE_TOO_LONG_MESSAGE],
-        trace: {
-          id: traceId,
-          input: messageBody,
-          route: 'too_long',
-          steps,
-          finalNode: 'formatter',
-          usedFallback: false,
-        },
-        tasks: getTasks(),
-        memory: getMemory(),
-      };
-    }
+      ],
+    });
 
-    // Command: comandos
-    if (normalizedCommand === 'comandos') {
-      steps.push(
+  const handleCommands = (input: string, baseSteps: TraceStep[]): ProcessMessageResult =>
+    buildResult({
+      input,
+      route: 'commands',
+      replies: [COMMANDS_MESSAGE],
+      steps: [
+        ...baseSteps,
         {
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
@@ -200,32 +207,27 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           detail: 'Constante commands de Messages_Repository.js enviada ao chat.',
           payload: { reply: COMMANDS_MESSAGE },
         },
-      );
-      return {
-        replies: [COMMANDS_MESSAGE],
-        trace: {
-          id: traceId,
-          input: messageBody,
-          route: 'commands',
-          steps,
-          finalNode: 'formatter',
-          usedFallback: false,
-        },
-        tasks: getTasks(),
-        memory: getMemory(),
-      };
-    }
+      ],
+    });
 
-    // Guard: /teste and /teste-limpar (admin only)
-    if (normalizedCommand === '/teste' || normalizedCommand === '/teste-limpar') {
-      steps.push(
+  const handleAdminGuard = (
+    input: string,
+    command: string,
+    baseSteps: TraceStep[],
+  ): ProcessMessageResult =>
+    buildResult({
+      input,
+      route: 'admin_blocked',
+      replies: [UNAUTHORIZED_ADMIN_COMMAND_MESSAGE],
+      steps: [
+        ...baseSteps,
         {
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
           status: 'done',
-          summary: `Comando administrativo detectado (${normalizedCommand})`,
+          summary: `Comando administrativo detectado (${command})`,
           detail: 'Encaminhado para verificação de permissão isAuthorizedTestAdmin().',
-          payload: { command: normalizedCommand, sender: 'visitante@c.us' },
+          payload: { command, sender: 'visitante@c.us' },
         },
         {
           nodeId: 'auth_guard',
@@ -243,30 +245,22 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           summary: 'Resposta de bloqueio enviada',
           detail: UNAUTHORIZED_ADMIN_COMMAND_MESSAGE,
         },
-      );
-      return {
-        replies: [UNAUTHORIZED_ADMIN_COMMAND_MESSAGE],
-        trace: {
-          id: traceId,
-          input: messageBody,
-          route: 'admin_blocked',
-          steps,
-          finalNode: 'formatter',
-          usedFallback: false,
-        },
-        tasks: getTasks(),
-        memory: getMemory(),
-      };
-    }
+      ],
+    });
 
-    // Command: todas
-    if (normalizedCommand === 'todas') {
-      const currentTasks = getTasks();
-      const sql =
-        'SELECT t.*, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS user_task_id FROM task t INNER JOIN users u ON u.id = t.user_id WHERE u.whatsapp_id = $1 ORDER BY t.created_at ASC, t.id ASC;';
-      const reply = formatTasksListMessage(currentTasks);
+  const handleListAll = (input: string, baseSteps: TraceStep[]): ProcessMessageResult => {
+    const currentTasks = getTasks();
+    const sql =
+      'SELECT t.*, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS user_task_id FROM task t INNER JOIN users u ON u.id = t.user_id WHERE u.whatsapp_id = $1 ORDER BY t.created_at ASC, t.id ASC;';
+    const reply = formatTasksListMessage(currentTasks);
 
-      steps.push(
+    return buildResult({
+      input,
+      route: 'list_all',
+      replies: [reply],
+      sqlPreview: sql,
+      steps: [
+        ...baseSteps,
         {
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
@@ -291,36 +285,29 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           detail: 'formatTasksListMessage() omite campos nulos e preserva nota: 0.',
           payload: { reply },
         },
-      );
+      ],
+    });
+  };
 
-      return {
-        replies: [reply],
-        trace: {
-          id: traceId,
-          input: messageBody,
-          route: 'list_all',
-          steps,
-          finalNode: 'formatter',
-          usedFallback: false,
-          sqlPreview: sql,
-        },
-        tasks: currentTasks,
-        memory: getMemory(),
-      };
-    }
-
-    // Command: apagar <id>
-    const deleteCommand = parseDeleteTaskId(messageBody);
-    if (deleteCommand.isDeleteCommand) {
-      if (deleteCommand.taskId === null) {
-        steps.push(
+  const handleDelete = (
+    input: string,
+    taskId: number | null,
+    baseSteps: TraceStep[],
+  ): ProcessMessageResult => {
+    if (taskId === null) {
+      return buildResult({
+        input,
+        route: 'delete_invalid',
+        replies: [INVALID_DELETE_COMMAND_MESSAGE],
+        steps: [
+          ...baseSteps,
           {
             nodeId: 'controller',
             edgeFrom: 'whatsapp_in',
             status: 'warn',
             summary: 'Argumento inválido em "apagar"',
             detail: 'parseDeleteTaskId() exige inteiro positivo válido dentro do range PostgreSQL INT.',
-            payload: { input: messageBody, taskId: null },
+            payload: { input, taskId: null },
           },
           {
             nodeId: 'formatter',
@@ -329,54 +316,46 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
             summary: 'Instrução de uso enviada',
             detail: INVALID_DELETE_COMMAND_MESSAGE,
           },
-        );
+        ],
+      });
+    }
 
-        return {
-          replies: [INVALID_DELETE_COMMAND_MESSAGE],
-          trace: {
-            id: traceId,
-            input: messageBody,
-            route: 'delete_invalid',
-            steps,
-            finalNode: 'formatter',
-            usedFallback: false,
-          },
-          tasks: getTasks(),
-          memory: getMemory(),
-        };
-      }
+    const idx = tasks.findIndex((item) => item.user_task_id === taskId);
+    const deleted = idx !== -1;
+    if (deleted) {
+      tasks.splice(idx, 1);
+      reindexTasks();
+    }
 
-      const targetId = deleteCommand.taskId;
-      const idx = tasks.findIndex((item) => item.user_task_id === targetId);
-      const deleted = idx !== -1;
-      if (deleted) {
-        tasks.splice(idx, 1);
-        reindexTasks();
-      }
+    const remaining = getTasks();
+    const sql =
+      'WITH ranked AS (SELECT t.id, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS seq_id FROM task t INNER JOIN users u ON u.id = t.user_id WHERE u.whatsapp_id = $1) DELETE FROM task WHERE id IN (SELECT id FROM ranked WHERE seq_id = $2);';
+    const reply = deleted
+      ? formatTaskDeletedMessage(taskId, remaining.length)
+      : formatTaskNotFoundMessage(taskId);
 
-      const remaining = getTasks();
-      const sql =
-        'WITH ranked AS (SELECT t.id, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS seq_id FROM task t INNER JOIN users u ON u.id = t.user_id WHERE u.whatsapp_id = $1) DELETE FROM task WHERE id IN (SELECT id FROM ranked WHERE seq_id = $2);';
-      const reply = deleted
-        ? formatTaskDeletedMessage(targetId, remaining.length)
-        : formatTaskNotFoundMessage(targetId);
-
-      steps.push(
+    return buildResult({
+      input,
+      route: 'delete',
+      replies: [reply],
+      sqlPreview: sql,
+      steps: [
+        ...baseSteps,
         {
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
           status: 'done',
-          summary: `Comando direto: "apagar ${targetId}"`,
+          summary: `Comando direto: "apagar ${taskId}"`,
           detail: 'Valida inteiro positivo e chama deleteUserTask() sem acionar a Gemini API.',
-          payload: { command: 'apagar', userTaskId: targetId, skippedAi: true },
+          payload: { command: 'apagar', userTaskId: taskId, skippedAi: true },
         },
         {
           nodeId: 'postgres',
           edgeFrom: 'controller',
           status: deleted ? 'done' : 'warn',
           summary: deleted
-            ? `DELETE #${targetId} + reindexação 1..${remaining.length}`
-            : `ID #${targetId} não encontrado`,
+            ? `DELETE #${taskId} + reindexação 1..${remaining.length}`
+            : `ID #${taskId} não encontrado`,
           detail: deleted
             ? 'Remove o registro pelo seq_id (ROW_NUMBER) e reorganiza automaticamente os IDs restantes sem lacunas.'
             : 'Nenhuma linha afetada (rowCount = 0).',
@@ -390,39 +369,26 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           detail: reply,
           payload: { reply },
         },
-      );
+      ],
+    });
+  };
 
-      return {
-        replies: [reply],
-        trace: {
-          id: traceId,
-          input: messageBody,
-          route: 'delete',
-          steps,
-          finalNode: 'formatter',
-          usedFallback: false,
-          sqlPreview: sql,
-        },
-        tasks: remaining,
-        memory: getMemory(),
-      };
-    }
-
-    // Free-text natural language flow (Memory -> Gemini/Fallback -> Zod -> DB/Memory -> Formatter)
+  const handleNaturalLanguage = (input: string, baseSteps: TraceStep[]): ProcessMessageResult => {
     const historySnapshot = getMemory();
-    const aiResponse = extractTaskLocally(messageBody, {
+    const aiResponse = extractTaskLocally(input, {
       now: resolveNow(),
       history: historySnapshot,
     });
 
-    steps.push(
+    const steps: TraceStep[] = [
+      ...baseSteps,
       {
         nodeId: 'controller',
         edgeFrom: 'whatsapp_in',
         status: 'done',
         summary: 'Mensagem livre → fluxo de extração',
         detail: 'Nenhum comando fixo detectado; encaminhando para handleCreateTaskFromMessage().',
-        payload: { messageBody },
+        payload: { messageBody: input },
       },
       {
         nodeId: 'memory',
@@ -436,7 +402,7 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           'conversationMemory.getHistory() injeta até 6 turnos recentes (TTL 15 min) no prompt do Service.js.',
         payload: { turns: historySnapshot, maxTurns: MAX_MEMORY_TURNS, ttlMinutes: 15 },
       },
-    );
+    ];
 
     const usedFallback = simulate503;
     if (usedFallback) {
@@ -448,7 +414,11 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           summary: 'gemini-3.1-flash-lite → 503 UNAVAILABLE',
           detail:
             'shouldFallbackToNextModel() detecta sobrecarga (503/429) e redireciona automaticamente para o modelo de fallback.',
-          payload: { model: 'gemini-3.1-flash-lite', error: '503 UNAVAILABLE', fallbackTriggered: true },
+          payload: {
+            model: 'gemini-3.1-flash-lite',
+            error: '503 UNAVAILABLE',
+            fallbackTriggered: true,
+          },
         },
         {
           nodeId: 'fallback_model',
@@ -457,7 +427,11 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           summary: 'Fallback concluiu extração JSON',
           detail:
             'Modelo de reserva respondeu com JSON estruturado (nesta demo, processado pelo extrator local PT-BR).',
-          payload: { model: 'gemini-2.5-flash (fallback)', mode: 'local-deterministic-extractor', rawJson: aiResponse },
+          payload: {
+            model: 'gemini-2.5-flash (fallback)',
+            mode: 'local-deterministic-extractor',
+            rawJson: aiResponse,
+          },
         },
       );
     } else {
@@ -468,7 +442,11 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
         summary: 'Structured Output JSON gerado',
         detail:
           'Service.js envia prompt com data local + histórico exigindo JSON no formato atividade_schema (aqui executado pelo extrator local).',
-        payload: { model: 'gemini-3.1-flash-lite', mode: 'local-deterministic-extractor', rawJson: aiResponse },
+        payload: {
+          model: 'gemini-3.1-flash-lite',
+          mode: 'local-deterministic-extractor',
+          rawJson: aiResponse,
+        },
       });
     }
 
@@ -476,7 +454,7 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
 
     if (!aiResponse.sucesso) {
       const replyText = aiResponse.retorno.trim() || DEFAULT_FALLBACK_REPLY;
-      appendMemoryTurn('user', messageBody);
+      appendMemoryTurn('user', input);
       appendMemoryTurn('assistant', replyText);
       const updatedMemory = getMemory();
 
@@ -509,25 +487,16 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
         },
       );
 
-      const trace: ExecutionTrace = {
-        id: traceId,
-        input: messageBody,
+      return buildResult({
+        input,
         route: 'ai_needs_info',
+        replies: [replyText],
         steps,
-        finalNode: 'formatter',
         usedFallback,
         aiResponse,
-      };
-
-      return {
-        replies: [replyText],
-        trace,
-        tasks: getTasks(),
-        memory: updatedMemory,
-      };
+      });
     }
 
-    // Valid task -> INSERT into task table + clear conversation memory + format 2 replies
     const now = resolveNow();
     const newId = tasks.length + 1;
     const savedTask: TaskRecord = {
@@ -577,23 +546,49 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
       },
     );
 
-    const trace: ExecutionTrace = {
-      id: traceId,
-      input: messageBody,
+    return buildResult({
+      input,
       route: usedFallback ? 'ai_fallback_saved' : 'ai_saved',
+      replies: [TASK_SAVED_MESSAGE, formattedCard],
       steps,
-      finalNode: 'formatter',
       usedFallback,
       aiResponse,
       sqlPreview: sql,
-    };
+    });
+  };
 
-    return {
-      replies: [TASK_SAVED_MESSAGE, formattedCard],
-      trace,
-      tasks: getTasks(),
-      memory: [],
-    };
+  const processMessage = (rawInput: string): ProcessMessageResult => {
+    const messageBody = rawInput.trim();
+    const normalizedCommand = messageBody.toLowerCase();
+    const baseSteps: TraceStep[] = [
+      {
+        nodeId: 'whatsapp_in',
+        status: 'done',
+        summary: 'Mensagem recebida do WhatsApp',
+        detail: `Payload de entrada (${messageBody.length} caracteres) entregue ao listener message.`,
+        payload: { from: 'visitante@c.us', body: messageBody },
+      },
+    ];
+
+    if (messageBody.length > MAX_MESSAGE_LENGTH) {
+      return handleTooLong(messageBody, baseSteps);
+    }
+    if (normalizedCommand === 'comandos') {
+      return handleCommands(messageBody, baseSteps);
+    }
+    if (normalizedCommand === '/teste' || normalizedCommand === '/teste-limpar') {
+      return handleAdminGuard(messageBody, normalizedCommand, baseSteps);
+    }
+    if (normalizedCommand === 'todas') {
+      return handleListAll(messageBody, baseSteps);
+    }
+
+    const deleteCommand = parseDeleteTaskId(messageBody);
+    if (deleteCommand.isDeleteCommand) {
+      return handleDelete(messageBody, deleteCommand.taskId, baseSteps);
+    }
+
+    return handleNaturalLanguage(messageBody, baseSteps);
   };
 
   return {

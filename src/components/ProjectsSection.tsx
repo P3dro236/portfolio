@@ -100,7 +100,7 @@ const REAL_PROJECTS: RealProject[] = [
     index: '04',
     title: 'Chatbot de Tarefas',
     subtitle: 'Chatbot WhatsApp e API REST para organização acadêmica',
-    status: 'Ambiente local · Sem deploy',
+    status: 'Ambiente local · Demo interativa',
     built:
       'Aplicação individual combinando chatbot para WhatsApp e API REST para gestão de tarefas universitárias.',
     problem:
@@ -113,31 +113,8 @@ const REAL_PROJECTS: RealProject[] = [
     results:
       'Queries parametrizadas, transações, restrições NOT NULL e 5 suítes automatizadas em node --test (uso exclusivamente local).',
     repoUrl: 'https://github.com/P3dro236/ChatBot-Tarefas',
-    previewType: 'media',
-    mediaSlot: {
-      eyebrow: 'Arquitetura & Fluxo Local · WhatsApp + PostgreSQL',
-      heading: 'Como o Chatbot de Tarefas funciona no WhatsApp',
-      environment: 'Execução local (Node.js ESM + Express v5 + PostgreSQL + WhatsApp)',
-      instructions:
-        'Você envia uma mensagem comum no WhatsApp, a Gemini API estrutura o pedido com Zod e o sistema salva ou consulta suas tarefas da faculdade em PostgreSQL.',
-      steps: [
-        {
-          step: '01',
-          title: 'Mensagem no WhatsApp',
-          detail: 'Envie o que precisa lembrar ou pergunte quais tarefas estão pendentes.',
-        },
-        {
-          step: '02',
-          title: 'Organização automática',
-          detail: 'A Gemini API (Structured Outputs) transforma o texto em tarefa com data e contexto.',
-        },
-        {
-          step: '03',
-          title: 'Registro seguro',
-          detail: 'Express v5 + Zod validam os dados antes de persistir no PostgreSQL com transações.',
-        },
-      ],
-    },
+    previewType: 'chatbot-demo',
+    posterUrl: '/previews/chatbot-tarefas-poster.png',
   },
 ];
 
@@ -197,7 +174,9 @@ export function ProjectsSection() {
     alignContentBelowStickyBar(arenaRef.current, articleRef.current);
   };
   const hasVisualStage = Boolean(
-    ((current.previewType === 'iframe' || current.previewType === 'desktop-app') &&
+    ((current.previewType === 'iframe' ||
+      current.previewType === 'desktop-app' ||
+      current.previewType === 'chatbot-demo') &&
       current.posterUrl) ||
       current.videoUrl,
   );
@@ -473,7 +452,9 @@ export function ProjectsSection() {
               <span className="truncate text-[var(--text-secondary)]">
                 {current.previewType === 'desktop-app'
                   ? 'App desktop interativo · Electron (demo web)'
-                  : (current.embedUrl ?? current.mediaSlot?.environment)}
+                  : current.previewType === 'chatbot-demo'
+                    ? 'Sandbox interativo · Chat WhatsApp + Grafo de Fluxo Backend'
+                    : (current.embedUrl ?? current.mediaSlot?.environment)}
               </span>
             </div>
 
@@ -487,9 +468,11 @@ export function ProjectsSection() {
               <span>
                 {current.previewType === 'desktop-app'
                   ? 'Abrir app interativo'
-                  : current.previewType === 'iframe'
-                    ? 'Ver em tela cheia'
-                    : 'Ver detalhes'}
+                  : current.previewType === 'chatbot-demo'
+                    ? 'Testar chatbot ao vivo'
+                    : current.previewType === 'iframe'
+                      ? 'Ver em tela cheia'
+                      : 'Ver detalhes'}
               </span>
               <span aria-hidden="true">↗</span>
             </button>
@@ -503,7 +486,9 @@ export function ProjectsSection() {
               hasVisualStage ? 'aspect-video' : 'min-h-[380px] lg:aspect-video'
             }`}
           >
-            {(current.previewType === 'iframe' || current.previewType === 'desktop-app') &&
+            {(current.previewType === 'iframe' ||
+              current.previewType === 'desktop-app' ||
+              current.previewType === 'chatbot-demo') &&
             current.posterUrl ? (
               <button
                 type="button"
@@ -511,7 +496,9 @@ export function ProjectsSection() {
                 aria-label={
                   current.previewType === 'desktop-app'
                     ? `Abrir aplicativo interativo de ${current.title}`
-                    : `Expandir preview interativo de ${current.title} em tela cheia`
+                    : current.previewType === 'chatbot-demo'
+                      ? `Abrir sandbox interativo de ${current.title}`
+                      : `Expandir preview interativo de ${current.title} em tela cheia`
                 }
                 className="group relative block h-full w-full cursor-zoom-in text-left"
               >
@@ -526,7 +513,9 @@ export function ProjectsSection() {
                   <span>
                     {current.previewType === 'desktop-app'
                       ? 'Clique no print ou em "Abrir app interativo" para testar ao vivo'
-                      : 'Clique no print ou em "Ver em tela cheia" para expandir e usar ao vivo'}
+                      : current.previewType === 'chatbot-demo'
+                        ? 'Clique no print ou em "Testar chatbot ao vivo" para interagir com o fluxo backend'
+                        : 'Clique no print ou em "Ver em tela cheia" para expandir e usar ao vivo'}
                   </span>
                   <span className="hidden text-[var(--accent)] sm:inline">{current.status}</span>
                 </span>

@@ -1015,6 +1015,15 @@
     height: calc(100dvh - 84px);
     min-height: 0;
   }
+
+  .chatbot-landscape-hide {
+    display: none;
+  }
+
+  .chatbot-landscape-compact {
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) and (max-width: 1023px) {
@@ -1188,4 +1197,25 @@
 
 .magnetic-card-commit {
   animation: magnetic-card-commit 360ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+@keyframes chatbot-edge-dash {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.chatbot-edge-active {
+  stroke-dasharray: 6 6;
+  animation: chatbot-edge-dash 520ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chatbot-edge-active {
+    animation: none;
+    stroke-dasharray: none;
+  }
 }

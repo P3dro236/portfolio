@@ -12,7 +12,7 @@ const TYPE_RULES: { type: TaskType; label: string; pattern: RegExp }[] = [
   {
     type: 'trabalho',
     label: 'Trabalho',
-    pattern: /\b(trabalho|projeto|relatorio|artigo|tcc|entrega)\b/i,
+    pattern: /\b(trabalho|projeto|relatorio|artigo|tcc)\b/i,
   },
   {
     type: 'apresentacao',
@@ -28,6 +28,12 @@ const TYPE_RULES: { type: TaskType; label: string; pattern: RegExp }[] = [
     type: 'exercicio',
     label: 'Exercício',
     pattern: /\b(exercicios?|lista|atividade pratica|questoes)\b/i,
+  },
+  // Generic "entrega" only falls back to "trabalho" if no more specific type matched above
+  {
+    type: 'trabalho',
+    label: 'Trabalho',
+    pattern: /\bentrega\b/i,
   },
 ];
 
@@ -59,7 +65,10 @@ const KNOWN_SUBJECTS: { canonical: string; pattern: RegExp }[] = [
 ];
 
 const SUBJECT_STOP_PATTERN =
-  /\s+(?:amanh[aã]|hoje|depois|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|pr[oó]xim[ao]|na\s+pr[oó]xima|para\s+entregar|entregar|entrega|dia\s+\d|em\s+\d|valendo|vale|nota|peso|em\s+grupo|individual|p[aá]ginas?|cap[ií]tulo|no\s+moodle|\d{1,2}\/\d{1,2}|$)/i;
+  /\s+(?:(?:para|pra|na|no|ate|at[eé])\s+(?:amanh[aã]|hoje|depois|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|pr[oó]xim[ao]|dia\s+\d|\d{1,2}\/\d{1,2})|amanh[aã]|hoje|depois|segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|pr[oó]xim[ao]|na\s+pr[oó]xima|para\s+entregar|entregar|entrega|dia\s+\d|em\s+\d|valendo|vale|nota|peso|em\s+grupo|individual|p[aá]ginas?|cap[ií]tulo|no\s+moodle|\d{1,2}\/\d{1,2}|$)/i;
+
+const NON_SUBJECT_REPLY_PATTERN =
+  /^(?:oi|ola|bom dia|boa tarde|boa noite|tudo bem|obrigado|valeu|sim|nao|ok|hoje|amanha|depois de amanha|(?:segunda|terca|quarta|quinta|sexta)(?:-feira|\s+feira)?|sabado|domingo)$/i;
 
 function formatLocalIsoDate(date: Date): string {
   const y = date.getFullYear();
@@ -175,7 +184,10 @@ function extractType(text: string): { type: TaskType; label: string } | null {
   return null;
 }
 
-function extractSubject(text: string): string | null {
+function extractSubject(
+  text: string,
+  options: { allowBareSubject?: boolean; now?: Date } = {},
+): string | null {
   const ascii = stripAccents(text);
   for (const subject of KNOWN_SUBJECTS) {
     if (subject.pattern.test(ascii)) {
@@ -190,20 +202,33 @@ function extractSubject(text: string): string | null {
 
   if (explicitPreposition) {
     const candidate = explicitPreposition[1].split(SUBJECT_STOP_PATTERN)[0]?.trim() ?? '';
-    const cleaned = candidate.replace(/[.,;!?]+$/g, '').trim();
-    if (cleaned.length >= 2 && !/^(entregar|entrega|amanh[aã]|hoje|\d+)$/i.test(cleaned)) {
+    const cleaned = candidate
+      .replace(/[.,;!?]+$/g, '')
+      .replace(/\s+(?:para|pra|na|no|em|de|da|do)$/i, '')
+      .trim();
+    if (
+      cleaned.length >= 2 &&
+      !NON_SUBJECT_REPLY_PATTERN.test(stripAccents(cleaned)) &&
+      !/^(entregar|entrega|\d+)$/i.test(stripAccents(cleaned))
+    ) {
       return titleCasePortuguese(cleaned);
     }
   }
 
-  // Direct short reply when user only sends the subject name in a follow-up turn
-  const bareMatch = /^(?:mat[eé]ria\s*:?\s*)?([a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ\s-]{2,32})$/i.exec(text.trim());
+  // Only accept a bare short reply as subject during multi-turn follow-up
+  if (!options.allowBareSubject) {
+    return null;
+  }
+
+  const bareMatch = /^(?:mat[eé]ria\s*:?\s*)?([a-zA-ZÀ-ÿ][a-zA-ZÀ-ÿ\s-]{1,32})$/i.exec(text.trim());
   if (bareMatch) {
     const candidate = bareMatch[1].trim();
+    const candidateAscii = stripAccents(candidate);
+    const now = options.now ?? new Date();
     if (
-      !/^(oi|ola|bom dia|boa tarde|boa noite|tudo bem|obrigado|valeu|sim|nao|ok|hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)$/i.test(
-        stripAccents(candidate),
-      )
+      !NON_SUBJECT_REPLY_PATTERN.test(candidateAscii) &&
+      !extractDate(candidate, now) &&
+      !extractType(candidate)
     ) {
       return titleCasePortuguese(candidate);
     }
@@ -251,10 +276,16 @@ export function extractTaskLocally(
   const combinedText = [...userHistoryTexts, input.trim()].join(' · ');
 
   const detectedType = extractType(combinedText);
-  // Prefer subject found in combined context; only fall back to bare single-turn subject if history already has a task type
-  let materia = extractSubject(combinedText);
+  let materia = extractSubject(combinedText, { allowBareSubject: false, now });
   if (!materia && detectedType && userHistoryTexts.length > 0) {
-    materia = extractSubject(input);
+    const followUpCandidates = [input, ...userHistoryTexts.slice(1).reverse()];
+    for (const candidate of followUpCandidates) {
+      const found = extractSubject(candidate, { allowBareSubject: true, now });
+      if (found) {
+        materia = found;
+        break;
+      }
+    }
   }
   const dataEntrega = extractDate(combinedText, now);
   const nota = extractScore(combinedText);
