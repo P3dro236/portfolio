@@ -95,4 +95,49 @@ describe('SimulatedBrowser', () => {
     expect(mobileBtn).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('button', { name: 'Alternar menu móvel' })).toHaveLength(1);
   });
+
+  it('supports project filtering, spec sheet switching, local contact validation, and photo credits disclosure', () => {
+    render(
+      <SimulatedBrowser
+        phase="completed"
+        htmlStep={6}
+        cssStep={8}
+        viewportMode="desktop"
+        mobileMenuFixed
+        auditAlert={null}
+      />,
+    );
+
+    // 5 nav links matching PLAN.md & ARCHITECTURE.md
+    const nav = screen.getByRole('navigation', { name: 'Navegação Atelier Kova' });
+    expect(nav).toHaveTextContent('Projetos');
+    expect(nav).toHaveTextContent('Estúdio');
+    expect(nav).toHaveTextContent('Processo');
+    expect(nav).toHaveTextContent('Serviços');
+    expect(nav).toHaveTextContent('Contato');
+
+    // Filter projects by Cultural
+    const culturalFilter = screen.getByRole('button', { name: 'Cultural (2)' });
+    fireEvent.click(culturalFilter);
+    expect(culturalFilter).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /Abrir ficha técnica de Residência Monólito/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Abrir ficha técnica de Galeria Luz Norte/i })).toBeInTheDocument();
+
+    // Switch active spec sheet to Galeria Luz Norte
+    fireEvent.click(screen.getByRole('button', { name: /Abrir ficha técnica de Galeria Luz Norte/i }));
+    expect(screen.getByRole('heading', { name: /02 · Galeria Luz Norte/i })).toBeInTheDocument();
+
+    // Local contact form validation & demo feedback
+    fireEvent.change(screen.getByLabelText('Nome completo'), { target: { value: 'Marina Costa' } });
+    fireEvent.change(screen.getByLabelText('E-mail para retorno'), { target: { value: 'marina@exemplo.com' } });
+    fireEvent.change(screen.getByLabelText('Resumo do terreno ou programa'), { target: { value: 'Terreno em aclive' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simular envio de consulta' }));
+    expect(screen.getByText(/Demonstração local: consulta de Marina Costa/)).toBeInTheDocument();
+
+    // Credits toggle
+    const creditsBtn = screen.getByRole('button', { name: 'Ver créditos e licenças' });
+    fireEvent.click(creditsBtn);
+    expect(creditsBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Créditos completos registrados em/)).toBeInTheDocument();
+  });
 });

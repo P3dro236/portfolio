@@ -90,7 +90,7 @@
   color: #000000;
   font-family: "Times New Roman", Times, Georgia, serif;
   font-size: 15px;
-  line-height: 1.4;
+  line-height: 1.45;
   padding: 12px;
   transition:
     background-color 220ms ease-out,
@@ -99,16 +99,16 @@
 }
 
 .raw-html-preview * {
+  box-sizing: border-box;
   transition:
-    color 200ms ease-out,
-    background-color 200ms ease-out,
-    border-color 200ms ease-out,
-    padding 200ms ease-out,
-    margin 200ms ease-out,
-    font-size 200ms ease-out,
-    letter-spacing 200ms ease-out,
-    border-radius 200ms ease-out,
-    opacity 180ms ease-out;
+    color 180ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out,
+    padding 180ms ease-out,
+    margin 180ms ease-out,
+    font-size 180ms ease-out,
+    letter-spacing 180ms ease-out,
+    opacity 160ms ease-out;
 }
 
 .raw-html-preview header,
@@ -140,10 +140,18 @@
   margin: 8px 0;
 }
 
-.raw-html-preview ul {
-  list-style: disc;
+.raw-html-preview ul,
+.raw-html-preview ol {
   padding-left: 22px;
   margin: 8px 0;
+}
+
+.raw-html-preview ul {
+  list-style: disc;
+}
+
+.raw-html-preview ol {
+  list-style: decimal;
 }
 
 .raw-html-preview li {
@@ -169,6 +177,21 @@
   margin-right: 6px;
 }
 
+.raw-html-preview input,
+.raw-html-preview select,
+.raw-html-preview textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  margin-bottom: 10px;
+  border: 1px solid #767676;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  background: #ffffff;
+  color: #000000;
+}
+
 .raw-html-preview .kova-media-slot {
   border: 1px dashed #999999;
   padding: 8px;
@@ -178,8 +201,14 @@
   color: #444444;
 }
 
-.raw-html-preview .kova-plate-graphic {
+.raw-html-preview .kova-photo-img {
   display: none;
+}
+
+.raw-html-preview .kova-fictional-badge {
+  margin-left: 8px;
+  font-size: 11px;
+  color: #555555;
 }
 
 .raw-html-preview .kova-mobile-toggle,
@@ -189,43 +218,53 @@
 
 /* Progressive CSS Step 1: Typography */
 .raw-html-preview.css-typography {
-  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.6;
 }
 
 .raw-html-preview.css-typography h1,
 .raw-html-preview.css-typography h2,
 .raw-html-preview.css-typography h3 {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: -0.02em;
 }
 
 .raw-html-preview.css-typography h1 {
-  font-size: 36px;
-  line-height: 1.12;
+  font-size: 34px;
+  line-height: 1.08;
+  margin: 8px 0 0;
 }
 
 .raw-html-preview.css-typography h2 {
-  font-size: 24px;
-  line-height: 1.2;
+  font-size: 25px;
+  line-height: 1.18;
+  margin: 6px 0 0;
+}
+
+.raw-html-preview.css-typography h3 {
+  font-size: 18px;
+  line-height: 1.25;
+  margin: 0;
 }
 
 .raw-html-preview.css-typography .kova-eyebrow {
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  font-weight: 600;
+  font-weight: 500;
+  margin: 0;
 }
 
-/* Progressive CSS Step 2: Colors */
+/* Progressive CSS Step 2: Colors (Mineral Palette — zero gradients or neon) */
 .raw-html-preview.css-colors {
   background-color: #f7f5f0;
-  color: #1a1a18;
+  color: #181816;
 }
 
 .raw-html-preview.css-colors a {
-  color: #1a1a18;
+  color: #181816;
   text-decoration: none;
 }
 
@@ -234,7 +273,19 @@
 }
 
 .raw-html-preview.css-colors .kova-muted {
-  color: #5c5a54;
+  color: #5c5952;
+  font-size: 13px;
+}
+
+.raw-html-preview.css-colors .kova-fictional-badge {
+  display: inline-block;
+  border: 1px solid #ddd7cb;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5c5952;
 }
 
 /* Progressive CSS Step 3: Spacing */
@@ -248,18 +299,18 @@
 }
 
 .raw-html-preview.css-spacing .kova-section {
-  padding-top: 32px;
-  padding-bottom: 32px;
+  padding-top: 38px;
+  padding-bottom: 38px;
 }
 
 .raw-html-preview.css-spacing .kova-hero {
-  padding-top: 36px;
-  padding-bottom: 36px;
+  padding-top: 24px;
+  padding-bottom: 40px;
 }
 
-/* Progressive CSS Step 4: Layout & Alignment */
+/* Progressive CSS Step 4: Layout & Asymmetric Editorial Grids */
 .raw-html-preview.css-layout .kova-container {
-  max-width: 960px;
+  max-width: 1040px;
   margin-left: auto;
   margin-right: auto;
 }
@@ -269,60 +320,223 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-top: 16px;
-  padding-bottom: 16px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.raw-html-preview.css-layout .kova-brand-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
 }
 
 .raw-html-preview.css-layout .kova-nav-list {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
   list-style: none;
   padding: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
 }
 
-.raw-html-preview.css-layout .kova-hero-grid {
+.raw-html-preview.css-layout .kova-hero-copy {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: 1.2fr 0.8fr;
   gap: 28px;
-  align-items: center;
+  align-items: end;
+  margin-top: 20px;
+}
+
+.raw-html-preview.css-layout .kova-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.raw-html-preview.css-layout .kova-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.raw-html-preview.css-layout .kova-filter-group,
+.raw-html-preview.css-layout .kova-spec-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .raw-html-preview.css-layout .kova-projects-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 28px 20px;
 }
 
-.raw-html-preview.css-layout .kova-metrics-grid {
+.raw-html-preview.css-layout .kova-span-wide {
+  grid-column: span 7;
+}
+
+.raw-html-preview.css-layout .kova-span-narrow {
+  grid-column: span 5;
+}
+
+.raw-html-preview.css-layout .kova-project-meta {
+  padding-top: 12px;
+}
+
+.raw-html-preview.css-layout .kova-project-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.raw-html-preview.css-layout .kova-project-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #8b5e3c;
+}
+
+.raw-html-preview.css-layout .kova-project-location {
+  margin: 4px 0 0;
+  font-size: 11px;
+}
+
+.raw-html-preview.css-layout .kova-project-summary {
+  margin: 8px 0 10px;
+  font-size: 13px;
+}
+
+.raw-html-preview.css-layout .kova-spec-grid,
+.raw-html-preview.css-layout .kova-studio-grid,
+.raw-html-preview.css-layout .kova-contact-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 28px;
+  align-items: start;
+}
+
+.raw-html-preview.css-layout .kova-spec-dl {
+  margin: 16px 0 0;
+}
+
+.raw-html-preview.css-layout .kova-spec-row {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid #ddd7cb;
+  font-size: 12px;
+}
+
+.raw-html-preview.css-layout .kova-spec-row dt {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5c5952;
+}
+
+.raw-html-preview.css-layout .kova-spec-row dd {
+  margin: 0;
+}
+
+.raw-html-preview.css-layout .kova-process-list {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0 0;
+}
+
+.raw-html-preview.css-layout .kova-process-row {
+  display: grid;
+  grid-template-columns: 44px 210px 1fr;
+  gap: 16px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-top: 1px solid #ddd7cb;
+}
+
+.raw-html-preview.css-layout .kova-process-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #8b5e3c;
+}
+
+.raw-html-preview.css-layout .kova-services-list {
+  margin-top: 20px;
+}
+
+.raw-html-preview.css-layout .kova-service-row {
+  display: grid;
+  grid-template-columns: 220px 1fr 1fr;
+  gap: 16px;
+  align-items: baseline;
+  padding: 16px 0;
+  border-top: 1px solid #ddd7cb;
+}
+
+.raw-html-preview.css-layout .kova-service-deliverable {
+  margin: 0;
+  font-size: 12px;
+  color: #181816;
+}
+
+.raw-html-preview.css-layout .kova-footer-top,
+.raw-html-preview.css-layout .kova-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
 }
 
-/* Progressive CSS Step 5: Backgrounds & Surfaces */
+.raw-html-preview.css-layout .kova-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+}
+
+/* Progressive CSS Step 5: Surfaces & Structural Hairlines */
 .raw-html-preview.css-backgrounds .kova-header {
-  background-color: rgba(247, 245, 240, 0.92);
-  border-bottom: 1px solid #e2ddd3;
+  background-color: #f7f5f0;
+  border-bottom: 1px solid #ddd7cb;
 }
 
 .raw-html-preview.css-backgrounds .kova-band-alt {
-  background-color: #eeebe3;
-  border-top: 1px solid #e2ddd3;
-  border-bottom: 1px solid #e2ddd3;
+  background-color: #efece4;
+  border-top: 1px solid #ddd7cb;
+  border-bottom: 1px solid #ddd7cb;
 }
 
-.raw-html-preview.css-backgrounds .kova-card {
-  background-color: #ffffff;
-  border: 1px solid #e2ddd3;
-  padding: 16px;
+.raw-html-preview.css-backgrounds .kova-project-item {
+  border-top: 1px solid #ddd7cb;
+  padding-top: 16px;
+}
+
+.raw-html-preview.css-backgrounds .kova-project-item.is-selected {
+  border-top-color: #8b5e3c;
+}
+
+.raw-html-preview.css-backgrounds .kova-contact-form {
+  background-color: #efece4;
+  border: 1px solid #ddd7cb;
+  padding: 20px;
 }
 
 .raw-html-preview.css-backgrounds .kova-footer {
-  background-color: #1a1a18;
-  color: #e6e2d8;
+  background-color: #181816;
+  color: #ecece7;
 }
 
 .raw-html-preview.css-backgrounds .kova-footer a,
@@ -330,39 +544,50 @@
   color: #b5b0a5;
 }
 
-/* Progressive CSS Step 6: Architectural Images */
+.raw-html-preview.css-backgrounds .kova-footer-bottom {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(236, 236, 231, 0.14);
+  font-size: 12px;
+}
+
+/* Progressive CSS Step 6: Real WebP Architectural Photography */
 .raw-html-preview.css-images .kova-media-slot {
-  border: 1px solid #dcd6ca;
+  border: 1px solid #ddd7cb;
   padding: 0;
   margin: 0;
-  background: #e9e4da;
+  background: #e6e1d6;
   overflow: hidden;
+  width: 100%;
 }
 
 .raw-html-preview.css-images .kova-media-placeholder-text {
   display: none;
 }
 
-.raw-html-preview.css-images .kova-plate-graphic {
+.raw-html-preview.css-images .kova-photo-img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 500ms var(--ease-editorial);
 }
 
-/* Progressive CSS Step 7: Buttons & Borders */
+/* Progressive CSS Step 7: Buttons, Filters & Form Controls (Square Editorial) */
 .raw-html-preview.css-buttons .kova-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  background-color: #1a1a18;
+  background-color: #181816;
   color: #f7f5f0;
-  border: 1px solid #1a1a18;
-  padding: 12px 20px;
-  font-size: 12px;
+  border: 1px solid #181816;
+  padding: 10px 18px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border-radius: 0;
+  margin: 0;
 }
 
 .raw-html-preview.css-buttons .kova-btn-secondary {
@@ -371,39 +596,222 @@
   justify-content: center;
   min-height: 44px;
   background-color: transparent;
-  color: #1a1a18;
-  border: 1px solid #1a1a18;
-  padding: 12px 20px;
-  font-size: 12px;
+  color: #181816;
+  border: 1px solid #181816;
+  padding: 10px 18px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border-radius: 0;
+  margin: 0;
 }
 
-.raw-html-preview.css-buttons .kova-card {
-  border-color: #d6d0c4;
+.raw-html-preview.css-buttons .kova-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  background-color: transparent;
+  color: #181816;
+  border: 1px solid #ddd7cb;
+  padding: 6px 12px;
+  font-size: 11px;
+  border-radius: 0;
+  margin: 0;
 }
 
-/* Progressive CSS Step 8: Responsive & Editorial Polish */
+.raw-html-preview.css-buttons .kova-filter-btn.is-active {
+  background-color: #181816;
+  border-color: #181816;
+  color: #f7f5f0;
+}
+
+.raw-html-preview.css-buttons .kova-project-media-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  border-radius: 0;
+}
+
+.raw-html-preview.css-buttons .kova-text-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: #8b5e3c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.raw-html-preview.css-buttons .kova-credits-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 2px 8px;
+  margin: 0;
+  border: 1px solid rgba(236, 236, 231, 0.25);
+  background: transparent;
+  color: #ecece7;
+  font-size: 11px;
+  border-radius: 0;
+}
+
+.raw-html-preview.css-buttons .kova-field label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #5c5952;
+  margin-bottom: 4px;
+}
+
+.raw-html-preview.css-buttons .kova-field input,
+.raw-html-preview.css-buttons .kova-field select,
+.raw-html-preview.css-buttons .kova-field textarea {
+  min-height: 44px;
+  border: 1px solid #ccc4b5;
+  background-color: #f7f5f0;
+  color: #181816;
+  border-radius: 0;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.raw-html-preview.css-buttons .kova-form-feedback {
+  margin-top: 12px;
+  border-left: 2px solid #8b5e3c;
+  padding: 8px 12px;
+  background: #f7f5f0;
+  color: #181816;
+  font-size: 12px;
+}
+
+.raw-html-preview.css-buttons .kova-credits-panel {
+  margin-top: 16px;
+  border-top: 1px solid rgba(236, 236, 231, 0.14);
+  padding-top: 12px;
+  font-size: 11px;
+  color: #d6d2c7;
+}
+
+/* Progressive CSS Step 8: Hover, Focus & Editorial Polish */
 .raw-html-preview.css-polish .kova-nav-link {
   position: relative;
-  padding-bottom: 2px;
+  padding: 6px 0;
 }
 
-.raw-html-preview.css-polish .kova-nav-link:hover {
+.raw-html-preview.css-polish .kova-nav-link:hover,
+.raw-html-preview.css-polish .kova-footer-links a:hover {
   color: #8b5e3c;
 }
 
+.raw-html-preview.css-polish .kova-project-media-btn:hover .kova-photo-img {
+  transform: scale(1.025);
+}
+
+.raw-html-preview.css-polish .kova-btn-primary:hover {
+  background-color: #2f2f2b;
+}
+
+.raw-html-preview.css-polish .kova-btn-secondary:hover,
+.raw-html-preview.css-polish .kova-filter-btn:not(.is-active):hover {
+  border-color: #8b5e3c;
+  color: #8b5e3c;
+}
+
+.raw-html-preview.css-polish a:focus-visible,
+.raw-html-preview.css-polish button:focus-visible,
+.raw-html-preview.css-polish input:focus-visible,
+.raw-html-preview.css-polish select:focus-visible,
+.raw-html-preview.css-polish textarea:focus-visible {
+  outline: 2px solid #8b5e3c;
+  outline-offset: 2px;
+}
+
 /* Simulated Mobile Viewport (375px) overrides inside SimulatedBrowser */
-.raw-html-preview.kova-viewport-mobile.css-layout .kova-hero-grid,
+.raw-html-preview.kova-viewport-mobile.css-spacing .kova-container {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.raw-html-preview.kova-viewport-mobile.css-typography h1 {
+  font-size: 26px;
+}
+
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-hero-copy,
 .raw-html-preview.kova-viewport-mobile.css-layout .kova-projects-grid,
-.raw-html-preview.kova-viewport-mobile.css-layout .kova-metrics-grid {
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-spec-grid,
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-studio-grid,
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-contact-grid,
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-process-row,
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-service-row {
   grid-template-columns: 1fr;
+}
+
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-span-wide,
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-span-narrow {
+  grid-column: span 1;
+}
+
+.raw-html-preview.kova-viewport-mobile.css-layout .kova-spec-row {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.raw-html-preview.kova-viewport-mobile.css-buttons .kova-filter-btn {
+  min-height: 44px;
 }
 
 .raw-html-preview.kova-viewport-mobile.kova-menu-fixed .kova-mobile-toggle,
 .raw-html-preview.kova-viewport-mobile.kova-menu-fixed .kova-mobile-drawer {
   display: block;
+}
+
+.raw-html-preview.kova-viewport-mobile.kova-menu-fixed .kova-mobile-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid #181816;
+  background: transparent;
+  color: #181816;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.raw-html-preview.kova-viewport-mobile.kova-menu-fixed .kova-mobile-drawer {
+  border-top: 1px solid #ddd7cb;
+  padding-top: 8px;
+  padding-bottom: 12px;
+}
+
+.raw-html-preview.kova-viewport-mobile.kova-menu-fixed .kova-mobile-drawer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.raw-html-preview.kova-viewport-mobile.kova-menu-fixed .kova-mobile-drawer-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid #ddd7cb;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .raw-html-preview.kova-viewport-mobile.kova-menu-fixed .kova-nav-list {
@@ -425,10 +833,19 @@
     gap: 12px;
   }
 
-  .raw-html-preview.css-layout .kova-hero-grid,
+  .raw-html-preview.css-layout .kova-hero-copy,
   .raw-html-preview.css-layout .kova-projects-grid,
-  .raw-html-preview.css-layout .kova-metrics-grid {
+  .raw-html-preview.css-layout .kova-spec-grid,
+  .raw-html-preview.css-layout .kova-studio-grid,
+  .raw-html-preview.css-layout .kova-contact-grid,
+  .raw-html-preview.css-layout .kova-process-row,
+  .raw-html-preview.css-layout .kova-service-row {
     grid-template-columns: 1fr;
+  }
+
+  .raw-html-preview.css-layout .kova-span-wide,
+  .raw-html-preview.css-layout .kova-span-narrow {
+    grid-column: span 1;
   }
 
   .raw-html-preview.kova-menu-fixed .kova-mobile-toggle,
@@ -441,9 +858,13 @@
   }
 }
 
-/* Intentional pre-fix bug in Mobile 375px: nav links stay inline and overflow */
+/* Intentional pre-fix bug in Mobile 375px: 5 nav links stay inline and overflow */
 .raw-html-preview.kova-viewport-mobile.kova-nav-bug .kova-header-inner {
   gap: 8px;
+}
+
+.raw-html-preview.kova-viewport-mobile.kova-nav-bug .kova-fictional-badge {
+  display: none;
 }
 
 .raw-html-preview.kova-viewport-mobile.kova-nav-bug .kova-nav-list {

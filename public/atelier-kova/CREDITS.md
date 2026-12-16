@@ -1,0 +1,12 @@
+# Créditos Fotográficos e Licenças — Atelier Kova (Demonstração)
+
+> **Nota de transparência:** O **Atelier Kova** é um estúdio fictício criado exclusivamente para esta demonstração técnica de engenharia frontend e fluxo agêntico. As fotografias abaixo retratam obras arquitetônicas reais de seus respectivos autores e foram integradas sob licenças livres verificadas no Wikimedia Commons.
+
+| Arquivo Local | Uso no Site | Título Original | Autor | Licença | Fonte Original | Adaptação |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `hero-pavilion.webp` | Hero principal | *Langen Foundation 2, 2021.jpg* | Till Niermann | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Langen_Foundation_2,_2021.jpg) | Redimensionada e convertida para WebP |
+| `proj-monolito.webp` | Obra 01 — Residência Monólito | *Concrete slab architecture (Unsplash).jpg* | Samuel Zeller | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Concrete_slab_architecture_(Unsplash).jpg) | Redimensionada e convertida para WebP |
+| `proj-patio.webp` | Obra 02 — Casa Pátio Travertino | *Fort Worth Cultural District June 2016 13 (Kimbell Art Museum).jpg* | Michael Barera | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Fort_Worth_Cultural_District_June_2016_13_(Kimbell_Art_Museum).jpg) | Redimensionada e convertida para WebP |
+| `proj-galeria.webp` | Obra 03 — Galeria Luz Norte | *Alvar aalto, nordjyllands kunstmuseum, 1958-1972 (3534607484).jpg* | seier+seier | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Alvar_aalto,_nordjyllands_kunstmuseum,_1958-1972_(3534607484).jpg) | Redimensionada e convertida para WebP |
+| `proj-terracota.webp` | Obra 04 — Pavilhão Terracota | *JM Siza ClayPavilion .jpg* | Tan tagle | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:JM_Siza_ClayPavilion_.jpg) | Redimensionada e convertida para WebP |
+| `estudio-pavilhao.webp` | Seção O Estúdio | *Vitra Conference Pavilion 1.jpg* | Till Niermann | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Vitra_Conference_Pavilion_1.jpg) | Redimensionada e convertida para WebP |

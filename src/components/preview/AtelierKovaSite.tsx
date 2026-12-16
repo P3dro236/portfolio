@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import type { ViewportMode } from '../../simulation/types';
 import { CloseIcon, MenuIcon } from '../Icons';
-import { ArchitectureCardPlate, ArchitectureHeroPlate } from './ArchitectureMedia';
+import { KOVA_PHOTO_LIST, KovaPhotoFrame } from './ArchitectureMedia';
+import type { KovaPhotoId } from './ArchitectureMedia';
 
 interface AtelierKovaSiteProps {
   htmlStep: number;
@@ -10,27 +12,153 @@ interface AtelierKovaSiteProps {
   mobileMenuFixed: boolean;
 }
 
-const PROJECTS = [
+type ProjectCategory = 'todos' | 'residencial' | 'cultural' | 'interiores';
+
+interface KovaProject {
+  id: string;
+  code: string;
+  title: string;
+  location: string;
+  categories: Exclude<ProjectCategory, 'todos'>[];
+  typologyLabel: string;
+  photoId: KovaPhotoId;
+  spanClass: 'kova-span-wide' | 'kova-span-narrow';
+  summary: string;
+  siteContext: string;
+  structure: string;
+  materials: string;
+  daylight: string;
+  memorial: string;
+}
+
+const NAV_ITEMS = [
+  { id: 'kova-projetos', label: 'Projetos' },
+  { id: 'kova-estudio', label: 'Estúdio' },
+  { id: 'kova-processo', label: 'Processo' },
+  { id: 'kova-servicos', label: 'Serviços' },
+  { id: 'kova-contato', label: 'Contato' },
+] as const;
+
+const FILTER_OPTIONS: { key: ProjectCategory; label: string; count: number }[] = [
+  { key: 'todos', label: 'Todos', count: 4 },
+  { key: 'residencial', label: 'Residencial', count: 2 },
+  { key: 'cultural', label: 'Cultural', count: 2 },
+  { key: 'interiores', label: 'Interiores', count: 2 },
+];
+
+const PROJECTS: KovaProject[] = [
   {
     id: 'monolito',
+    code: '01',
     title: 'Residência Monólito',
-    location: 'Campos do Jordão · 2025',
-    variant: 'concrete' as const,
-    caption: 'Concreto aparente e balanço estrutural de 9 metros.',
-  },
-  {
-    id: 'patio',
-    title: 'Casa Pátio Travertino',
-    location: 'Jardins, São Paulo · 2024',
-    variant: 'courtyard' as const,
-    caption: 'Pátio interno iluminado com pedra natural e brises.',
+    location: 'Serra da Mantiqueira · Estudo Conceitual',
+    categories: ['residencial'],
+    typologyLabel: 'Residencial',
+    photoId: 'monolito',
+    spanClass: 'kova-span-wide',
+    summary: 'Volume prismático em concreto pigmentado com aberturas pontuais e faixa metálica.',
+    siteContext: 'Encosta de declive acentuado orientada ao vale sul',
+    structure: 'Paredes portantes em concreto aparente moldado in loco',
+    materials: 'Concreto mineral pigmentado, cobre oxidado e vidro baixo-emissivo',
+    daylight: 'Óculos zenitais controlando incidência direta do poente',
+    memorial:
+      'Implantada como um bloco contínuo ancorado na cota superior do terreno, a residência reduz a movimentação de terra e concentra a vida doméstica em torno de um núcleo térmico protegido dos ventos de altitude.',
   },
   {
     id: 'galeria',
-    title: 'Galeria Luz & Madeira',
-    location: 'Belo Horizonte · 2024',
-    variant: 'gallery' as const,
-    caption: 'Cobertura zenital filtrando luz norte contínua.',
+    code: '02',
+    title: 'Galeria Luz Norte',
+    location: 'Belo Horizonte · Estudo Conceitual',
+    categories: ['cultural', 'interiores'],
+    typologyLabel: 'Cultural · Interiores',
+    photoId: 'galeria',
+    spanClass: 'kova-span-narrow',
+    summary: 'Percurso expositivo com claraboias elípticas, brises de madeira e piso contínuo.',
+    siteContext: 'Lote urbano estreito entre empenas cegas no centro',
+    structure: 'Laje nervurada protendida com vãos livres de 11 metros',
+    materials: 'Alvenaria pintada em cal mineral, freijó maciço e mármore fosco',
+    daylight: 'Iluminação zenital difusa calibrada para conservação de acervos',
+    memorial:
+      'Ante a ausência de vistas laterais, toda a espacialidade volta-se para o plano da cobertura. Brises verticais modulam o som e conduzem o visitante da recepção até o mezanino inferior.',
+  },
+  {
+    id: 'patio',
+    code: '03',
+    title: 'Casa Pátio Travertino',
+    location: 'São Paulo · Estudo Conceitual',
+    categories: ['residencial', 'interiores'],
+    typologyLabel: 'Residencial · Interiores',
+    photoId: 'patio',
+    spanClass: 'kova-span-narrow',
+    summary: 'Pórtico em concreto e travertino romano aberto para espelho d’água perimetral.',
+    siteContext: 'Terreno plano arborizado em bairro residencial consolidado',
+    structure: 'Pórticos pré-moldados em concreto e cobertura em abóbada abatida',
+    materials: 'Travertino bruto sem resina, concreto escovado e aço patinável',
+    daylight: 'Reflexo indireto da água suavizando a sombra da varanda coberta',
+    memorial:
+      'A planta organiza-se em U ao redor do espelho d’água, funcionando como microclima passivo que resfria a brisa antes da entrada nas áreas de estar e ateliê.',
+  },
+  {
+    id: 'terracota',
+    code: '04',
+    title: 'Pavilhão Terracota',
+    location: 'Brumadinho · Estudo Conceitual',
+    categories: ['cultural'],
+    typologyLabel: 'Cultural',
+    photoId: 'terracota',
+    spanClass: 'kova-span-wide',
+    summary: 'Planos ortogonais de alvenaria cerâmica estrutural em diálogo com a paisagem aberta.',
+    siteContext: 'Clareira arenosa cercada por vegetação nativa de cerrado',
+    structure: 'Alvenaria estrutural de tijolo cerâmico maciço sem revestimento',
+    materials: 'Tijolo queimado artesanal, vergas de concreto e solo estabilizado',
+    daylight: 'Recortes de sombra projetados ao longo do dia sobre o pátio central',
+    memorial:
+      'Composta por muros independentes que emolduram o horizonte sem fechar o recinto, a intervenção abriga exposições temporárias ao ar livre com manutenção mínima.',
+  },
+];
+
+const PROCESS_STEPS = [
+  {
+    step: '01',
+    title: 'Leitura do Lugar e Implantação',
+    detail:
+      'Levantamento topográfico, carta solar, regime de ventos e condicionantes legais antes de qualquer traço volumétrico.',
+  },
+  {
+    step: '02',
+    title: 'Estudo Volumétrico e Luz',
+    detail:
+      'Maquetes de massa e cortes esquemáticos para calibrar proporções, sombreamento passivo e relação entre cheios e vazios.',
+  },
+  {
+    step: '03',
+    title: 'Projeto Executivo Integrado',
+    detail:
+      'Compatibilização entre arquitetura, estrutura, instalações e luminotécnica com caderno completo de detalhes construtivos.',
+  },
+  {
+    step: '04',
+    title: 'Detalhamento e Obra',
+    detail:
+      'Acompanhamento técnico de canteiro, aprovação de amostras de concreto, pedra e marcenaria até a entrega das chaves.',
+  },
+];
+
+const SERVICES = [
+  {
+    title: 'Arquitetura Residencial',
+    scope: 'Estudo preliminar, projeto legal, executivo completo e caderno de detalhamento.',
+    deliverable: 'Plantas, cortes, ampliações de áreas molhadas e mapa de esquadrias.',
+  },
+  {
+    title: 'Espaços Culturais e Pavilhões',
+    scope: 'Pavilhões expositivos, galerias e equipamentos de uso coletivo de pequeno e médio porte.',
+    deliverable: 'Coordenação multidisciplinar, fluxos de público e controle de iluminação natural.',
+  },
+  {
+    title: 'Interiores e Marcenaria Arquitetônica',
+    scope: 'Reorganização espacial, marcenaria sob medida, iluminação técnica e curadoria material.',
+    deliverable: 'Detalhamento executivo de marcenaria, especificação de pedras e metais.',
   },
 ];
 
@@ -40,7 +168,16 @@ export function AtelierKovaSite({
   viewportMode,
   mobileMenuFixed,
 }: AtelierKovaSiteProps) {
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<ProjectCategory>('todos');
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(PROJECTS[0].id);
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactTypology, setContactTypology] = useState('Arquitetura Residencial');
+  const [contactMessage, setContactMessage] = useState('');
+  const [formFeedback, setFormFeedback] = useState<string | null>(null);
 
   // Stage 1: Completely blank white browser canvas
   if (htmlStep === 0) {
@@ -52,6 +189,55 @@ export function AtelierKovaSite({
       />
     );
   }
+
+  const scrollToLocalSection = (targetId: string) => {
+    setMobileMenuOpen(false);
+    const root = rootRef.current;
+    if (!root) return;
+    const target = root.querySelector<HTMLElement>(`#${targetId}`);
+    if (!target) return;
+
+    // Scroll only the nearest scrollable ancestor inside SimulatedBrowser so the outer portfolio page stays put.
+    let parent = root.parentElement;
+    while (parent) {
+      const style = window.getComputedStyle(parent);
+      const canScroll =
+        (style.overflowY === 'auto' || style.overflowY === 'scroll') &&
+        parent.scrollHeight > parent.clientHeight;
+      if (canScroll) {
+        const parentRect = parent.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const nextTop = parent.scrollTop + (targetRect.top - parentRect.top) - 8;
+        parent.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
+        return;
+      }
+      parent = parent.parentElement;
+    }
+  };
+
+  const filteredProjects =
+    activeCategory === 'todos'
+      ? PROJECTS
+      : PROJECTS.filter((project) => project.categories.includes(activeCategory));
+
+  const selectedProject =
+    PROJECTS.find((project) => project.id === selectedProjectId) ?? PROJECTS[0];
+
+  const handleOpenSpec = (projectId: string) => {
+    setSelectedProjectId(projectId);
+    scrollToLocalSection('kova-ficha');
+  };
+
+  const handleContactSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
+      setFormFeedback('Preencha nome, e-mail e resumo para simular a validação do formulário.');
+      return;
+    }
+    setFormFeedback(
+      `Demonstração local: consulta de ${contactName.trim()} (${contactTypology}) validada sem envio externo.`,
+    );
+  };
 
   const cssClasses = [
     'raw-html-preview',
@@ -73,17 +259,18 @@ export function AtelierKovaSite({
   const isMobileFixed = viewportMode === 'mobile' && mobileMenuFixed;
 
   return (
-    <div data-testid="simulated-site-content" className={cssClasses}>
+    <div ref={rootRef} data-testid="simulated-site-content" className={cssClasses}>
       {/* HTML 2/6: Header */}
       {htmlStep >= 2 && (
         <header className="kova-header">
           <div className="kova-container kova-header-inner">
-            <div>
+            <div className="kova-brand-wrap">
               <strong>ATELIER KOVA</strong>
+              <span className="kova-fictional-badge">Estúdio Fictício</span>
               {cssStep === 0 && <span className="ml-2 text-xs">[header]</span>}
             </div>
 
-            {/* HTML 3/6: Navigation */}
+            {/* HTML 3/6: Navigation (5 links aligned with PLAN.md & ARCHITECTURE.md) */}
             {htmlStep >= 3 && (
               <nav aria-label="Navegação Atelier Kova">
                 {mobileMenuFixed && (
@@ -94,7 +281,7 @@ export function AtelierKovaSite({
                       aria-expanded={mobileMenuOpen}
                       aria-label="Alternar menu móvel"
                       style={{ minHeight: '44px', minWidth: '44px' }}
-                      className="inline-flex items-center justify-center gap-1.5 border border-[#1a1a18] bg-transparent px-3 text-xs uppercase tracking-wider text-[#1a1a18]"
+                      className="kova-mobile-toggle-btn"
                     >
                       {mobileMenuOpen ? (
                         <CloseIcon className="h-4 w-4" />
@@ -108,26 +295,20 @@ export function AtelierKovaSite({
 
                 {!isMobileFixed && (
                   <ul className="kova-nav-list">
-                    <li>
-                      <a href="#projetos" className="kova-nav-link" onClick={(e) => e.preventDefault()}>
-                        Projetos
-                      </a>
-                    </li>
-                    <li>
-                      <a href="#estudio" className="kova-nav-link" onClick={(e) => e.preventDefault()}>
-                        Estúdio
-                      </a>
-                    </li>
-                    <li>
-                      <a href="#processo" className="kova-nav-link" onClick={(e) => e.preventDefault()}>
-                        Processo
-                      </a>
-                    </li>
-                    <li>
-                      <a href="#contato" className="kova-nav-link" onClick={(e) => e.preventDefault()}>
-                        Contato
-                      </a>
-                    </li>
+                    {NAV_ITEMS.map((item) => (
+                      <li key={item.id}>
+                        <a
+                          href={`#${item.id}`}
+                          className="kova-nav-link"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            scrollToLocalSection(item.id);
+                          }}
+                        >
+                          {item.label}
+                        </a>
+                      </li>
+                    ))}
                   </ul>
                 )}
               </nav>
@@ -135,44 +316,22 @@ export function AtelierKovaSite({
           </div>
 
           {mobileMenuFixed && mobileMenuOpen && (
-            <div className="kova-mobile-drawer kova-container border-t border-[#e2ddd3] py-3">
-              <ul className="flex flex-col gap-1 text-xs uppercase tracking-wider">
-                <li>
-                  <a
-                    href="#projetos"
-                    className="inline-flex min-h-[44px] w-full items-center"
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    Projetos
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#estudio"
-                    className="inline-flex min-h-[44px] w-full items-center"
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    Estúdio
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#processo"
-                    className="inline-flex min-h-[44px] w-full items-center"
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    Processo
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#contato"
-                    className="inline-flex min-h-[44px] w-full items-center"
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    Contato
-                  </a>
-                </li>
+            <div className="kova-mobile-drawer kova-container">
+              <ul className="kova-mobile-drawer-list">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      className="kova-mobile-drawer-link"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        scrollToLocalSection(item.id);
+                      }}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
           )}
@@ -181,119 +340,331 @@ export function AtelierKovaSite({
 
       {/* HTML 4/6: Hero Section */}
       {htmlStep >= 4 && (
-        <section className="kova-section kova-hero">
-          <div className="kova-container kova-hero-grid">
-            <div>
-              <p className="kova-eyebrow">Arquitetura Contemporânea · São Paulo</p>
-              <h1>Espaços desenhados pela luz, matéria e silêncio.</h1>
-              <p className="kova-muted">
-                Projetamos residências e pavilhões culturais onde concreto aparente, pedra natural
-                e proporção rigorosa criam permanência.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" className="kova-btn-primary">
-                  Explorar obras
-                </button>
-                <button type="button" className="kova-btn-secondary">
-                  Agendar visita
-                </button>
-              </div>
+        <section className="kova-section kova-hero" aria-labelledby="kova-hero-title">
+          <div className="kova-container">
+            <div className="kova-hero-media">
+              <KovaPhotoFrame photoId="hero" eager />
             </div>
 
-            <div className="kova-media-slot">
-              <div className="kova-media-placeholder-text">
-                [img: Estudo volumétrico — Pavilhão de Concreto Kova]
+            <div className="kova-hero-copy">
+              <div>
+                <p className="kova-eyebrow">
+                  Arquitetura Contemporânea · São Paulo · Estudo Conceitual Fictício
+                </p>
+                <h1 id="kova-hero-title">
+                  Espaços desenhados pela luz natural, matéria bruta e rigor construtivo.
+                </h1>
               </div>
-              <ArchitectureHeroPlate />
+
+              <div className="kova-hero-aside">
+                <p className="kova-muted">
+                  Atelier Kova é um escritório fictício criado para esta demonstração técnica. Os
+                  estudos abaixo exploram concreto aparente, pedra natural e proporção silenciosa.
+                </p>
+                <div className="kova-hero-actions">
+                  <button
+                    type="button"
+                    className="kova-btn-primary"
+                    onClick={() => scrollToLocalSection('kova-projetos')}
+                  >
+                    Ver obras selecionadas
+                  </button>
+                  <button
+                    type="button"
+                    className="kova-btn-secondary"
+                    onClick={() => scrollToLocalSection('kova-contato')}
+                  >
+                    Agendar conversa
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* HTML 5/6: Content Sections (Projects & Studio Metrics) */}
+      {/* HTML 5/6: Content Sections */}
       {htmlStep >= 5 && (
         <>
-          <section className="kova-section kova-band-alt">
+          {/* Projetos Selecionados (Asymmetric Editorial Grid + Functional Filters) */}
+          <section id="kova-projetos" className="kova-section kova-band-alt">
             <div className="kova-container">
-              <p className="kova-eyebrow">Obras Recentes</p>
-              <h2>Projetos Selecionados</h2>
+              <div className="kova-section-head">
+                <div>
+                  <p className="kova-eyebrow">Repertório Conceitual</p>
+                  <h2>Projetos Selecionados</h2>
+                </div>
 
-              <div className="kova-projects-grid mt-4">
-                {PROJECTS.map((project) => (
-                  <article key={project.id} className="kova-card">
-                    <div className="kova-media-slot mb-2">
-                      <div className="kova-media-placeholder-text">[img: {project.title}]</div>
-                      <ArchitectureCardPlate variant={project.variant} />
+                <div
+                  role="group"
+                  aria-label="Filtrar projetos por tipologia"
+                  className="kova-filter-group"
+                >
+                  {FILTER_OPTIONS.map((filter) => {
+                    const isActive = activeCategory === filter.key;
+                    return (
+                      <button
+                        key={filter.key}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => setActiveCategory(filter.key)}
+                        className={`kova-filter-btn tabular-nums ${isActive ? 'is-active' : ''}`}
+                      >
+                        {filter.label} ({filter.count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="kova-projects-grid">
+                {filteredProjects.map((project) => {
+                  const isSelected = project.id === selectedProject.id;
+                  return (
+                    <article
+                      key={project.id}
+                      className={`kova-project-item ${project.spanClass} ${
+                        isSelected ? 'is-selected' : ''
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSpec(project.id)}
+                        className="kova-project-media-btn"
+                        aria-label={`Abrir ficha técnica de ${project.title}`}
+                      >
+                        <KovaPhotoFrame photoId={project.photoId} />
+                      </button>
+
+                      <div className="kova-project-meta">
+                        <div className="kova-project-title-row">
+                          <span className="kova-project-code tabular-nums">{project.code}</span>
+                          <h3>{project.title}</h3>
+                        </div>
+                        <p className="kova-muted kova-project-location">{project.location}</p>
+                        <p className="kova-project-summary">{project.summary}</p>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSpec(project.id)}
+                          className="kova-text-action"
+                        >
+                          {isSelected ? 'Ficha ativa abaixo' : 'Ver ficha técnica →'}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Ficha Técnica Monográfica */}
+          <section id="kova-ficha" className="kova-section">
+            <div className="kova-container">
+              <div className="kova-section-head">
+                <div>
+                  <p className="kova-eyebrow">Ficha Técnica da Obra</p>
+                  <h2>
+                    {selectedProject.code} · {selectedProject.title}
+                  </h2>
+                </div>
+
+                <div className="kova-spec-switcher" aria-label="Selecionar ficha técnica">
+                  {PROJECTS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={item.id === selectedProject.id}
+                      onClick={() => setSelectedProjectId(item.id)}
+                      className={`kova-filter-btn tabular-nums ${
+                        item.id === selectedProject.id ? 'is-active' : ''
+                      }`}
+                    >
+                      {item.code}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="kova-spec-grid">
+                <div className="kova-spec-media">
+                  <KovaPhotoFrame photoId={selectedProject.photoId} />
+                </div>
+
+                <div className="kova-spec-body">
+                  <p className="kova-spec-memorial">{selectedProject.memorial}</p>
+                  <dl className="kova-spec-dl">
+                    <div className="kova-spec-row">
+                      <dt>Tipologia</dt>
+                      <dd>{selectedProject.typologyLabel}</dd>
                     </div>
-                    <h3>{project.title}</h3>
-                    <p className="kova-muted tabular-nums text-xs">{project.location}</p>
-                    <p className="text-xs">{project.caption}</p>
-                  </article>
+                    <div className="kova-spec-row">
+                      <dt>Implantação</dt>
+                      <dd>{selectedProject.siteContext}</dd>
+                    </div>
+                    <div className="kova-spec-row">
+                      <dt>Sistema estrutural</dt>
+                      <dd>{selectedProject.structure}</dd>
+                    </div>
+                    <div className="kova-spec-row">
+                      <dt>Materialidade</dt>
+                      <dd>{selectedProject.materials}</dd>
+                    </div>
+                    <div className="kova-spec-row">
+                      <dt>Estratégia lumínica</dt>
+                      <dd>{selectedProject.daylight}</dd>
+                    </div>
+                    <div className="kova-spec-row">
+                      <dt>Natureza do registro</dt>
+                      <dd>Estudo conceitual fictício (sem cliente real associado)</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* O Estúdio */}
+          <section id="kova-estudio" className="kova-section kova-band-alt">
+            <div className="kova-container kova-studio-grid">
+              <div>
+                <KovaPhotoFrame photoId="estudio" />
+              </div>
+
+              <div className="kova-studio-copy">
+                <p className="kova-eyebrow">O Estúdio</p>
+                <h2>Método construtivo antes da forma</h2>
+                <p className="kova-muted">
+                  A prática do estúdio parte da leitura física do terreno, da exposição solar e da
+                  verdade dos materiais. Estruturas aparentes reduzem revestimentos supérfluos e
+                  envelhecem com dignidade ao longo das décadas.
+                </p>
+                <p className="kova-muted">
+                  Este ambiente web representa um estudo fictício concebido para demonstrar
+                  construção progressiva de interface — não há alegação de obras executadas,
+                  prêmios ou carteira comercial real.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Processo em Etapas */}
+          <section id="kova-processo" className="kova-section">
+            <div className="kova-container">
+              <p className="kova-eyebrow">Processo</p>
+              <h2>Quatro etapas do estudo preliminar ao canteiro</h2>
+
+              <ol className="kova-process-list">
+                {PROCESS_STEPS.map((item) => (
+                  <li key={item.step} className="kova-process-row">
+                    <span className="kova-process-num tabular-nums">{item.step}</span>
+                    <h3>{item.title}</h3>
+                    <p className="kova-muted">{item.detail}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          {/* Serviços */}
+          <section id="kova-servicos" className="kova-section kova-band-alt">
+            <div className="kova-container">
+              <p className="kova-eyebrow">Serviços</p>
+              <h2>Escopo técnico de atuação</h2>
+
+              <div className="kova-services-list">
+                {SERVICES.map((service) => (
+                  <div key={service.title} className="kova-service-row">
+                    <h3>{service.title}</h3>
+                    <p className="kova-muted">{service.scope}</p>
+                    <p className="kova-service-deliverable">{service.deliverable}</p>
+                  </div>
                 ))}
               </div>
             </div>
           </section>
 
-          <section className="kova-section">
-            <div className="kova-container">
-              <p className="kova-eyebrow">O Estúdio</p>
-              <h2>Precisão construtiva do conceito à entrega</h2>
-              <div className="kova-metrics-grid mt-4">
-                <div className="kova-card">
-                  <strong className="tabular-nums text-lg">38.400 m²</strong>
-                  <p className="kova-muted text-xs">Área construída desde 2016</p>
-                </div>
-                <div className="kova-card">
-                  <strong className="tabular-nums text-lg">14 Prêmios</strong>
-                  <p className="kova-muted text-xs">Reconhecimentos nacionais e sul-americanos</p>
-                </div>
-                <div className="kova-card">
-                  <strong className="tabular-nums text-lg">100% BIM</strong>
-                  <p className="kova-muted text-xs">Compatibilização estrutural integrada</p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="kova-section kova-band-alt">
-            <div className="kova-container">
-              <p className="kova-eyebrow">Serviços</p>
-              <h2>Escopo multidisciplinar</h2>
-              <div className="kova-projects-grid mt-4">
-                <div className="kova-card">
-                  <h3>Arquitetura Residencial</h3>
-                  <p className="kova-muted text-xs">
-                    Estudos preliminares, projeto executivo e acompanhamento de obra.
-                  </p>
-                </div>
-                <div className="kova-card">
-                  <h3>Design de Interiores</h3>
-                  <p className="kova-muted text-xs">
-                    Marcenaria autoral, iluminação arquitetônica e curadoria de materiais.
-                  </p>
-                </div>
-                <div className="kova-card">
-                  <h3>Coordenação BIM</h3>
-                  <p className="kova-muted text-xs">
-                    Compatibilização estrutural e de instalações com rastreabilidade.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section className="kova-section">
-            <div className="kova-container flex flex-wrap items-center justify-between gap-4">
+          {/* Contato com Formulário Demonstrativo */}
+          <section id="kova-contato" className="kova-section">
+            <div className="kova-container kova-contact-grid">
               <div>
                 <p className="kova-eyebrow">Contato</p>
-                <h2>Iniciar conversa sobre seu projeto</h2>
-                <p className="kova-muted text-xs">
-                  Atendimento presencial em São Paulo e consultoria nacional.
+                <h2>Iniciar conversa sobre um terreno ou espaço</h2>
+                <p className="kova-muted">
+                  Atendimento ilustrativo em São Paulo. Este formulário valida os campos localmente
+                  para demonstração de acessibilidade e estados de interface, sem envio de dados.
                 </p>
+                <div className="kova-contact-details">
+                  <p>Vila Madalena, São Paulo · Endereço ilustrativo</p>
+                  <p>contato@atelier-kova.example</p>
+                </div>
               </div>
-              <button type="button" className="kova-btn-primary">
-                Solicitar reunião
-              </button>
+
+              <form className="kova-contact-form" onSubmit={handleContactSubmit} noValidate>
+                <div className="kova-field">
+                  <label htmlFor="kova-name">Nome completo</label>
+                  <input
+                    id="kova-name"
+                    name="name"
+                    type="text"
+                    value={contactName}
+                    onChange={(event) => setContactName(event.target.value)}
+                    placeholder="Seu nome"
+                  />
+                </div>
+
+                <div className="kova-field">
+                  <label htmlFor="kova-email">E-mail para retorno</label>
+                  <input
+                    id="kova-email"
+                    name="email"
+                    type="email"
+                    value={contactEmail}
+                    onChange={(event) => setContactEmail(event.target.value)}
+                    placeholder="nome@exemplo.com"
+                  />
+                </div>
+
+                <div className="kova-field">
+                  <label htmlFor="kova-typology">Tipologia de interesse</label>
+                  <select
+                    id="kova-typology"
+                    name="typology"
+                    value={contactTypology}
+                    onChange={(event) => setContactTypology(event.target.value)}
+                  >
+                    <option value="Arquitetura Residencial">Arquitetura Residencial</option>
+                    <option value="Espaços Culturais e Pavilhões">
+                      Espaços Culturais e Pavilhões
+                    </option>
+                    <option value="Interiores e Marcenaria Arquitetônica">
+                      Interiores e Marcenaria Arquitetônica
+                    </option>
+                  </select>
+                </div>
+
+                <div className="kova-field">
+                  <label htmlFor="kova-message">Resumo do terreno ou programa</label>
+                  <textarea
+                    id="kova-message"
+                    name="message"
+                    rows={3}
+                    value={contactMessage}
+                    onChange={(event) => setContactMessage(event.target.value)}
+                    placeholder="Descreva localização aproximada e necessidades do projeto..."
+                  />
+                </div>
+
+                <button type="submit" className="kova-btn-primary">
+                  Simular envio de consulta
+                </button>
+
+                {formFeedback && (
+                  <p role="status" aria-live="polite" className="kova-form-feedback">
+                    {formFeedback}
+                  </p>
+                )}
+              </form>
             </div>
           </section>
         </>
@@ -302,12 +673,62 @@ export function AtelierKovaSite({
       {/* HTML 6/6: Footer */}
       {htmlStep >= 6 && (
         <footer className="kova-footer kova-section">
-          <div className="kova-container flex flex-wrap items-center justify-between gap-4 text-xs">
-            <div>
-              <strong>ATELIER KOVA</strong>
-              <p className="kova-muted tabular-nums">Rua Harmonia, 412 · Vila Madalena, São Paulo</p>
+          <div className="kova-container">
+            <div className="kova-footer-top">
+              <div>
+                <strong>ATELIER KOVA</strong>
+                <p className="kova-muted">
+                  Vila Madalena, São Paulo · Estúdio fictício para demonstração técnica
+                </p>
+                <p className="kova-muted">contato@atelier-kova.example</p>
+              </div>
+
+              <ul className="kova-footer-links">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        scrollToLocalSection(item.id);
+                      }}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="kova-muted tabular-nums">contato@atelierkova.local · © 2026</div>
+
+            <div className="kova-footer-bottom">
+              <p className="kova-muted">
+                Fotografias sob licença aberta via Wikimedia Commons e Unsplash ·{' '}
+                <button
+                  type="button"
+                  aria-expanded={creditsOpen}
+                  onClick={() => setCreditsOpen((prev) => !prev)}
+                  className="kova-credits-toggle"
+                >
+                  {creditsOpen ? 'Ocultar créditos e licenças' : 'Ver créditos e licenças'}
+                </button>
+              </p>
+              <span className="kova-muted tabular-nums">Demonstração local · 2026</span>
+            </div>
+
+            {creditsOpen && (
+              <div className="kova-credits-panel">
+                <p className="kova-credits-note">
+                  Créditos completos registrados em <code>public/atelier-kova/CREDITS.md</code>.
+                </p>
+                <ul className="kova-credits-list">
+                  {KOVA_PHOTO_LIST.map((photo) => (
+                    <li key={photo.id}>
+                      <strong>{photo.fileName}</strong> — {photo.author} ({photo.license})
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </footer>
       )}

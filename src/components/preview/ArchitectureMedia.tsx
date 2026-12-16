@@ -1,79 +1,141 @@
-export function ArchitectureHeroPlate() {
-  return (
-    <svg
-      viewBox="0 0 480 320"
-      className="kova-plate-graphic"
-      role="img"
-      aria-label="Estudo volumétrico do Pavilhão de Concreto Kova"
-    >
-      <rect width="480" height="320" fill="#DDD7CB" />
-      <rect x="0" y="236" width="480" height="84" fill="#C7BFA9" />
-      {/* Sunlight diagonal cast */}
-      <polygon points="90,32 320,32 230,236 45,236" fill="#EAE4D8" opacity="0.7" />
-      {/* Main concrete cantilever */}
-      <rect x="58" y="88" width="290" height="38" fill="#46433E" />
-      <rect x="58" y="126" width="256" height="10" fill="#2A2825" />
-      {/* Vertical travertine core */}
-      <rect x="195" y="136" width="112" height="100" fill="#8B5E3C" />
-      <rect x="214" y="152" width="42" height="84" fill="#23211E" />
-      {/* Left glazed pavilion */}
-      <rect x="92" y="136" width="90" height="100" fill="#5D5A53" />
-      <line x1="122" y1="136" x2="122" y2="236" stroke="#DDD7CB" strokeWidth="2" />
-      <line x1="152" y1="136" x2="152" y2="236" stroke="#DDD7CB" strokeWidth="2" />
-      {/* Reflecting pool */}
-      <rect x="58" y="248" width="250" height="24" fill="#9DA39E" />
-      <line x1="58" y1="248" x2="308" y2="248" stroke="#6E746F" strokeWidth="1.5" />
-    </svg>
-  );
+export type KovaPhotoId =
+  | 'hero'
+  | 'monolito'
+  | 'patio'
+  | 'galeria'
+  | 'terracota'
+  | 'estudio';
+
+export interface KovaPhotoAsset {
+  id: KovaPhotoId;
+  src: string;
+  fileName: string;
+  width: number;
+  height: number;
+  aspectRatio: string;
+  alt: string;
+  author: string;
+  license: string;
+  licenseUrl: string;
+  sourceUrl: string;
 }
 
-export function ArchitectureCardPlate({ variant }: { variant: 'concrete' | 'courtyard' | 'gallery' }) {
-  if (variant === 'concrete') {
-    return (
-      <svg
-        viewBox="0 0 320 200"
-        className="kova-plate-graphic"
-        role="img"
-        aria-label="Residência Monólito"
-      >
-        <rect width="320" height="200" fill="#E3DDD1" />
-        <rect x="30" y="54" width="210" height="96" fill="#4C4943" />
-        <rect x="160" y="84" width="120" height="66" fill="#7A746A" />
-        <rect x="64" y="92" width="68" height="58" fill="#1F1E1B" />
-        <rect x="0" y="150" width="320" height="50" fill="#C9C1B2" />
-      </svg>
-    );
-  }
+export const KOVA_PHOTOS: Record<KovaPhotoId, KovaPhotoAsset> = {
+  hero: {
+    id: 'hero',
+    src: '/atelier-kova/hero-pavilion.webp',
+    fileName: 'hero-pavilion.webp',
+    width: 1600,
+    height: 1226,
+    aspectRatio: '16 / 9',
+    alt: 'Pavilhão de concreto aparente envolto por estrutura de vidro sobre espelho d’água em luz diurna',
+    author: 'Till Niermann',
+    license: 'CC BY 3.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Langen_Foundation_2,_2021.jpg',
+  },
+  monolito: {
+    id: 'monolito',
+    src: '/atelier-kova/proj-monolito.webp',
+    fileName: 'proj-monolito.webp',
+    width: 1280,
+    height: 853,
+    aspectRatio: '16 / 10',
+    alt: 'Volume arquitetônico monolítico em concreto aparente com aberturas circulares e faixa metálica',
+    author: 'Samuel Zeller',
+    license: 'CC0 1.0',
+    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Concrete_slab_architecture_(Unsplash).jpg',
+  },
+  galeria: {
+    id: 'galeria',
+    src: '/atelier-kova/proj-galeria.webp',
+    fileName: 'proj-galeria.webp',
+    width: 960,
+    height: 1344,
+    aspectRatio: '3 / 4',
+    alt: 'Galeria interna com claraboias zenitais, brises verticais de madeira e piso claro',
+    author: 'seier+seier',
+    license: 'CC BY 2.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Alvar_aalto,_nordjyllands_kunstmuseum,_1958-1972_(3534607484).jpg',
+  },
+  patio: {
+    id: 'patio',
+    src: '/atelier-kova/proj-patio.webp',
+    fileName: 'proj-patio.webp',
+    width: 1280,
+    height: 853,
+    aspectRatio: '4 / 3',
+    alt: 'Pórtico em concreto e travertino natural voltado para espelho d’água contínuo',
+    author: 'Michael Barera',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    sourceUrl:
+      'https://commons.wikimedia.org/wiki/File:Fort_Worth_Cultural_District_June_2016_13_(Kimbell_Art_Museum).jpg',
+  },
+  terracota: {
+    id: 'terracota',
+    src: '/atelier-kova/proj-terracota.webp',
+    fileName: 'proj-terracota.webp',
+    width: 1280,
+    height: 853,
+    aspectRatio: '16 / 10',
+    alt: 'Pavilhão de alvenaria cerâmica aparente delimitando pátio aberto sob luz solar direta',
+    author: 'Tan tagle',
+    license: 'CC BY-SA 4.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:JM_Siza_ClayPavilion_.jpg',
+  },
+  estudio: {
+    id: 'estudio',
+    src: '/atelier-kova/estudio-pavilhao.webp',
+    fileName: 'estudio-pavilhao.webp',
+    width: 1280,
+    height: 863,
+    aspectRatio: '3 / 2',
+    alt: 'Vista interna através de caixilhos escuros para pátio em concreto aparente com sombra diagonal',
+    author: 'Till Niermann',
+    license: 'CC BY-SA 3.0',
+    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+    sourceUrl: 'https://commons.wikimedia.org/wiki/File:Vitra_Conference_Pavilion_1.jpg',
+  },
+};
 
-  if (variant === 'courtyard') {
-    return (
-      <svg
-        viewBox="0 0 320 200"
-        className="kova-plate-graphic"
-        role="img"
-        aria-label="Casa Pátio Travertino"
-      >
-        <rect width="320" height="200" fill="#E8E2D5" />
-        <rect x="44" y="48" width="110" height="104" fill="#9A7250" />
-        <rect x="154" y="72" width="122" height="80" fill="#545049" />
-        <rect x="180" y="96" width="54" height="56" fill="#EFECE5" />
-        <rect x="0" y="152" width="320" height="48" fill="#CFC7B6" />
-      </svg>
-    );
-  }
+export const KOVA_PHOTO_LIST: KovaPhotoAsset[] = Object.values(KOVA_PHOTOS);
+
+interface KovaPhotoFrameProps {
+  photoId: KovaPhotoId;
+  eager?: boolean;
+  className?: string;
+}
+
+export function KovaPhotoFrame({
+  photoId,
+  eager = false,
+  className = '',
+}: KovaPhotoFrameProps) {
+  const asset = KOVA_PHOTOS[photoId];
 
   return (
-    <svg
-      viewBox="0 0 320 200"
-      className="kova-plate-graphic"
-      role="img"
-      aria-label="Galeria Luz e Madeira"
+    <div
+      className={`kova-media-slot ${className}`.trim()}
+      data-photo-id={asset.id}
+      style={{ aspectRatio: asset.aspectRatio }}
     >
-      <rect width="320" height="200" fill="#DFD9CC" />
-      <polygon points="36,150 156,42 284,150" fill="#3C3935" />
-      <rect x="92" y="96" width="136" height="54" fill="#8B5E3C" />
-      <rect x="136" y="108" width="48" height="42" fill="#EAE4D8" />
-      <rect x="0" y="150" width="320" height="50" fill="#C4BCAC" />
-    </svg>
+      <div className="kova-media-placeholder-text">
+        [img: {asset.alt} — {asset.fileName}]
+      </div>
+      <img
+        src={asset.src}
+        alt={asset.alt}
+        width={asset.width}
+        height={asset.height}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        className="kova-photo-img"
+      />
+    </div>
   );
 }
