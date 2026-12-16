@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import type { RefObject } from 'react';
 import { CloseIcon } from './Icons';
+import { ChatbotDemoPanel } from './ChatbotDemoPanel';
 import { prefersReducedMotion } from '../utils/viewport';
 
 export interface RealProject {
@@ -19,7 +20,7 @@ export interface RealProject {
   liveUrl?: string;
   embedUrl?: string;
   repoUrl?: string;
-  previewType: 'iframe' | 'desktop-app' | 'media';
+  previewType: 'iframe' | 'desktop-app' | 'chatbot-demo' | 'media';
   posterUrl?: string;
   videoUrl?: string;
   desktopAppMeta?: {
@@ -403,7 +404,7 @@ export function ProjectFullscreenModal({
       if (event.key === 'Tab' && dialogRef.current) {
         const candidates = Array.from(
           dialogRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
+            'button:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
           ),
         );
         const hasRealLayout = candidates.some((el) => el.getClientRects().length > 0);
@@ -702,6 +703,8 @@ export function ProjectFullscreenModal({
                 </>
               )}
             </div>
+          ) : project.previewType === 'chatbot-demo' ? (
+            <ChatbotDemoPanel />
           ) : project.videoUrl ? (
             <div className="flex h-full items-center justify-center p-4 sm:p-8">
               <video

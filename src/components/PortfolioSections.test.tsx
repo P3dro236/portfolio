@@ -115,7 +115,7 @@ describe('Portfolio editorial sections', () => {
     expect(screen.getByRole('heading', { name: 'Tonebase (MG Control)' })).toBeInTheDocument();
   });
 
-  it('renders real CV projects, semantic preview button, private badge, 3-step Chatbot view, and fullscreen h2 modal', async () => {
+  it('renders real CV projects, semantic preview button, private badge, interactive Chatbot sandbox, and fullscreen h2 modal', async () => {
     render(<ProjectsSection />);
     expect(screen.getByRole('heading', { name: 'Tonebase (MG Control)' })).toBeInTheDocument();
     expect(screen.getByText('Código privado / uso interno')).toBeInTheDocument();
@@ -180,16 +180,11 @@ describe('Portfolio editorial sections', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    // 04 Chatbot de Tarefas: 3-step WhatsApp view + no pending placeholder + modal verification
+    // 04 Chatbot de Tarefas: interactive sandbox poster + fullscreen chat & live backend flow graph
     fireEvent.click(screen.getByRole('button', { name: /Chatbot de Tarefas/i }));
     expect(screen.getByRole('heading', { name: 'Chatbot de Tarefas' })).toBeInTheDocument();
-    const mediaSlot = screen.getByTestId('project-media-slot');
-    expect(within(mediaSlot).getByText('Passo 01')).toBeInTheDocument();
-    expect(within(mediaSlot).getByText('Passo 02')).toBeInTheDocument();
-    expect(within(mediaSlot).getByText('Passo 03')).toBeInTheDocument();
-    expect(within(mediaSlot).getByRole('link', { name: /Ver código no GitHub/i })).toHaveAttribute(
-      'href',
-      'https://github.com/P3dro236/ChatBot-Tarefas',
+    expect(screen.getByTestId('project-fullscreen-trigger')).toHaveTextContent(
+      /Testar chatbot ao vivo/i,
     );
     expect(screen.queryByText(/mídia real pendente de gravação/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Slot reservado/i)).not.toBeInTheDocument();
@@ -198,8 +193,94 @@ describe('Portfolio editorial sections', () => {
     const chatbotDialog = screen.getByRole('dialog', {
       name: /Preview em tela cheia: Chatbot de Tarefas/i,
     });
-    expect(within(chatbotDialog).getByText('Passo 01')).toBeInTheDocument();
     expect(within(chatbotDialog).getByRole('heading', { level: 2, name: 'Chatbot de Tarefas' })).toBeInTheDocument();
+    expect(within(chatbotDialog).getByTestId('chatbot-demo-panel')).toBeInTheDocument();
+    expect(within(chatbotDialog).getByTestId('chatbot-flow-graph')).toBeInTheDocument();
+
+    // Inspector overlay is closed by default so the Live Flow Graph stays spacious
+    expect(within(chatbotDialog).queryByTestId('chatbot-inspector-overlay')).not.toBeInTheDocument();
+
+    // Send a free-text task: reply must wait for the graph traversal (typing indicator shown first)
+    const chatInput = within(chatbotDialog).getByTestId('chatbot-demo-input');
+    fireEvent.change(chatInput, {
+      target: { value: 'Prova de Cálculo amanhã valendo 15 pontos' },
+    });
+    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-demo-send'));
+
+    expect(within(chatbotDialog).getByTestId('chatbot-route-summary')).toHaveTextContent(
+      /Fluxo completo: Memória → Gemini → Zod → PostgreSQL INSERT/i,
+    );
+    expect(within(chatbotDialog).getByTestId('chatbot-typing-indicator')).toBeInTheDocument();
+    expect(within(chatbotDialog).getByTestId('chatbot-message-list')).not.toHaveTextContent(
+      /Atividade Salva!/i,
+    );
+
+    await waitFor(
+      () => {
+        expect(within(chatbotDialog).getByTestId('chatbot-message-list')).toHaveTextContent(
+          /Atividade Salva!/i,
+        );
+      },
+      { timeout: 3000 },
+    );
+    expect(within(chatbotDialog).queryByTestId('chatbot-typing-indicator')).not.toBeInTheDocument();
+
+    // Open dedicated Backend Inspector via button and verify Payload + DB + Memory cards together
+    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-open-inspector'));
+    expect(within(chatbotDialog).getByTestId('chatbot-inspector-overlay')).toBeInTheDocument();
+    expect(within(chatbotDialog).getByTestId('chatbot-inspector-db-panel')).toHaveTextContent(
+      /Prova de Cálculo/i,
+    );
+    expect(within(chatbotDialog).getByTestId('chatbot-inspector-memory-panel')).toBeInTheDocument();
+
+    // Return to graph view
+    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-close-inspector'));
+    expect(within(chatbotDialog).getByTestId('chatbot-flow-graph')).toBeInTheDocument();
+
+    // Trigger /teste and open Inspector directly on Auth Admin via keyboard Enter on SVG node
+    fireEvent.click(within(chatbotDialog).getByRole('button', { name: /\/teste \(bloqueado\)/i }));
+    expect(within(chatbotDialog).getByTestId('chatbot-route-summary')).toHaveTextContent(
+      /Auth Admin/i,
+    );
+    const authNode = within(chatbotDialog).getByTestId('chatbot-node-auth_guard');
+    fireEvent.keyDown(authNode, { key: 'Enter' });
+    expect(within(chatbotDialog).getByTestId('chatbot-inspector-overlay')).toBeInTheDocument();
+    expect(within(chatbotDialog).getByTestId('chatbot-inspector-node-panel')).toHaveTextContent(
+      /Acesso negado/i,
+    );
+    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-close-inspector'));
+
+    // Toggle Simular 503 and verify fallback route
+    const toggle503 = within(chatbotDialog).getByTestId('chatbot-simulate-503');
+    expect(toggle503).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle503);
+    expect(toggle503).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(chatbotDialog).getByRole('button', { name: /Prova Cálculo/i }));
+    expect(within(chatbotDialog).getByTestId('chatbot-route-summary')).toHaveTextContent(
+      /Fallback 503/i,
+    );
+
+    // Verify WAI-ARIA arrow navigation on mobile tablist
+    const mobileChatTab = within(chatbotDialog).getByTestId('chatbot-mobile-tab-chat');
+    mobileChatTab.focus();
+    fireEvent.keyDown(mobileChatTab, { key: 'ArrowRight' });
+    expect(within(chatbotDialog).getByTestId('chatbot-mobile-tab-flow')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // Click "ver fluxo" on a bot message and then Resetar
+    const verFluxoBtns = within(chatbotDialog).getAllByRole('button', { name: 'ver fluxo' });
+    fireEvent.click(verFluxoBtns[0]);
+    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-reset-button'));
+    expect(within(chatbotDialog).getByTestId('chatbot-simulate-503')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(within(chatbotDialog).getByTestId('chatbot-route-summary')).toHaveTextContent(
+      /Envie uma mensagem para acompanhar/i,
+    );
+
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
