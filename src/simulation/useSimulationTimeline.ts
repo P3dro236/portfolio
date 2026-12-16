@@ -11,7 +11,7 @@ import {
 import type { SimulationSnapshot } from './types';
 import { DEMO_PROMPT, preloadWorkspaceDocs } from './workspaceData';
 
-const TICK_MS = 80;
+const WRITE_TICK_MS = 140;
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -40,8 +40,15 @@ export function useSimulationTimeline(
 
   const hasSubmittedRef = useRef(false);
   const sendTimerRef = useRef<number | null>(null);
-  const tickTimerRef = useRef<number | null>(null);
+  const tickIntervalRef = useRef<number | null>(null);
+  const holdTimeoutRef = useRef<number | null>(null);
+  const holdStartWallRef = useRef<number | null>(null);
+  const stepElapsedRef = useRef<number>(snapshot.stepElapsedMs);
   const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    stepElapsedRef.current = snapshot.stepElapsedMs;
+  }, [snapshot.stepIndex, snapshot.stepElapsedMs]);
 
   const clearSendTimer = useCallback(() => {
     if (sendTimerRef.current !== null) {
@@ -51,9 +58,13 @@ export function useSimulationTimeline(
   }, []);
 
   const clearTickTimer = useCallback(() => {
-    if (tickTimerRef.current !== null) {
-      window.clearInterval(tickTimerRef.current);
-      tickTimerRef.current = null;
+    if (tickIntervalRef.current !== null) {
+      window.clearInterval(tickIntervalRef.current);
+      tickIntervalRef.current = null;
+    }
+    if (holdTimeoutRef.current !== null) {
+      window.clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
     }
   }, []);
 
@@ -100,11 +111,14 @@ export function useSimulationTimeline(
     };
   }, [sectionRef, clearAllTimers]);
 
-  // Deterministic playback ticker (1x / 2x) while running and not paused
+  // Deterministic playback scheduler (1x / 2x):
+  // - While typing (writeRatio < 1): ticks every WRITE_TICK_MS.
+  // - During reading pause (writeRatio === 1): schedules ONE exact setTimeout so zero renders fire during hold.
   const isActiveRun =
     snapshot.stepIndex >= 0 &&
     snapshot.phase !== 'completed' &&
     !snapshot.isPaused;
+  const isHoldPhase = isActiveRun && snapshot.writeRatio >= 1;
 
   useEffect(() => {
     clearTickTimer();
@@ -112,17 +126,61 @@ export function useSimulationTimeline(
       return;
     }
 
-    tickTimerRef.current = window.setInterval(() => {
+    const currentStep = TIMELINE_STEPS[snapshot.stepIndex];
+    if (!currentStep) {
+      return;
+    }
+
+    if (isHoldPhase) {
+      const remainingMs = Math.max(
+        16,
+        Math.ceil((currentStep.durationMs - stepElapsedRef.current) / snapshot.speed),
+      );
+      holdStartWallRef.current = Date.now();
+      holdTimeoutRef.current = window.setTimeout(() => {
+        holdStartWallRef.current = null;
+        if (!isMountedRef.current) return;
+        setSnapshot((prev) => {
+          if (prev.stepIndex < 0 || prev.phase === 'completed' || prev.isPaused) {
+            return prev;
+          }
+          const nextIdx = prev.stepIndex + 1;
+          if (nextIdx >= TIMELINE_STEPS.length) {
+            return prev;
+          }
+          const reduced = prefersReducedMotion();
+          return buildSnapshotAtStep(nextIdx, reduced, prev.submittedPrompt, {
+            stepElapsedMs: 0,
+            isPaused: nextIdx === TIMELINE_STEPS.length - 1,
+            speed: prev.speed,
+          });
+        });
+      }, remainingMs);
+
+      return () => {
+        if (holdStartWallRef.current !== null) {
+          const wallDelta = Math.max(0, Date.now() - holdStartWallRef.current);
+          stepElapsedRef.current = Math.min(
+            currentStep.durationMs,
+            stepElapsedRef.current + wallDelta * snapshot.speed,
+          );
+          holdStartWallRef.current = null;
+        }
+        clearTickTimer();
+      };
+    }
+
+    tickIntervalRef.current = window.setInterval(() => {
       if (!isMountedRef.current) return;
 
       setSnapshot((prev) => {
         if (prev.stepIndex < 0 || prev.phase === 'completed' || prev.isPaused) {
           return prev;
         }
-        const currentStep = TIMELINE_STEPS[prev.stepIndex];
-        const nextElapsed = prev.stepElapsedMs + TICK_MS * prev.speed;
+        const step = TIMELINE_STEPS[prev.stepIndex];
+        const nextElapsed = prev.stepElapsedMs + WRITE_TICK_MS * prev.speed;
 
-        if (nextElapsed >= currentStep.durationMs) {
+        if (nextElapsed >= step.durationMs) {
           const nextIdx = prev.stepIndex + 1;
           if (nextIdx >= TIMELINE_STEPS.length) {
             return prev;
@@ -136,17 +194,18 @@ export function useSimulationTimeline(
         }
 
         const reduced = prefersReducedMotion();
+        const nextRatio = computeWriteRatio(prev.stepIndex, nextElapsed, reduced);
         return {
           ...prev,
           reducedMotion: reduced,
           stepElapsedMs: nextElapsed,
-          writeRatio: computeWriteRatio(prev.stepIndex, nextElapsed, reduced),
+          writeRatio: nextRatio,
         };
       });
-    }, TICK_MS);
+    }, WRITE_TICK_MS);
 
     return clearTickTimer;
-  }, [isActiveRun, clearTickTimer]);
+  }, [isActiveRun, isHoldPhase, snapshot.stepIndex, snapshot.speed, clearTickTimer]);
 
   const submitPrompt = useCallback(
     (promptText?: string) => {

@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { TIMELINE_STEPS, buildSnapshotAtStep } from '../simulation/timeline';
+import { getFileContent } from '../simulation/workspaceData';
 import { AgentWorkspacePanel, sliceMarkdownProgressively } from './AgentWorkspacePanel';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 describe('AgentWorkspacePanel', () => {
   it('shows progressive files, Preview/Source toggle, diff block, and internal link navigation', () => {
@@ -81,5 +83,36 @@ describe('AgentWorkspacePanel', () => {
     expect(screen.queryByTestId('resume-autofollow-button')).not.toBeInTheDocument();
     expect(screen.getByTestId('workspace-document-body')).toHaveTextContent('Arquitetura da Aplicação');
     expect(fullSnap.writeRatio).toBe(1);
+
+    // Clicking header "Seguindo ativo" toggle must also lock the current file in manual mode
+    fireEvent.click(screen.getByRole('button', { name: 'Seguindo ativo' }));
+    expect(screen.getByTestId('resume-autofollow-button')).toBeInTheDocument();
+    rerender(<AgentWorkspacePanel snapshot={buildSnapshotAtStep(planIdx)} />);
+    expect(screen.getByTestId('workspace-document-body')).toHaveTextContent('Arquitetura da Aplicação');
+  });
+
+  it('never infinite-loops on any progressive slice across all 24 timeline steps or edge-case Markdown', () => {
+    // Explicit regression cases that previously caused infinite loops in MarkdownRenderer
+    const { container, unmount: unmountEdge } = render(
+      <MarkdownRenderer
+        content={'| Token | Valor | Aplicação |\n\n#### Subtítulo nível 4\n#tag-sem-espaco\n[[/CHANGED]]\n>\n> Citação'}
+        theme="dark"
+      />,
+    );
+    expect(container.querySelector('h6')).toHaveTextContent('Subtítulo nível 4');
+    expect(container.textContent).toContain('| Token | Valor | Aplicação |');
+    expect(container.querySelector('blockquote')).toHaveTextContent('Citação');
+    unmountEdge();
+
+    // Exhaustively render every step at fine writeRatio intervals (including 55%-80% where tables begin)
+    for (let stepIdx = 0; stepIdx < TIMELINE_STEPS.length; stepIdx += 1) {
+      const snap = buildSnapshotAtStep(stepIdx);
+      const fullContent = getFileContent(snap.activeFileHint, snap);
+      for (let pct = 5; pct <= 100; pct += 5) {
+        const sliced = sliceMarkdownProgressively(fullContent, pct / 100);
+        const { unmount } = render(<MarkdownRenderer content={sliced} theme="dark" />);
+        unmount();
+      }
+    }
   });
 });

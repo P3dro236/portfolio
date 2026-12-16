@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 
 interface MarkdownRendererProps {
@@ -122,7 +123,7 @@ function parseTableRow(line: string): string[] {
     .map((cell) => cell.trim());
 }
 
-function isTableSeparator(line: string): boolean {
+export function isTableSeparator(line: string): boolean {
   const trimmed = line.trim();
   return /^\|?(\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?$/.test(trimmed);
 }
@@ -140,7 +141,7 @@ function renderBlocks(
     const line = lines[i];
     const trimmed = line.trim();
 
-    if (trimmed === '') {
+    if (trimmed === '' || trimmed === '[[/CHANGED]]') {
       i += 1;
       continue;
     }
@@ -220,6 +221,15 @@ function renderBlocks(
       continue;
     }
 
+    if (trimmed.startsWith('#### ')) {
+      nodes.push(
+        <h6 key={`${keyPrefix}-h6-${i}`} className={`mt-2.5 mb-1 text-[12px] font-semibold ${t.text}`}>
+          {renderInline(trimmed.slice(5), t, onSelectFile)}
+        </h6>,
+      );
+      i += 1;
+      continue;
+    }
     if (trimmed.startsWith('### ')) {
       nodes.push(
         <h5 key={`${keyPrefix}-h5-${i}`} className={`mt-3 mb-1 text-[13px] font-semibold ${t.text}`}>
@@ -251,10 +261,11 @@ function renderBlocks(
       continue;
     }
 
-    if (trimmed.startsWith('> ')) {
+    if (trimmed === '>' || trimmed.startsWith('> ')) {
       const quoteLines: string[] = [];
-      while (i < lines.length && lines[i].trim().startsWith('> ')) {
-        quoteLines.push(lines[i].trim().slice(2));
+      while (i < lines.length && (lines[i].trim() === '>' || lines[i].trim().startsWith('> '))) {
+        const qLine = lines[i].trim();
+        quoteLines.push(qLine === '>' ? '' : qLine.slice(2));
         i += 1;
       }
       nodes.push(
@@ -262,7 +273,7 @@ function renderBlocks(
           key={`${keyPrefix}-q-${i}`}
           className={`my-2 border-l-2 ${t.border} ${t.surface} px-3 py-2 text-xs italic ${t.muted}`}
         >
-          {renderInline(quoteLines.join(' '), t, onSelectFile)}
+          {renderInline(quoteLines.filter(Boolean).join(' '), t, onSelectFile)}
         </blockquote>,
       );
       continue;
@@ -394,6 +405,7 @@ function renderBlocks(
       lines[i].trim() !== '' &&
       !lines[i].trim().startsWith('#') &&
       !lines[i].trim().startsWith('```') &&
+      lines[i].trim() !== '>' &&
       !lines[i].trim().startsWith('> ') &&
       !lines[i].trim().startsWith('- ') &&
       !lines[i].trim().startsWith('|') &&
@@ -401,6 +413,12 @@ function renderBlocks(
       lines[i].trim() !== '[[/CHANGED]]' &&
       !/^\d+\.\s+/.test(lines[i].trim())
     ) {
+      paraLines.push(lines[i].trim());
+      i += 1;
+    }
+
+    // Guarantee forward progress for partial/unrecognized markers (e.g. a lone '|' table header mid-stream)
+    if (paraLines.length === 0 && i < lines.length) {
       paraLines.push(lines[i].trim());
       i += 1;
     }
@@ -446,7 +464,7 @@ function extractFrontmatter(lines: string[]): {
   };
 }
 
-export function MarkdownRenderer({
+export const MarkdownRenderer = memo(function MarkdownRenderer({
   content,
   theme = 'light',
   onSelectFile,
@@ -478,4 +496,4 @@ export function MarkdownRenderer({
       {renderBlocks(bodyLines, 'md', t, onSelectFile)}
     </div>
   );
-}
+});

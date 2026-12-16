@@ -167,4 +167,47 @@ describe('useSimulationTimeline', () => {
     });
     expect(result.current.snapshot.stepIndex).toBe(0);
   });
+
+  it('preserves remaining hold time when paused and resumed during reading pause', () => {
+    const el = document.createElement('section');
+    const ref = { current: el };
+    const { result } = renderHook(() => useSimulationTimeline(ref));
+
+    act(() => {
+      result.current.submitPrompt();
+    });
+    act(() => {
+      vi.advanceTimersByTime(SEND_ANIMATION_MS);
+    });
+    expect(result.current.snapshot.stepIndex).toBe(0);
+
+    // Step 0 has writeMs=1400, durationMs=3200 (1800ms hold). Advance past writeMs + 1000ms of hold.
+    act(() => {
+      vi.advanceTimersByTime(1400);
+    });
+    expect(result.current.snapshot.writeRatio).toBe(1);
+    expect(result.current.snapshot.stepIndex).toBe(0);
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current.snapshot.stepIndex).toBe(0);
+
+    // Pause for 5s and resume: only ~800ms of hold should remain (not a fresh 1800ms!)
+    act(() => {
+      result.current.togglePause();
+    });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(result.current.snapshot.stepIndex).toBe(0);
+
+    act(() => {
+      result.current.togglePause();
+    });
+    act(() => {
+      vi.advanceTimersByTime(900);
+    });
+    expect(result.current.snapshot.stepIndex).toBe(1);
+  });
 });

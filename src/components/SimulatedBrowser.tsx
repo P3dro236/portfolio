@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { AuditAlert, SimulationPhase, ViewportMode } from '../simulation/types';
 import {
   AlertTriangleIcon,
@@ -22,7 +22,7 @@ interface SimulatedBrowserProps {
   className?: string;
 }
 
-export function SimulatedBrowser({
+export const SimulatedBrowser = memo(function SimulatedBrowser({
   phase,
   htmlStep,
   cssStep,
@@ -199,4 +199,4 @@ export function SimulatedBrowser({
       </div>
     </section>
   );
-}
+});

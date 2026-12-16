@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FileNode, FileStatus, SimulationSnapshot } from '../simulation/types';
 import {
   DEFAULT_EXPANDED_FOLDERS,
@@ -16,7 +16,7 @@ import {
   WinFolderIcon,
   WinMarkdownFileIcon,
 } from './Icons';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import { MarkdownRenderer, isTableSeparator } from './MarkdownRenderer';
 
 interface AgentWorkspacePanelProps {
   snapshot: SimulationSnapshot;
@@ -102,7 +102,15 @@ export function sliceMarkdownProgressively(fullContent: string, writeRatio: numb
     return closeOpenBlocks(lines.slice(0, cutIndex)).join('\n');
   }
 
-  const visibleCount = Math.max(4, Math.ceil(lines.length * writeRatio));
+  let visibleCount = Math.max(4, Math.ceil(lines.length * writeRatio));
+  // Avoid cutting directly on a Markdown table header before its separator row
+  if (
+    visibleCount < lines.length &&
+    lines[visibleCount - 1].trim().startsWith('|') &&
+    isTableSeparator(lines[visibleCount])
+  ) {
+    visibleCount = Math.min(lines.length, visibleCount + 2);
+  }
   const sliced = closeOpenBlocks(lines.slice(0, visibleCount));
   return sliced.join('\n');
 }
@@ -116,8 +124,11 @@ function getAncestorFolders(filePath: string): string[] {
   return folders;
 }
 
-export function AgentWorkspacePanel({ snapshot, className = '' }: AgentWorkspacePanelProps) {
-  useWorkspaceDocsReady();
+export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
+  snapshot,
+  className = '',
+}: AgentWorkspacePanelProps) {
+  const docsReady = useWorkspaceDocsReady();
   const [manualFile, setManualFile] = useState<string | null>(null);
   const [autoFollow, setAutoFollow] = useState(true);
   const [viewMode, setViewMode] = useState<'preview' | 'source'>('preview');
@@ -128,6 +139,7 @@ export function AgentWorkspacePanel({ snapshot, className = '' }: AgentWorkspace
 
   const docBodyRef = useRef<HTMLDivElement | null>(null);
   const lastStepRef = useRef<number>(snapshot.stepIndex);
+  const lastDisplayedContentRef = useRef<string>('');
 
   const selectedFile = autoFollow
     ? snapshot.activeFileHint
@@ -141,38 +153,78 @@ export function AgentWorkspacePanel({ snapshot, className = '' }: AgentWorkspace
     return { ...merged, ...collapsedByUser };
   }, [selectedFile, collapsedByUser]);
 
-  const handleSelectFile = (path: string) => {
+  const handleSelectFile = useCallback((path: string) => {
     setAutoFollow(false);
     setManualFile(path);
-  };
+  }, []);
 
-  const handleResumeAutoFollow = () => {
+  const handlePauseAutoFollow = useCallback(() => {
+    setManualFile(selectedFile);
+    setAutoFollow(false);
+  }, [selectedFile]);
+
+  const handleResumeAutoFollow = useCallback(() => {
     setAutoFollow(true);
     setManualFile(null);
-  };
+  }, []);
 
-  const toggleFolder = (path: string) => {
-    setCollapsedByUser((prev) => {
-      const isCurrentlyOpen = prev[path] ?? Boolean(effectiveExpanded[path]);
-      return {
-        ...prev,
-        [path]: !isCurrentlyOpen,
-      };
-    });
-  };
+  const toggleFolder = useCallback(
+    (path: string) => {
+      setCollapsedByUser((prev) => {
+        const isCurrentlyOpen = prev[path] ?? Boolean(effectiveExpanded[path]);
+        return {
+          ...prev,
+          [path]: !isCurrentlyOpen,
+        };
+      });
+    },
+    [effectiveExpanded],
+  );
 
-  const fullContent = getFileContent(selectedFile, snapshot);
+  // Recompute full Markdown only when the selected file, step state, or lazy docs catalog changes
+  const fullContent = useMemo(
+    () => getFileContent(selectedFile, snapshot),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      selectedFile,
+      snapshot.stepIndex,
+      snapshot.phase,
+      snapshot.htmlStep,
+      snapshot.cssStep,
+      snapshot.mobileMenuFixed,
+      snapshot.submittedPrompt,
+      snapshot.logEntries,
+      snapshot.auditAlert,
+      docsReady,
+    ],
+  );
+
   const shouldTypeProgressively =
     autoFollow &&
     !snapshot.reducedMotion &&
     snapshot.phase !== 'completed' &&
     snapshot.writeRatio < 1;
 
-  const displayedContent = shouldTypeProgressively
-    ? sliceMarkdownProgressively(fullContent, snapshot.writeRatio)
-    : fullContent;
+  const displayedContent = useMemo(
+    () =>
+      shouldTypeProgressively
+        ? sliceMarkdownProgressively(fullContent, snapshot.writeRatio)
+        : fullContent,
+    [fullContent, shouldTypeProgressively, snapshot.writeRatio],
+  );
 
-  const diff = getFileDiff(selectedFile, snapshot);
+  const diff = useMemo(
+    () => getFileDiff(selectedFile, snapshot),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      selectedFile,
+      snapshot.phase,
+      snapshot.stepIndex,
+      snapshot.htmlStep,
+      snapshot.cssStep,
+      snapshot.mobileMenuFixed,
+    ],
+  );
   const fileStatus = snapshot.fileStatuses[selectedFile] ?? 'idle';
   const owner = FILE_OWNERS[selectedFile] ?? 'Sistema';
   const updatedAt = snapshot.fileTimestamps[selectedFile];
@@ -180,17 +232,19 @@ export function AgentWorkspacePanel({ snapshot, className = '' }: AgentWorkspace
   const isWritingActive =
     autoFollow && snapshot.phase !== 'completed' && !snapshot.isPaused && snapshot.writeRatio < 1;
 
-  // Auto-scroll reader along with newly written lines while autoFollow is active
+  // Auto-scroll reader whenever the step changes or newly revealed text grows (including final tick to 100%)
   useEffect(() => {
     const el = docBodyRef.current;
-    if (!el || !autoFollow || snapshot.reducedMotion) return;
-
     const stepChanged = lastStepRef.current !== snapshot.stepIndex;
+    const contentChanged = lastDisplayedContentRef.current !== displayedContent;
     lastStepRef.current = snapshot.stepIndex;
+    lastDisplayedContentRef.current = displayedContent;
+
+    if (!el || !autoFollow || snapshot.reducedMotion) return;
 
     if (snapshot.phase === 'completed') {
       el.scrollTop = 0;
-    } else if (stepChanged || snapshot.writeRatio < 1) {
+    } else if (stepChanged || contentChanged) {
       const changedBlock = el.querySelector<HTMLElement>('[data-testid="markdown-changed-block"]');
       if (changedBlock) {
         el.scrollTop = Math.max(0, changedBlock.offsetTop - 40);
@@ -198,12 +252,11 @@ export function AgentWorkspacePanel({ snapshot, className = '' }: AgentWorkspace
         el.scrollTop = el.scrollHeight;
       }
     }
-  }, [autoFollow, snapshot.stepIndex, snapshot.phase, snapshot.writeRatio, snapshot.reducedMotion, displayedContent]);
+  }, [autoFollow, snapshot.stepIndex, snapshot.phase, snapshot.reducedMotion, displayedContent]);
 
   const handleUserScrollIntent = () => {
     if (autoFollow) {
-      setManualFile(selectedFile);
-      setAutoFollow(false);
+      handlePauseAutoFollow();
     }
   };
 
@@ -317,7 +370,7 @@ export function AgentWorkspacePanel({ snapshot, className = '' }: AgentWorkspace
 
         <button
           type="button"
-          onClick={() => (autoFollow ? setAutoFollow(false) : handleResumeAutoFollow())}
+          onClick={() => (autoFollow ? handlePauseAutoFollow() : handleResumeAutoFollow())}
           className={`min-h-[44px] shrink-0 cursor-pointer border px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider transition-colors sm:min-h-[32px] ${
             autoFollow
               ? 'border-[var(--accent-editorial)]/50 bg-[var(--accent-editorial)]/15 text-[var(--text-primary)]'
@@ -487,4 +540,4 @@ export function AgentWorkspacePanel({ snapshot, className = '' }: AgentWorkspace
       </div>
     </aside>
   );
-}
+});

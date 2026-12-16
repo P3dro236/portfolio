@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { FileNode, FileStatus, SimulationSnapshot } from '../simulation/types';
 import {
   DEFAULT_EXPANDED_FOLDERS,
@@ -49,7 +49,31 @@ function folderHasLiveActivity(node: FileNode, fileStatuses: Record<string, File
   return (node.children ?? []).some((child) => folderHasLiveActivity(child, fileStatuses));
 }
 
-export function WindowsFileExplorer({ snapshot }: WindowsFileExplorerProps) {
+function areExplorerPropsEqual(
+  prev: WindowsFileExplorerProps,
+  next: WindowsFileExplorerProps,
+): boolean {
+  const a = prev.snapshot;
+  const b = next.snapshot;
+  return (
+    a.stepIndex === b.stepIndex &&
+    a.phase === b.phase &&
+    a.htmlStep === b.htmlStep &&
+    a.cssStep === b.cssStep &&
+    a.mobileMenuFixed === b.mobileMenuFixed &&
+    a.activeFileHint === b.activeFileHint &&
+    a.touchedFileCount === b.touchedFileCount &&
+    a.hasLiveFileActivity === b.hasLiveFileActivity &&
+    a.submittedPrompt === b.submittedPrompt &&
+    a.fileStatuses === b.fileStatuses &&
+    a.logEntries === b.logEntries &&
+    a.auditAlert === b.auditAlert
+  );
+}
+
+export const WindowsFileExplorer = memo(function WindowsFileExplorer({
+  snapshot,
+}: WindowsFileExplorerProps) {
   useWorkspaceDocsReady();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -418,7 +442,7 @@ export function WindowsFileExplorer({ snapshot }: WindowsFileExplorerProps) {
                       {viewMode === 'preview' ? (
                         <MarkdownRenderer
                           content={selectedContent}
-                          onSelectFile={(target) => setSelectedFile(target)}
+                          onSelectFile={setSelectedFile}
                         />
                       ) : (
                         <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-[var(--win-text)]">
@@ -446,4 +470,4 @@ export function WindowsFileExplorer({ snapshot }: WindowsFileExplorerProps) {
       )}
     </>
   );
-}
+}, areExplorerPropsEqual);

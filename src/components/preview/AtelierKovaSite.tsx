@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ViewportMode } from '../../simulation/types';
 import { CloseIcon, MenuIcon } from '../Icons';
@@ -162,7 +162,7 @@ const SERVICES = [
   },
 ];
 
-export function AtelierKovaSite({
+export const AtelierKovaSite = memo(function AtelierKovaSite({
   htmlStep,
   cssStep,
   viewportMode,
@@ -743,4 +743,4 @@ export function AtelierKovaSite({
       )}
     </div>
   );
-}
+});

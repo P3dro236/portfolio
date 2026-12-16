@@ -72,4 +72,26 @@ describe('App integration flow', () => {
     expect(screen.getByTestId('floating-prompt-box')).toBeInTheDocument();
     expect(screen.queryByTestId('expanded-workbench')).not.toBeInTheDocument();
   });
+
+  it('completes the entire 24-step simulation at default 1x speed without stalling', () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId('prompt-send-button'));
+
+    act(() => {
+      vi.advanceTimersByTime(SEND_ANIMATION_MS);
+    });
+
+    // Advance step-by-step in 1x speed across the full ~79s timeline (in 500ms increments so every tick renders)
+    for (let elapsed = 0; elapsed < 90000; elapsed += 500) {
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+    }
+
+    expect(screen.getByTestId('workspace-document-body')).toHaveTextContent(
+      'Resumo Executivo da Entrega',
+    );
+    expect(screen.getByTestId('demo-play-pause')).toBeDisabled();
+    expect(screen.getByTestId('demo-skip-end')).toBeDisabled();
+  });
 });

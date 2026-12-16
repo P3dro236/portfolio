@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 import type { AgentId, AgentInfo, AgentStatus, SimulationPhase } from '../simulation/types';
 
@@ -36,7 +37,7 @@ const AGENT_ACCENTS: Record<AgentId, { color: string }> = {
   auditor: { color: '#d4a359' },
 };
 
-export function AgentStatusBar({
+export const AgentStatusBar = memo(function AgentStatusBar({
   phase,
   stepIndex,
   totalSteps,
@@ -180,4 +181,4 @@ export function AgentStatusBar({
       </div>
     </div>
   );
-}
+});
