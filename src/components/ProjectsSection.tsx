@@ -427,16 +427,19 @@ export function ProjectsSection() {
             className="relative aspect-video w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)]"
           >
             {current.previewType === 'iframe' && current.posterUrl ? (
-              <div className="group relative h-full w-full">
+              <div
+                onClick={handleOpenFullscreen}
+                className="group relative h-full w-full cursor-zoom-in"
+              >
                 <img
                   src={current.posterUrl}
                   alt={`Captura real da página pública de ${current.title}`}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover object-top"
+                  className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.015]"
                 />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/85 px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                  <span>Poster estático leve · Clique em &quot;Ver em tela cheia&quot; para operar ao vivo</span>
+                  <span>Clique no print ou em &quot;Ver em tela cheia&quot; para expandir e usar ao vivo</span>
                   <span className="hidden text-[var(--accent)] sm:inline">{current.status}</span>
                 </div>
               </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { RefObject } from 'react';
 import { CloseIcon } from './Icons';
@@ -58,7 +58,27 @@ export function ProjectFullscreenModal({
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
-  const [flipStyle, setFlipStyle] = useState<React.CSSProperties>({ opacity: 0 });
+  const [backdropVisible, setBackdropVisible] = useState(false);
+  const [flipStyle, setFlipStyle] = useState<React.CSSProperties>(() => {
+    if (
+      project &&
+      originRect &&
+      !isCompactViewport() &&
+      typeof window !== 'undefined' &&
+      window.innerWidth > 0 &&
+      window.innerHeight > 0
+    ) {
+      const sx = Math.max(0.1, originRect.width / window.innerWidth);
+      const sy = Math.max(0.1, originRect.height / window.innerHeight);
+      return {
+        transformOrigin: 'top left',
+        transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(${sx}, ${sy})`,
+        opacity: 1,
+        transition: 'none',
+      };
+    }
+    return { opacity: 0, transition: 'none' };
+  });
 
   const finishClose = useCallback(() => {
     const returnEl = returnFocusRef.current;
@@ -72,6 +92,7 @@ export function ProjectFullscreenModal({
     (fromPopstate = false) => {
       if (closingRef.current) return;
       closingRef.current = true;
+      setBackdropVisible(false);
 
       if (!fromPopstate && pushedHistoryRef.current && window.history.state?.projectPreview) {
         pushedHistoryRef.current = false;
@@ -88,23 +109,23 @@ export function ProjectFullscreenModal({
         setFlipStyle({
           transformOrigin: 'top left',
           transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(${sx}, ${sy})`,
-          opacity: 0,
-          transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out',
+          opacity: 0.15,
+          transition: 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease-out',
         });
-        closeTimerRef.current = window.setTimeout(finishClose, 260);
+        closeTimerRef.current = window.setTimeout(finishClose, 300);
       } else {
         setFlipStyle({
           opacity: 0,
-          transition: 'opacity 150ms ease-out',
+          transition: 'opacity 160ms ease-out',
         });
-        closeTimerRef.current = window.setTimeout(finishClose, 150);
+        closeTimerRef.current = window.setTimeout(finishClose, 160);
       }
     },
     [finishClose, originRect],
   );
 
-  // Initialize FLIP zoom-in animation, body scroll lock, history state & online listeners
-  useEffect(() => {
+  // Commit initial FLIP origin synchronously before paint, then expand to fullscreen
+  useLayoutEffect(() => {
     if (!project) return;
     closingRef.current = false;
 
@@ -126,23 +147,27 @@ export function ProjectFullscreenModal({
       setFlipStyle({
         transformOrigin: 'top left',
         transform: `translate3d(${originRect.left}px, ${originRect.top}px, 0) scale(${sx}, ${sy})`,
-        opacity: 0.72,
+        opacity: 1,
         transition: 'none',
       });
       raf1 = requestAnimationFrame(() => {
+        // Force layout read so the origin transform is committed before animating to 1:1
+        dialogRef.current?.getBoundingClientRect();
+        setBackdropVisible(true);
         raf2 = requestAnimationFrame(() => {
           setFlipStyle({
             transformOrigin: 'top left',
             transform: 'translate3d(0px, 0px, 0) scale(1, 1)',
             opacity: 1,
-            transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out',
+            transition: 'transform 400ms cubic-bezier(0.16, 1, 0.3, 1)',
           });
         });
       });
     } else {
       setFlipStyle({ opacity: 0, transition: 'none' });
       raf1 = requestAnimationFrame(() => {
-        setFlipStyle({ opacity: 1, transition: 'opacity 160ms ease-out' });
+        setBackdropVisible(true);
+        setFlipStyle({ opacity: 1, transition: 'opacity 180ms ease-out' });
       });
     }
 
@@ -231,7 +256,11 @@ export function ProjectFullscreenModal({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 bg-[#070807]/90">
+    <div
+      className={`fixed inset-0 z-50 transition-colors duration-300 ${
+        backdropVisible ? 'bg-[#070807]/92' : 'bg-[#070807]/0'
+      }`}
+    >
       <section
         ref={dialogRef}
         role="dialog"
@@ -239,7 +268,7 @@ export function ProjectFullscreenModal({
         aria-label={`Preview em tela cheia: ${project.title}`}
         data-testid="project-fullscreen-dialog"
         style={flipStyle}
-        className="flex h-full w-full flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+        className="flex h-full w-full flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-2xl"
       >
         {/* Minimal Overlay Top Bar */}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-2.5 sm:px-6">
@@ -334,7 +363,23 @@ export function ProjectFullscreenModal({
               </div>
             ) : (
               <>
-                {!iframeLoaded && (
+                {/* Keep the real poster visible while zooming & loading, then crossfade to the live iframe */}
+                {!iframeLoaded && project.posterUrl && (
+                  <div className="absolute inset-0 z-10 overflow-hidden bg-[var(--bg-recessed)]">
+                    <img
+                      src={project.posterUrl}
+                      alt={`Expandindo preview de ${project.title}`}
+                      className="h-full w-full object-cover object-top"
+                    />
+                    <div
+                      aria-live="polite"
+                      className="absolute right-4 bottom-4 rounded-md border border-[var(--border-strong)] bg-[#0e0f0e]/90 px-3 py-1.5 font-mono text-[11px] text-[var(--text-primary)] backdrop-blur-sm"
+                    >
+                      Conectando versão ao vivo...
+                    </div>
+                  </div>
+                )}
+                {!iframeLoaded && !project.posterUrl && (
                   <div
                     aria-live="polite"
                     className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[var(--bg-recessed)] p-6"
@@ -353,7 +398,9 @@ export function ProjectFullscreenModal({
                   referrerPolicy="no-referrer"
                   onLoad={() => setIframeLoaded(true)}
                   onError={() => setIframeFailed(true)}
-                  className="h-full w-full border-0 bg-white"
+                  className={`h-full w-full border-0 bg-white transition-opacity duration-300 ${
+                    iframeLoaded ? 'opacity-100' : 'opacity-0'
+                  }`}
                 />
               </>
             )
