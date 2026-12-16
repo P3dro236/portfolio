@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { SimulationPhase } from '../simulation/types';
 import { DEMO_PROMPT } from '../simulation/workspaceData';
 import { ArrowUpIcon, CheckIcon } from './Icons';
@@ -9,8 +8,6 @@ interface FloatingPromptBoxProps {
 }
 
 export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
-  const [promptText, setPromptText] = useState(DEMO_PROMPT);
-
   const isComposerPhase =
     phase === 'waiting' || phase === 'prompt_ready' || phase === 'prompt_sending';
 
@@ -19,7 +16,7 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
   }
 
   const isSending = phase === 'prompt_sending';
-  const canSend = !isSending && promptText.trim().length > 0;
+  const canSend = !isSending;
 
   return (
     <div data-testid="floating-prompt-box" className="mx-auto w-full max-w-[880px]">
@@ -32,11 +29,11 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
       >
         {/* Context indicator strip */}
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--text-muted)]">
-          <span>Roteiro demonstrativo · Clique em Enviar para assistir</span>
+          <span>Prompt fixo da demonstração · Clique em Enviar para assistir</span>
           <span className="tabular-nums">Contexto: 4 Agentes · Markdown</span>
         </div>
 
-        {/* Upper editable multiline prompt input */}
+        {/* Upper read-only multiline prompt preview */}
         <div className="px-1 pb-3">
           <label htmlFor="demo-prompt-input" className="sr-only">
             Prompt de demonstração da plataforma
@@ -44,19 +41,19 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
           <textarea
             id="demo-prompt-input"
             rows={7}
-            value={promptText}
+            value={DEMO_PROMPT}
+            readOnly
+            aria-readonly="true"
             disabled={isSending}
-            onChange={(event) => setPromptText(event.target.value)}
             onKeyDown={(event) => {
               if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
                 event.preventDefault();
                 if (canSend) {
-                  onSend(promptText);
+                  onSend(DEMO_PROMPT);
                 }
               }
             }}
-            placeholder="Descreva o site e a documentação a serem construídos..."
-            className="w-full resize-y rounded-sm bg-transparent text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-active)] sm:text-sm"
+            className="w-full cursor-default resize-none rounded-sm bg-transparent text-xs leading-relaxed text-[var(--text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-active)] sm:text-sm"
           />
         </div>
 
@@ -79,7 +76,7 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
             data-testid="prompt-send-button"
             aria-label={isSending ? 'Enviando prompt' : 'Enviar prompt'}
             disabled={!canSend}
-            onClick={() => onSend(promptText)}
+            onClick={() => onSend(DEMO_PROMPT)}
             className={`inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 transition-[background-color,transform] duration-150 ease-out ${
               isSending
                 ? 'cursor-wait bg-[var(--accent-done)] text-[var(--ink-paper)]'

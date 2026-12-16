@@ -4,25 +4,26 @@ import { DEMO_PROMPT } from '../simulation/workspaceData';
 import { FloatingPromptBox } from './FloatingPromptBox';
 
 describe('FloatingPromptBox', () => {
-  it('renders pre-filled editable composer with transparent local simulation badge and calls onSend only when clicked', () => {
+  it('renders a read-only demo prompt with local simulation badge and calls onSend with DEMO_PROMPT only when clicked', () => {
     const onSend = vi.fn();
     render(<FloatingPromptBox phase="prompt_ready" onSend={onSend} />);
 
     const textarea = screen.getByLabelText('Prompt de demonstração da plataforma') as HTMLTextAreaElement;
     expect(textarea.value).toBe(DEMO_PROMPT);
-    expect(textarea).not.toHaveAttribute('readonly');
+    expect(textarea).toHaveAttribute('readonly');
+    expect(textarea).toHaveAttribute('aria-readonly', 'true');
     expect(screen.getByText('Simulação Local')).toBeInTheDocument();
-    expect(screen.getByText(/Roteiro demonstrativo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Prompt fixo da demonstração/i)).toBeInTheDocument();
     expect(screen.queryByText('Gemini Neon')).not.toBeInTheDocument();
     expect(screen.queryByText('Ferramentas')).not.toBeInTheDocument();
     expect(onSend).not.toHaveBeenCalled();
 
-    fireEvent.change(textarea, { target: { value: 'Prompt editado pelo visitante' } });
-    expect(textarea.value).toBe('Prompt editado pelo visitante');
+    fireEvent.change(textarea, { target: { value: 'Tentativa de edição' } });
+    expect(textarea.value).toBe(DEMO_PROMPT);
 
     fireEvent.click(screen.getByTestId('prompt-send-button'));
     expect(onSend).toHaveBeenCalledTimes(1);
-    expect(onSend).toHaveBeenCalledWith('Prompt editado pelo visitante');
+    expect(onSend).toHaveBeenCalledWith(DEMO_PROMPT);
   });
 
   it('disables send button while sending and hides composer after prompt_sent', () => {
@@ -35,7 +36,7 @@ describe('FloatingPromptBox', () => {
     expect(screen.queryByTestId('floating-prompt-box')).not.toBeInTheDocument();
   });
 
-  it('submits on Ctrl+Enter when ready and ignores plain Enter so multiline editing works', () => {
+  it('submits on Ctrl+Enter when ready and ignores plain Enter', () => {
     const onSend = vi.fn();
     const { rerender } = render(<FloatingPromptBox phase="prompt_ready" onSend={onSend} />);
 
@@ -45,6 +46,7 @@ describe('FloatingPromptBox', () => {
 
     fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true });
     expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend).toHaveBeenCalledWith(DEMO_PROMPT);
 
     rerender(<FloatingPromptBox phase="prompt_sending" onSend={onSend} />);
     fireEvent.keyDown(textarea, { key: 'Enter', ctrlKey: true });
