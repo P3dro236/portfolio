@@ -200,7 +200,7 @@ describe('Portfolio editorial sections', () => {
     // Inspector overlay is closed by default so the Live Flow Graph stays spacious
     expect(within(chatbotDialog).queryByTestId('chatbot-inspector-overlay')).not.toBeInTheDocument();
 
-    // Send a free-text task and verify graph route + open dedicated Inspector view
+    // Send a free-text task: reply must wait for the graph traversal (typing indicator shown first)
     const chatInput = within(chatbotDialog).getByTestId('chatbot-demo-input');
     fireEvent.change(chatInput, {
       target: { value: 'Prova de Cálculo amanhã valendo 15 pontos' },
@@ -210,9 +210,20 @@ describe('Portfolio editorial sections', () => {
     expect(within(chatbotDialog).getByTestId('chatbot-route-summary')).toHaveTextContent(
       /Fluxo completo: Memória → Gemini → Zod → PostgreSQL INSERT/i,
     );
-    expect(within(chatbotDialog).getByTestId('chatbot-message-list')).toHaveTextContent(
+    expect(within(chatbotDialog).getByTestId('chatbot-typing-indicator')).toBeInTheDocument();
+    expect(within(chatbotDialog).getByTestId('chatbot-message-list')).not.toHaveTextContent(
       /Atividade Salva!/i,
     );
+
+    await waitFor(
+      () => {
+        expect(within(chatbotDialog).getByTestId('chatbot-message-list')).toHaveTextContent(
+          /Atividade Salva!/i,
+        );
+      },
+      { timeout: 3000 },
+    );
+    expect(within(chatbotDialog).queryByTestId('chatbot-typing-indicator')).not.toBeInTheDocument();
 
     // Open dedicated Backend Inspector via button and verify Payload + DB + Memory cards together
     fireEvent.click(within(chatbotDialog).getByTestId('chatbot-open-inspector'));

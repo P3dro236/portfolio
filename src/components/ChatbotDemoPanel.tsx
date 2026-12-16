@@ -108,6 +108,15 @@ const ROUTE_LABELS: Record<ExecutionRoute, string> = {
 const MOBILE_TABS = ['chat', 'flow'] as const;
 type MobileTab = (typeof MOBILE_TABS)[number];
 
+const STEP_INTERVAL_MS = 220;
+
+interface PendingDelivery {
+  traceId: string;
+  botMsgs: ChatMessage[];
+  tasks: TaskRecord[];
+  memory: ConversationTurn[];
+}
+
 const NODE_STATUS_BADGE: Record<
   'idle' | 'active' | 'done' | 'warn' | 'blocked',
   { label: string; dot: string; badge: string }
@@ -183,6 +192,7 @@ export function ChatbotDemoPanel() {
   const [traces, setTraces] = useState<Record<string, ExecutionTrace>>({});
   const [activeTraceId, setActiveTraceId] = useState<string | null>(null);
   const [visibleStepCount, setVisibleStepCount] = useState(0);
+  const [isBotTyping, setIsBotTyping] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<FlowNodeId>('controller');
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('chat');
@@ -191,12 +201,23 @@ export function ChatbotDemoPanel() {
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const msgCounterRef = useRef(1);
+  const pendingDeliveryRef = useRef<PendingDelivery | null>(null);
   const mobileTabRefs = useRef<Record<MobileTab, HTMLButtonElement | null>>({
     chat: null,
     flow: null,
   });
 
   const activeTrace = activeTraceId ? (traces[activeTraceId] ?? null) : null;
+
+  const flushPendingDelivery = () => {
+    const pending = pendingDeliveryRef.current;
+    if (!pending) return;
+    pendingDeliveryRef.current = null;
+    setMessages((prev) => [...prev, ...pending.botMsgs]);
+    setTasks(pending.tasks);
+    setMemory(pending.memory);
+    setIsBotTyping(false);
+  };
 
   useEffect(() => {
     if (!activeTrace) {
@@ -205,8 +226,11 @@ export function ChatbotDemoPanel() {
     }
 
     const total = activeTrace.steps.length;
-    if (prefersReducedMotion()) {
+    if (total <= 1) {
       setVisibleStepCount(total);
+      if (pendingDeliveryRef.current?.traceId === activeTrace.id) {
+        flushPendingDelivery();
+      }
       return;
     }
 
@@ -217,8 +241,11 @@ export function ChatbotDemoPanel() {
       setVisibleStepCount(current);
       if (current >= total) {
         window.clearInterval(timer);
+        if (pendingDeliveryRef.current?.traceId === activeTrace.id) {
+          flushPendingDelivery();
+        }
       }
-    }, 210);
+    }, STEP_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
   }, [activeTrace]);
@@ -228,11 +255,14 @@ export function ChatbotDemoPanel() {
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       block: 'end',
     });
-  }, [messages.length]);
+  }, [messages.length, isBotTyping]);
 
   const sendMessage = (rawText: string) => {
     const trimmed = rawText.trim();
     if (!trimmed) return;
+
+    // Flush any in-flight reply before starting a new message so no response is lost
+    flushPendingDelivery();
 
     const clock = formatClock(new Date());
     const result = engine.processMessage(trimmed);
@@ -257,9 +287,15 @@ export function ChatbotDemoPanel() {
       };
     });
 
-    setMessages((prev) => [...prev, userMsg, ...botMsgs]);
-    setTasks(result.tasks);
-    setMemory(result.memory);
+    pendingDeliveryRef.current = {
+      traceId: result.trace.id,
+      botMsgs,
+      tasks: result.tasks,
+      memory: result.memory,
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setIsBotTyping(true);
     setTraces((prev) => ({ ...prev, [result.trace.id]: result.trace }));
     setActiveTraceId(result.trace.id);
     setInputText('');
@@ -286,6 +322,8 @@ export function ChatbotDemoPanel() {
   };
 
   const handleReset = () => {
+    pendingDeliveryRef.current = null;
+    setIsBotTyping(false);
     engine.reset();
     setSimulate503(false);
     setMessages(createInitialMessages());
@@ -414,7 +452,9 @@ export function ChatbotDemoPanel() {
                 <p className="truncate text-[14px] font-medium leading-tight text-[#e9edef]">
                   Chatbot de Tarefas
                 </p>
-                <p className="truncate text-[11px] text-[#00a884]">online · sandbox local</p>
+                <p className="truncate text-[11px] text-[#00a884]">
+                  {isBotTyping ? 'digitando...' : 'online · sandbox local'}
+                </p>
               </div>
             </div>
 
@@ -484,6 +524,7 @@ export function ChatbotDemoPanel() {
                         <button
                           type="button"
                           onClick={() => {
+                            flushPendingDelivery();
                             setActiveTraceId(msg.traceId ?? null);
                             setMobileTab('flow');
                           }}
@@ -505,6 +546,30 @@ export function ChatbotDemoPanel() {
                 </div>
               );
             })}
+            {isBotTyping && (
+              <div
+                data-testid="chatbot-typing-indicator"
+                role="status"
+                className="flex justify-start pr-6"
+              >
+                <div className="relative inline-flex items-center gap-2 rounded-lg rounded-tl-none bg-[#202c33] px-3.5 py-2.5 text-[12px] text-[#8696a0] shadow-xs">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 8 13"
+                    className="pointer-events-none absolute top-0 -left-[7px] h-[13px] w-[8px] text-[#202c33]"
+                    fill="currentColor"
+                  >
+                    <path d="M8 0H.8C.1 0-.2.8.3 1.3L8 11.5V0Z" />
+                  </svg>
+                  <span className="flex items-center gap-1" aria-hidden="true">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#8696a0]" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#8696a0] [animation-delay:160ms]" />
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#8696a0] [animation-delay:320ms]" />
+                  </span>
+                  <span className="font-mono text-[11px]">digitando...</span>
+                </div>
+              </div>
+            )}
             <div ref={chatEndRef} />
           </div>
 
