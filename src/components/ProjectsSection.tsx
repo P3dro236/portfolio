@@ -10,8 +10,30 @@ import type { RealProject } from './ProjectFullscreenModal';
 
 const REAL_PROJECTS: RealProject[] = [
   {
-    id: 'paulam',
+    id: 'tonebase',
     index: '01',
+    title: 'Tonebase (MG Control)',
+    subtitle: 'Plataforma web e desktop para a pedaleira NUX MG-300',
+    status: 'Em produção desde 12/2026 · VPS própria',
+    built:
+      'Plataforma para controle e gerenciamento da pedaleira NUX MG-300, estruturada em monorepo com fluxo de staging e produção.',
+    problem:
+      'Oferecer interface web/desktop organizada para operar patches e administração segura em servidor próprio.',
+    contribution:
+      'Concepção, organização do monorepo, testes no hardware físico, configuração de VPS Linux via SSH, segurança com TOTP, portal administrativo restrito e fluxo de deploy controlado.',
+    technologies: ['Monorepo', 'VPS Linux / SSH', 'TOTP', 'Hardware MIDI', 'IA Agêntica'],
+    challenges:
+      'Integrar testes no hardware físico com pipeline de staging/produção e controle de aprovação.',
+    results:
+      'Publicado em produção desde 12/2026 em VPS Linux própria, com painel administrativo restrito separado da área pública.',
+    liveUrl: 'https://tonebase.tech/pt/',
+    embedUrl: 'https://tonebase.tech/pt/',
+    previewType: 'iframe',
+    posterUrl: '/previews/tonebase-poster.png',
+  },
+  {
+    id: 'paulam',
+    index: '02',
     title: 'Portfólio Paula Miotto',
     subtitle: 'Portfólio editorial responsivo para cliente real de moda',
     status: 'Em produção · Vercel',
@@ -33,56 +55,8 @@ const REAL_PROJECTS: RealProject[] = [
     posterUrl: '/previews/paulam-poster.png',
   },
   {
-    id: 'tonebase',
-    index: '02',
-    title: 'Tonebase (MG Control)',
-    subtitle: 'Plataforma web e desktop para a pedaleira NUX MG-300',
-    status: 'Em produção desde 12/2026 · VPS própria',
-    built:
-      'Plataforma para controle e gerenciamento da pedaleira NUX MG-300, estruturada em monorepo com fluxo de staging e produção.',
-    problem:
-      'Oferecer interface web/desktop organizada para operar patches e administração segura em servidor próprio.',
-    contribution:
-      'Concepção, organização do monorepo, testes no hardware físico, configuração de VPS Linux via SSH, segurança com TOTP, portal administrativo restrito e fluxo de deploy controlado.',
-    technologies: ['Monorepo', 'VPS Linux / SSH', 'TOTP', 'Hardware MIDI', 'IA Agêntica'],
-    challenges:
-      'Integrar testes no hardware físico com pipeline de staging/produção e controle de aprovação.',
-    results:
-      'Publicado em produção desde 12/2026 em VPS Linux própria, com painel administrativo restrito separado da área pública.',
-    liveUrl: 'https://tonebase.tech/pt/',
-    embedUrl: 'https://tonebase.tech/pt/',
-    previewType: 'iframe',
-    posterUrl: '/previews/tonebase-poster.png',
-  },
-  {
-    id: 'chatbot-tarefas',
-    index: '03',
-    title: 'Chatbot de Tarefas',
-    subtitle: 'Chatbot WhatsApp e API REST para organização acadêmica',
-    status: 'Ambiente local · Sem deploy',
-    built:
-      'Aplicação individual combinando chatbot para WhatsApp e API REST para gestão de tarefas universitárias.',
-    problem:
-      'Registrar e consultar tarefas da faculdade diretamente pelo WhatsApp com persistência confiável.',
-    contribution:
-      'Integração do WhatsApp com Google Gemini API (Structured Outputs e fallback de modelos) e persistência em PostgreSQL.',
-    technologies: ['Node.js (ESM)', 'Express v5', 'PostgreSQL', 'Zod', 'Gemini API', 'WhatsApp'],
-    challenges:
-      'Garantir confiabilidade nas respostas do modelo e integridade transacional no banco relacional.',
-    results:
-      'Queries parametrizadas, transações, restrições NOT NULL e 5 suítes automatizadas em node --test (uso exclusivamente local).',
-    repoUrl: 'https://github.com/P3dro236/ChatBot-Tarefas',
-    previewType: 'media',
-    mediaSlot: {
-      environment: 'Execução local (Node.js ESM + PostgreSQL + WhatsApp)',
-      expectedAssets: 'public/previews/chatbot-tarefas.mp4 + chatbot-tarefas-poster.webp',
-      instructions:
-        'Slot pronto em 16:9 aguardando gravação real do fluxo local: mensagem no WhatsApp criando/consultando tarefa e resposta da API/PostgreSQL.',
-    },
-  },
-  {
     id: 'bloco-de-notas-vivo',
-    index: '04',
+    index: '03',
     title: 'Bloco de Notas Vivo',
     subtitle: 'Aplicativo desktop de validação pré-SAP criado na operação',
     status: 'App desktop Electron · ~5 colegas',
@@ -112,6 +86,32 @@ const REAL_PROJECTS: RealProject[] = [
       ],
       disclaimer:
         'Demonstração pública com dados 100% fictícios. Nenhuma informação real de clientes ou sistemas internos é utilizada.',
+    },
+  },
+  {
+    id: 'chatbot-tarefas',
+    index: '04',
+    title: 'Chatbot de Tarefas',
+    subtitle: 'Chatbot WhatsApp e API REST para organização acadêmica',
+    status: 'Ambiente local · Sem deploy',
+    built:
+      'Aplicação individual combinando chatbot para WhatsApp e API REST para gestão de tarefas universitárias.',
+    problem:
+      'Registrar e consultar tarefas da faculdade diretamente pelo WhatsApp com persistência confiável.',
+    contribution:
+      'Integração do WhatsApp com Google Gemini API (Structured Outputs e fallback de modelos) e persistência em PostgreSQL.',
+    technologies: ['Node.js (ESM)', 'Express v5', 'PostgreSQL', 'Zod', 'Gemini API', 'WhatsApp'],
+    challenges:
+      'Garantir confiabilidade nas respostas do modelo e integridade transacional no banco relacional.',
+    results:
+      'Queries parametrizadas, transações, restrições NOT NULL e 5 suítes automatizadas em node --test (uso exclusivamente local).',
+    repoUrl: 'https://github.com/P3dro236/ChatBot-Tarefas',
+    previewType: 'media',
+    mediaSlot: {
+      environment: 'Execução local (Node.js ESM + PostgreSQL + WhatsApp)',
+      expectedAssets: 'public/previews/chatbot-tarefas.mp4 + chatbot-tarefas-poster.webp',
+      instructions:
+        'Slot pronto em 16:9 aguardando gravação real do fluxo local: mensagem no WhatsApp criando/consultando tarefa e resposta da API/PostgreSQL.',
     },
   },
 ];
