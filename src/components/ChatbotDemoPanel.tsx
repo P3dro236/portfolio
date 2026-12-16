@@ -323,9 +323,10 @@ export function ChatbotDemoPanel() {
   return (
     <div
       data-testid="chatbot-demo-panel"
-      className="flex h-full min-h-0 flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+      className="flex h-full min-h-0 flex-col bg-[var(--bg-recessed)] text-[var(--text-primary)] xl:px-8 xl:py-4 2xl:px-14 2xl:py-6"
     >
-      {/* Mobile & Tablet (< 1024px) Tab Bar */}
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-[1400px] flex-col overflow-hidden bg-[var(--bg-canvas)] xl:rounded-xl xl:border xl:border-[var(--border-hairline)] xl:shadow-2xl">
+        {/* Mobile & Tablet (< 1024px) Tab Bar */}
       <div
         role="tablist"
         aria-label="Alternar entre Chat WhatsApp e Fluxo Backend"
@@ -381,7 +382,7 @@ export function ChatbotDemoPanel() {
       </div>
 
       {/* Main Split Workspace */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(320px,42%)_minmax(0,58%)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(340px,40%)_minmax(0,60%)]">
         {/* LEFT: Authentic WhatsApp Dark Mode Conversation Simulator */}
         <section
           id="chatbot-tabpanel-chat"
@@ -802,6 +803,7 @@ export function ChatbotDemoPanel() {
             Gemini API nem WhatsApp conectado).
           </p>
         </section>
+      </div>
       </div>
     </div>
   );

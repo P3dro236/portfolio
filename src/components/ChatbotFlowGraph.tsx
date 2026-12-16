@@ -307,7 +307,7 @@ export function ChatbotFlowGraph({
           viewBox="0 0 760 386"
           role="group"
           aria-label="Grafo interativo do caminho da mensagem pelos módulos do backend do Chatbot de Tarefas"
-          className="h-auto w-full min-w-[580px] select-none sm:min-w-0"
+          className="mx-auto h-auto max-h-[420px] w-full min-w-[580px] select-none sm:min-w-0"
         >
         <defs>
           <marker
