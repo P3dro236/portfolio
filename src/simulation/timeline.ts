@@ -1037,6 +1037,10 @@ export function createInitialSnapshot(
     stepIndex: -1,
     totalSteps: TIMELINE_STEPS.length,
     elapsedMs: 0,
+    stepElapsedMs: 0,
+    writeRatio: 1,
+    isPaused: false,
+    speed: 1,
     submittedPrompt,
     activeAgent: null,
     activeStepLabel: 'Aguardando envio do prompt pelo visitante',
@@ -1089,10 +1093,27 @@ export function createSendingSnapshot(
   };
 }
 
+export function computeWriteRatio(
+  stepIndex: number,
+  stepElapsedMs: number,
+  reducedMotion: boolean,
+): number {
+  if (reducedMotion || stepIndex < 0) return 1;
+  const clamped = Math.min(stepIndex, TIMELINE_STEPS.length - 1);
+  const step = TIMELINE_STEPS[clamped];
+  if (step.phase === 'completed' || step.writeMs <= 0) return 1;
+  return Math.min(1, Math.max(0.05, stepElapsedMs / step.writeMs));
+}
+
 export function buildSnapshotAtStep(
   stepIndex: number,
   reducedMotion = false,
   submittedPrompt = DEMO_PROMPT,
+  options?: {
+    stepElapsedMs?: number;
+    isPaused?: boolean;
+    speed?: 1 | 2;
+  },
 ): SimulationSnapshot {
   if (stepIndex < 0) {
     return createInitialSnapshot(reducedMotion, submittedPrompt);
@@ -1115,6 +1136,10 @@ export function buildSnapshotAtStep(
   }
 
   const current = TIMELINE_STEPS[clampedIndex];
+  const stepElapsedMs = options?.stepElapsedMs ?? current.durationMs;
+  const isPaused = options?.isPaused ?? false;
+  const speed = options?.speed ?? 1;
+  const writeRatio = computeWriteRatio(clampedIndex, stepElapsedMs, reducedMotion);
   const { touchedFileCount, hasLiveFileActivity } = summarizeFiles(mergedFiles);
 
   return {
@@ -1122,6 +1147,10 @@ export function buildSnapshotAtStep(
     stepIndex: clampedIndex,
     totalSteps: TIMELINE_STEPS.length,
     elapsedMs,
+    stepElapsedMs,
+    writeRatio,
+    isPaused,
+    speed,
     submittedPrompt,
     activeAgent: current.activeAgent,
     activeStepLabel: current.label,

@@ -19,6 +19,7 @@ interface SimulatedBrowserProps {
   viewportMode: ViewportMode;
   mobileMenuFixed: boolean;
   auditAlert: AuditAlert | null;
+  className?: string;
 }
 
 export function SimulatedBrowser({
@@ -28,6 +29,7 @@ export function SimulatedBrowser({
   viewportMode,
   mobileMenuFixed,
   auditAlert,
+  className = '',
 }: SimulatedBrowserProps) {
   const [manualViewport, setManualViewport] = useState<ViewportMode | null>(null);
   const canToggleViewport = phase === 'completed';
@@ -61,7 +63,7 @@ export function SimulatedBrowser({
   return (
     <section
       aria-label="Navegador simulado"
-      className="flex flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+      className={`flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] ${className}`.trim()}
     >
       {/* Browser Tab Bar */}
       <div className="flex items-end justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3 pt-2">
@@ -169,7 +171,7 @@ export function SimulatedBrowser({
       </div>
 
       {/* Viewport Render Area */}
-      <div className="relative flex-1 overflow-auto bg-[var(--bg-recessed)] p-2 sm:p-4">
+      <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-recessed)] p-2 sm:p-3">
         {phase === 'auditing' && (
           <div
             data-testid="audit-scanner-overlay"
@@ -183,7 +185,7 @@ export function SimulatedBrowser({
           </div>
         )}
         <div
-          className={`[container-type:inline-size] mx-auto min-h-[62vh] overflow-hidden border border-[var(--border-hairline)] bg-white transition-[max-width] duration-150 ease-out lg:min-h-[70vh] ${
+          className={`[container-type:inline-size] mx-auto min-h-full overflow-hidden border border-[var(--border-hairline)] bg-white transition-[max-width] duration-150 ease-out ${
             activeViewport === 'mobile' ? 'max-w-[375px]' : 'max-w-full'
           }`}
         >

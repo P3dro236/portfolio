@@ -91,4 +91,80 @@ describe('useSimulationTimeline', () => {
     expect(result.current.snapshot.isComposerVisible).toBe(true);
     expect(result.current.snapshot.isBrowserExpanded).toBe(false);
   });
+
+  it('supports pause, step navigation, 2x speed, skipToEnd, and manual-step under prefers-reduced-motion', () => {
+    const el = document.createElement('section');
+    const ref = { current: el };
+    const { result } = renderHook(() => useSimulationTimeline(ref));
+
+    act(() => {
+      result.current.submitPrompt();
+    });
+    act(() => {
+      vi.advanceTimersByTime(SEND_ANIMATION_MS);
+    });
+    expect(result.current.snapshot.stepIndex).toBe(0);
+
+    // Pause and navigate steps manually
+    act(() => {
+      result.current.togglePause();
+    });
+    expect(result.current.snapshot.isPaused).toBe(true);
+
+    act(() => {
+      result.current.nextStep();
+    });
+    expect(result.current.snapshot.stepIndex).toBe(1);
+    expect(result.current.snapshot.writeRatio).toBe(1);
+
+    act(() => {
+      result.current.prevStep();
+    });
+    expect(result.current.snapshot.stepIndex).toBe(0);
+
+    // Toggle 2x speed and skipToEnd
+    act(() => {
+      result.current.toggleSpeed();
+    });
+    expect(result.current.snapshot.speed).toBe(2);
+
+    act(() => {
+      result.current.skipToEnd();
+    });
+    expect(result.current.snapshot.phase).toBe('completed');
+    expect(result.current.snapshot.activeFileHint).toBe('atelier-kova/DELIVERY_SUMMARY.md');
+
+    // Reset and test prefers-reduced-motion: reduce
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+
+    act(() => {
+      result.current.resetSimulation();
+    });
+    act(() => {
+      result.current.submitPrompt();
+    });
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
+
+    expect(result.current.snapshot.reducedMotion).toBe(true);
+    expect(result.current.snapshot.isPaused).toBe(true);
+    expect(result.current.snapshot.writeRatio).toBe(1);
+    expect(result.current.snapshot.stepIndex).toBe(0);
+
+    // Must not auto-advance under reduced motion
+    act(() => {
+      vi.advanceTimersByTime(15000);
+    });
+    expect(result.current.snapshot.stepIndex).toBe(0);
+  });
 });

@@ -47,6 +47,20 @@ describe('App integration flow', () => {
     expect(screen.getByTestId('simulated-site-blank')).toBeInTheDocument();
     expect(screen.getByTestId('agent-workspace-panel')).toBeInTheDocument();
 
+    // Playback controls & mobile tabs are rendered and interactive
+    expect(screen.getByTestId('demo-play-pause')).toBeInTheDocument();
+    expect(screen.getByTestId('demo-prev-step')).toBeInTheDocument();
+    expect(screen.getByTestId('demo-next-step')).toBeInTheDocument();
+    expect(screen.getByTestId('demo-speed-toggle')).toHaveTextContent('1x');
+    fireEvent.click(screen.getByTestId('demo-speed-toggle'));
+    expect(screen.getByTestId('demo-speed-toggle')).toHaveTextContent('2x');
+
+    const siteTab = screen.getByTestId('demo-mobile-tab-site');
+    const docsTab = screen.getByTestId('demo-mobile-tab-docs');
+    expect(siteTab).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(docsTab);
+    expect(docsTab).toHaveAttribute('aria-selected', 'true');
+
     act(() => {
       vi.advanceTimersByTime(80000);
     });

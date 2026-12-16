@@ -345,3 +345,103 @@ export function WinMarkdownFileIcon({ className = 'w-4 h-4' }: { className?: str
     </svg>
   );
 }
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M5 3.5l7.5 4.5L5 12.5V3.5z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function PauseIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M5.5 3.5v9M10.5 3.5v9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function StepBackIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M4 3.5v9M12 3.5L6.5 8l5.5 4.5V3.5z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function StepForwardIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path d="M12 3.5v9M4 3.5L9.5 8 4 12.5V3.5z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function SkipEndIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <path
+        d="M3.5 3.5L8.5 8l-5 4.5V3.5zM9 3.5L13 8l-4 4.5V3.5z"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SidebarIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <rect x="2" y="3" width="12" height="10" rx="1.2" />
+      <path d="M6 3v10" />
+    </svg>
+  );
+}

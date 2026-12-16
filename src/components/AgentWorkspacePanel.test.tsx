@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { TIMELINE_STEPS, buildSnapshotAtStep } from '../simulation/timeline';
-import { AgentWorkspacePanel } from './AgentWorkspacePanel';
+import { AgentWorkspacePanel, sliceMarkdownProgressively } from './AgentWorkspacePanel';
 
 describe('AgentWorkspacePanel', () => {
   it('shows progressive files, Preview/Source toggle, diff block, and internal link navigation', () => {
@@ -44,5 +44,42 @@ describe('AgentWorkspacePanel', () => {
     fireEvent.click(screen.getByText('css-responsivo'));
     fireEvent.click(screen.getByTestId('workspace-node-SKILL.md'));
     expect(screen.getByTestId('markdown-frontmatter')).toHaveTextContent('css-responsivo');
+  });
+
+  it('types lines progressively by writeRatio and pauses auto-follow on manual wheel with resume button', () => {
+    const planIdx = TIMELINE_STEPS.findIndex(
+      (s) => s.activeFileHint === 'atelier-kova/PLAN.md',
+    );
+    const partialSnap = buildSnapshotAtStep(planIdx, false, undefined, {
+      stepElapsedMs: 600,
+    });
+    const fullSnap = buildSnapshotAtStep(planIdx, false, undefined, {
+      stepElapsedMs: TIMELINE_STEPS[planIdx].writeMs,
+    });
+
+    const sampleMd = Array.from({ length: 20 }, (_, i) => `Linha ${i + 1} do documento`).join('\n');
+    const sliced = sliceMarkdownProgressively(sampleMd, 0.3);
+    expect(sliced.split('\n').length).toBeLessThan(20);
+
+    const { rerender } = render(<AgentWorkspacePanel snapshot={partialSnap} />);
+    expect(screen.queryByTestId('resume-autofollow-button')).not.toBeInTheDocument();
+
+    // User wheel scroll pauses auto-follow and reveals "Voltar a acompanhar"
+    fireEvent.wheel(screen.getByTestId('workspace-document-body'));
+    const resumeBtn = screen.getByTestId('resume-autofollow-button');
+    expect(resumeBtn).toHaveTextContent('Voltar a acompanhar');
+
+    // Timeline advancing while paused should NOT switch away from manual reading
+    const archIdx = TIMELINE_STEPS.findIndex(
+      (s) => s.activeFileHint === 'atelier-kova/ARCHITECTURE.md',
+    );
+    rerender(<AgentWorkspacePanel snapshot={buildSnapshotAtStep(archIdx)} />);
+    expect(screen.getByTestId('workspace-document-body')).toHaveTextContent('Plano Mestre');
+
+    // Clicking resume restores auto-follow to active file
+    fireEvent.click(resumeBtn);
+    expect(screen.queryByTestId('resume-autofollow-button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('workspace-document-body')).toHaveTextContent('Arquitetura da Aplicação');
+    expect(fullSnap.writeRatio).toBe(1);
   });
 });

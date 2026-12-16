@@ -49,13 +49,13 @@ export function AgentStatusBar({
   const elapsedFormatted = (elapsedMs / 1000).toFixed(1);
 
   return (
-    <div className="mb-3 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+    <div className="mb-2 shrink-0 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         Fase atual da simulação: {currentPhaseLabel}
       </div>
 
       {/* Compact phase stepper, clock, and workspace launcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-1" aria-label="Linha do tempo da simulação">
           {PHASE_STEPS.map((item, idx) => {
             const isCurrent = item.key === phase;

@@ -93,6 +93,10 @@ export interface SimulationSnapshot {
   stepIndex: number;
   totalSteps: number;
   elapsedMs: number;
+  stepElapsedMs: number;
+  writeRatio: number;
+  isPaused: boolean;
+  speed: 1 | 2;
   submittedPrompt: string;
   activeAgent: AgentId | null;
   activeStepLabel: string;
