@@ -401,11 +401,6 @@ export function AgentWorkspacePanel({ snapshot, className = '' }: AgentWorkspace
                   Source
                 </button>
               </div>
-              {isWritingActive && (
-                <div className="mt-3 border-l-2 border-[var(--accent-active)] bg-[var(--accent-active)]/10 px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                  Escrevendo trecho progressivo ({Math.round(snapshot.writeRatio * 100)}%)...
-                </div>
-              )}
             </div>
           </div>
 

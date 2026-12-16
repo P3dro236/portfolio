@@ -6,7 +6,7 @@
 - **Cabeçalho e Navegação (`5` seções):** `Projetos`, `Estúdio`, `Processo`, `Serviços` e `Contato` — idêntico em [PLAN.md](atelier-kova/PLAN.md), [ARCHITECTURE.md](atelier-kova/ARCHITECTURE.md) e no `<nav>` renderizado.
 - **Hero Monográfico:** fotografia real em WebP (`hero-pavilion.webp`), tipografia serifada de alto contraste, manifesto transparente e 2 ações de rolagem interna.
 - **Projetos Selecionados & Ficha Técnica:** grade editorial assimétrica (`7/5` e `5/7`) com filtros funcionais (`Todos`, `Residencial`, `Cultural`, `Interiores`) e painel de ficha técnica para as 4 obras conceituais (*Residência Monólito*, *Galeria Luz Norte*, *Casa Pátio Travertino*, *Pavilhão Terracota*).
-- **Estúdio, Processo, Serviços e Contato:** 4 etapas numeradas, 3 frentes de serviço em faixas secas de `1px`, formulário completo com validação local (sem envio externo) e rodapé com créditos fotográficos em [CREDITS.md](atelier-kova/memory/decisions.md).
+- **Estúdio, Processo, Serviços e Contato:** 4 etapas numeradas, 3 frentes de serviço em faixas secas de `1px`, formulário completo com validação local (sem envio externo) e rodapé com créditos fotográficos (`public/atelier-kova/CREDITS.md` · [DEC-002 em decisions.md](atelier-kova/memory/decisions.md)).
 
 ## Auditoria Responsiva (`AUD-001`) e Correção
 - **Falha detectada em `375px`:** os 5 links em `white-space: nowrap` ultrapassaram a largura do cabeçalho móvel.
