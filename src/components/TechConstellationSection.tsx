@@ -6,6 +6,7 @@ interface DomainSpec {
   index: string;
   label: string;
   headline: string;
+  plainSummary: string;
   items: { name: string; context: string; note?: string }[];
   related: string[];
 }
@@ -16,6 +17,8 @@ const DOMAINS: DomainSpec[] = [
     index: '01',
     label: 'Frontend',
     headline: 'Interfaces responsivas, acessíveis e componentizadas.',
+    plainSummary:
+      'É o que o visitante vê e usa na tela — garante leitura clara e bom funcionamento no celular e no computador.',
     items: [
       { name: 'JavaScript (ES6+)', context: 'Base de lógica interativa, DOM e aplicações web/desktop.' },
       { name: 'React 19 & Vite', context: 'Portfólios em produção e simulações com estado controlado.' },
@@ -30,6 +33,8 @@ const DOMAINS: DomainSpec[] = [
     index: '02',
     label: 'Backend',
     headline: 'APIs REST tipadas com validação rigorosa de entrada.',
+    plainSummary:
+      'É a parte dos bastidores que recebe os pedidos do usuário, confere os dados e devolve a resposta certa.',
     items: [
       { name: 'Node.js (ESM)', context: 'Serviços locais, integrações e testes nativos com node --test.' },
       { name: 'Express v5', context: 'Rotas REST JSON/HTTP organizadas por responsabilidade.' },
@@ -43,6 +48,8 @@ const DOMAINS: DomainSpec[] = [
     index: '03',
     label: 'Banco de Dados',
     headline: 'Persistência relacional segura e previsível.',
+    plainSummary:
+      'Onde as informações ficam guardadas com segurança para serem consultadas rápido sem perda de dados.',
     items: [
       { name: 'PostgreSQL', context: 'Modelagem relacional, CRUD, transações e restrições NOT NULL.' },
       { name: 'Queries Parametrizadas', context: 'Prevenção de SQL Injection e integridade nas operações.' },
@@ -54,6 +61,8 @@ const DOMAINS: DomainSpec[] = [
     index: '04',
     label: 'Infraestrutura',
     headline: 'Servidores Linux, suporte de ambiente e segurança operacional.',
+    plainSummary:
+      'Cuida dos servidores, computadores e redes para manter sites e ferramentas estáveis no dia a dia.',
     items: [
       { name: 'VPS Linux & SSH', context: 'Configuração de servidor, ambientes de staging/produção e segurança.' },
       { name: 'Docker & Docker Compose', context: 'Empacotamento e ambientes locais reproduzíveis.', note: 'Em estudo' },
@@ -66,6 +75,8 @@ const DOMAINS: DomainSpec[] = [
     index: '05',
     label: 'DevOps',
     headline: 'Versionamento limpo e publicação controlada.',
+    plainSummary:
+      'Organiza as versões do código e permite publicar atualizações com segurança sem tirar o site do ar.',
     items: [
       { name: 'Git & GitHub', context: 'Controle de versão, histórico limpo e organização de repositórios.' },
       { name: 'Vercel', context: 'Deploy contínuo de projetos front-end em produção.' },
@@ -78,6 +89,8 @@ const DOMAINS: DomainSpec[] = [
     index: '06',
     label: 'Automação',
     headline: 'Qualidade validada por testes automatizados e ferramentas reais.',
+    plainSummary:
+      'Testa os fluxos do site automaticamente antes de publicar, evitando falhas inesperadas para quem usa.',
     items: [
       { name: 'Testes E2E (Chrome DevTools / CDP)', context: 'Validação de 138 cenários E2E em portfólio de produção.' },
       { name: 'Vitest & Testing Library', context: 'Testes unitários, hooks com timers falsos e acessibilidade.' },
@@ -90,6 +103,8 @@ const DOMAINS: DomainSpec[] = [
     index: '07',
     label: 'Inteligência Artificial',
     headline: 'Orquestração de agentes, Structured Outputs e memória persistente.',
+    plainSummary:
+      'Usa inteligência artificial para organizar informações e apoiar tarefas repetitivas com revisão humana.',
     items: [
       { name: 'IA Agêntica (Antigravity & Claude)', context: 'Separação entre arquitetura, implementação, auditoria e documentação Markdown.' },
       { name: 'Google Gemini API', context: 'Structured Outputs e fallback de modelos integrados ao Chatbot de Tarefas.' },
@@ -224,6 +239,9 @@ export function TechConstellationSection() {
               <h3 className="font-display mt-4 text-2xl font-normal text-[var(--text-primary)] sm:text-3xl">
                 {active.headline}
               </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {active.plainSummary}
+              </p>
 
               <ul className="mt-8 divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)]">
                 {active.items.map((item) => (

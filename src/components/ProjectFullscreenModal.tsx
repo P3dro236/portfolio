@@ -29,10 +29,13 @@ export interface RealProject {
     disclaimer: string;
   };
   mediaSlot?: {
+    eyebrow?: string;
+    heading?: string;
     environment: string;
-    expectedAssets: string;
+    expectedAssets?: string;
     instructions: string;
     privacyNote?: string;
+    steps?: { step: string; title: string; detail: string }[];
   };
 }
 
@@ -41,6 +44,96 @@ interface ProjectFullscreenModalProps {
   originRect: DOMRect | null;
   returnFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
+}
+
+export function ProjectArchitectureOverview({
+  project,
+  variant,
+}: {
+  project: RealProject;
+  variant: 'stage' | 'modal';
+}) {
+  const isModal = variant === 'modal';
+  const eyebrow =
+    project.mediaSlot?.eyebrow ??
+    (isModal ? `Arquitetura Local · ${project.status}` : 'Arquitetura & Fluxo Local');
+  const heading = project.mediaSlot?.heading ?? project.title;
+
+  return (
+    <div
+      data-testid={isModal ? undefined : 'project-media-slot'}
+      className={
+        isModal
+          ? 'w-full max-w-2xl rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 sm:p-8'
+          : 'flex h-full w-full flex-col justify-between overflow-y-auto p-5 sm:p-8 lg:p-10'
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--text-muted)]">
+        <span className="uppercase tracking-wider text-[var(--accent)]">{eyebrow}</span>
+        {!isModal && <span>{project.status}</span>}
+      </div>
+
+      <div className={isModal ? 'mt-2' : 'my-auto py-4'}>
+        <h3 className="font-display text-2xl font-normal text-[var(--text-primary)] sm:text-3xl">
+          {heading}
+        </h3>
+        <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
+          {project.mediaSlot?.instructions}
+        </p>
+
+        {project.mediaSlot?.steps && (
+          <ol className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {project.mediaSlot.steps.map((item) => (
+              <li
+                key={item.step}
+                className={`rounded-md border border-[var(--border-hairline)] p-3.5 ${
+                  isModal ? 'bg-[var(--bg-recessed)]' : 'bg-[var(--bg-surface)]'
+                }`}
+              >
+                <span className="font-mono text-[11px] font-semibold text-[var(--accent)]">
+                  Passo {item.step}
+                </span>
+                <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{item.title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {item.detail}
+                </p>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <p className="mt-4 border-l-2 border-[var(--border-strong)] pl-3 text-xs leading-relaxed text-[var(--text-primary)]">
+          {project.results}
+        </p>
+
+        {project.mediaSlot?.privacyNote && (
+          <p className="mt-3 rounded-sm border border-[var(--accent-warn)]/30 bg-[var(--accent-warn)]/10 px-3 py-2 text-xs text-[var(--text-primary)]">
+            {project.mediaSlot.privacyNote}
+          </p>
+        )}
+      </div>
+
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4 ${
+          isModal ? 'mt-5' : ''
+        }`}
+      >
+        <span className="font-mono text-[11px] text-[var(--text-muted)]">
+          {project.mediaSlot?.environment}
+        </span>
+        {project.repoUrl && (
+          <a
+            href={project.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e] transition-opacity hover:opacity-90"
+          >
+            Ver código no GitHub ↗
+          </a>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function isCompactViewport(): boolean {
@@ -344,9 +437,9 @@ export function ProjectFullscreenModal({
             <span className="tabular-nums font-mono text-xs text-[var(--accent)]">
               {project.index}
             </span>
-            <h3 className="truncate text-sm font-semibold text-[var(--text-primary)] sm:text-base">
+            <h2 className="truncate text-sm font-semibold text-[var(--text-primary)] sm:text-base">
               {project.title}
-            </h3>
+            </h2>
             <span className="hidden rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:inline-block">
               {project.status}
             </span>
@@ -541,9 +634,9 @@ export function ProjectFullscreenModal({
                       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
                         App Desktop ao Vivo · Electron
                       </p>
-                      <h4 className="font-display mt-1.5 text-xl font-normal text-[var(--text-primary)]">
+                      <h3 className="font-display mt-1.5 text-xl font-normal text-[var(--text-primary)]">
                         Teste o fluxo completo
-                      </h4>
+                      </h3>
 
                       <ol className="mt-3 space-y-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                         {project.desktopAppMeta.tips.map((tip, idx) => (
@@ -590,36 +683,8 @@ export function ProjectFullscreenModal({
               />
             </div>
           ) : (
-            <div className="flex h-full items-center justify-center p-6">
-              <div className="max-w-xl rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 sm:p-8">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--accent)]">
-                  Slot de Mídia Real · {project.status}
-                </p>
-                <h4 className="font-display mt-2 text-2xl font-normal text-[var(--text-primary)]">
-                  {project.title}
-                </h4>
-                <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {project.mediaSlot?.instructions}
-                </p>
-                {project.mediaSlot?.privacyNote && (
-                  <p className="mt-3 rounded-sm border border-[var(--accent-warn)]/30 bg-[var(--accent-warn)]/10 px-3 py-2 text-xs text-[var(--text-primary)]">
-                    {project.mediaSlot.privacyNote}
-                  </p>
-                )}
-                <div className="mt-4 border-t border-[var(--border-hairline)] pt-4 font-mono text-xs text-[var(--text-muted)]">
-                  Arquivo esperado: <span className="text-[var(--text-primary)]">{project.mediaSlot?.expectedAssets}</span>
-                </div>
-                {project.repoUrl && (
-                  <a
-                    href={project.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-5 inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-strong)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
-                  >
-                    Inspecionar código no GitHub
-                  </a>
-                )}
-              </div>
+            <div className="flex h-full items-center justify-center overflow-y-auto p-4 sm:p-6">
+              <ProjectArchitectureOverview project={project} variant="modal" />
             </div>
           )}
         </div>

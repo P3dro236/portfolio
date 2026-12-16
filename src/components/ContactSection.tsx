@@ -1,8 +1,42 @@
+import { useEffect, useRef, useState } from 'react';
 import { useMagneticButton, useScrollReveal } from '../hooks/useInteractiveEffects';
+
+const CONTACT_EMAIL = 'pedrohq236@gmail.com';
 
 export function ContactSection() {
   const { ref, isVisible } = useScrollReveal<HTMLElement>();
   const emailMagnetic = useMagneticButton<HTMLAnchorElement>(4);
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyEmail = async () => {
+    if (!navigator.clipboard?.writeText) {
+      setCopied(false);
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(CONTACT_EMAIL);
+      setCopied(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+      }, 2500);
+    } catch {
+      // Fallback silencioso caso o navegador bloqueie clipboard em contexto não seguro
+      setCopied(false);
+    }
+  };
 
   return (
     <section
@@ -34,11 +68,23 @@ export function ContactSection() {
             onPointerEnter={emailMagnetic.handlePointerEnter}
             onPointerMove={emailMagnetic.handlePointerMove}
             onPointerLeave={emailMagnetic.handlePointerLeave}
-            href="mailto:pedrohq236@gmail.com"
+            href={`mailto:${CONTACT_EMAIL}`}
             className="inline-flex min-h-[48px] items-center rounded-xl bg-[var(--ink-paper)] px-6 py-3 text-sm font-medium text-[var(--bg-paper)] transition-[transform,opacity] duration-200 ease-out hover:opacity-90 active:scale-[0.97]"
           >
-            pedrohq236@gmail.com
+            {CONTACT_EMAIL}
           </a>
+
+          <button
+            type="button"
+            onClick={handleCopyEmail}
+            aria-label={`Copiar e-mail ${CONTACT_EMAIL}`}
+            className="inline-flex min-h-[48px] cursor-pointer items-center rounded-xl border border-[#161614]/25 bg-transparent px-4 py-3 text-sm font-medium text-[var(--ink-paper)] transition-colors hover:border-[var(--accent-editorial-on-paper)] hover:text-[var(--accent-editorial-on-paper)] active:scale-[0.97]"
+          >
+            {copied ? 'E-mail copiado!' : 'Copiar e-mail'}
+          </button>
+          <span className="sr-only" role="status" aria-live="polite">
+            {copied ? 'E-mail copiado!' : ''}
+          </span>
 
           <a
             href="https://linkedin.com/in/pedrogoncalves-dev"

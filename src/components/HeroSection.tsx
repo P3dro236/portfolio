@@ -25,10 +25,11 @@ export function HeroSection() {
             </h1>
 
             <p className="editorial-enter-delay-1 mt-7 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-              Estudante de Análise e Desenvolvimento de Sistemas na Uniube (2º sem.) e Jovem
-              Aprendiz em Suporte de TI. Construo aplicações acessíveis e responsivas com
-              JavaScript (ES6+), React, Tailwind CSS, Node.js e PostgreSQL — sustentadas por
-              testes reais e fluxos documentados.
+              Crio sites, sistemas web e ferramentas práticas para facilitar o dia a dia de pessoas e
+              empresas — da página de apresentação ao aplicativo de trabalho. Estudante de Análise e
+              Desenvolvimento de Sistemas na Uniube (2º sem.) e Jovem Aprendiz em Suporte de TI,
+              trabalho com JavaScript (ES6+), React, Tailwind CSS, Node.js e PostgreSQL — sustentados
+              por testes reais e fluxos documentados.
             </p>
 
             <div className="editorial-enter-delay-2 mt-9 flex flex-wrap items-center gap-3">
@@ -49,6 +50,36 @@ export function HeroSection() {
                 Ver simulação de IA
               </a>
             </div>
+
+            <nav
+              aria-label="Atalhos diretos de contato e perfis"
+              className="editorial-enter-delay-2 mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-[var(--text-secondary)]"
+            >
+              <a
+                href="https://github.com/P3dro236"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+              >
+                GitHub (@P3dro236)
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a
+                href="https://linkedin.com/in/pedrogoncalves-dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+              >
+                LinkedIn
+                <span aria-hidden="true">↗</span>
+              </a>
+              <a
+                href="#contato"
+                className="inline-flex min-h-[44px] items-center gap-1.5 underline decoration-[var(--border-strong)] underline-offset-4 transition-colors hover:text-[var(--accent)] hover:decoration-[var(--accent)]"
+              >
+                Contato / E-mail
+              </a>
+            </nav>
           </div>
 
           {/* Detail Grande em Lugar Pequeno: Monumental 01 + hairline architectural axis + real mono specs */}
@@ -108,13 +139,12 @@ export function HeroSection() {
         </div>
 
         {/* Quiet Scroll Anchor */}
-        <div className="editorial-enter-delay-2 flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 font-mono text-[11px] text-[var(--text-muted)]">
-          <span>Scroll nativo · 7 seções</span>
+        <div className="editorial-enter-delay-2 flex items-center justify-end border-t border-[var(--border-hairline)] pt-4 font-mono text-[11px] text-[var(--text-muted)]">
           <a
             href="#sobre"
-            className="inline-flex min-h-[36px] items-center gap-2 text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
+            className="inline-flex min-h-[44px] items-center gap-2 text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
           >
-            <span>02 · Trajetória</span>
+            <span>02 · Sobre Mim</span>
             <span aria-hidden="true">↓</span>
           </a>
         </div>

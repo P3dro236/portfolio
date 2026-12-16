@@ -5,7 +5,7 @@ import {
   MAGNETIC_RING_RADIUS,
   useMagneticDwell,
 } from '../hooks/useMagneticDwell';
-import { ProjectFullscreenModal } from './ProjectFullscreenModal';
+import { ProjectArchitectureOverview, ProjectFullscreenModal } from './ProjectFullscreenModal';
 import type { RealProject } from './ProjectFullscreenModal';
 
 const REAL_PROJECTS: RealProject[] = [
@@ -108,10 +108,28 @@ const REAL_PROJECTS: RealProject[] = [
     repoUrl: 'https://github.com/P3dro236/ChatBot-Tarefas',
     previewType: 'media',
     mediaSlot: {
-      environment: 'Execução local (Node.js ESM + PostgreSQL + WhatsApp)',
-      expectedAssets: 'public/previews/chatbot-tarefas.mp4 + chatbot-tarefas-poster.webp',
+      eyebrow: 'Arquitetura & Fluxo Local · WhatsApp + PostgreSQL',
+      heading: 'Como o Chatbot de Tarefas funciona no WhatsApp',
+      environment: 'Execução local (Node.js ESM + Express v5 + PostgreSQL + WhatsApp)',
       instructions:
-        'Slot pronto em 16:9 aguardando gravação real do fluxo local: mensagem no WhatsApp criando/consultando tarefa e resposta da API/PostgreSQL.',
+        'Você envia uma mensagem comum no WhatsApp, a Gemini API estrutura o pedido com Zod e o sistema salva ou consulta suas tarefas da faculdade em PostgreSQL.',
+      steps: [
+        {
+          step: '01',
+          title: 'Mensagem no WhatsApp',
+          detail: 'Envie o que precisa lembrar ou pergunte quais tarefas estão pendentes.',
+        },
+        {
+          step: '02',
+          title: 'Organização automática',
+          detail: 'A Gemini API (Structured Outputs) transforma o texto em tarefa com data e contexto.',
+        },
+        {
+          step: '03',
+          title: 'Registro seguro',
+          detail: 'Express v5 + Zod validam os dados antes de persistir no PostgreSQL com transações.',
+        },
+      ],
     },
   },
 ];
@@ -121,7 +139,6 @@ export function ProjectsSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [modalProject, setModalProject] = useState<RealProject | null>(null);
   const [originRect, setOriginRect] = useState<DOMRect | null>(null);
-  const [dwellHint, setDwellHint] = useState<string | null>(null);
 
   const previewStageRef = useRef<HTMLDivElement | null>(null);
   const openButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -135,25 +152,26 @@ export function ProjectsSection() {
     latchedIndex,
     dwellProgress,
     committedIndex,
-    rejectedIndex,
     commitRipple,
     soundEnabled,
     isMagneticEnabled,
     registerCard,
     handleArenaPointerMove,
     handleArenaPointerLeave,
-    recordPointerType,
-    shouldIgnoreMouseClick,
     toggleSound,
   } = useMagneticDwell({
     activeIndex,
     onActivate: (idx) => {
       setActiveIndex(idx);
-      setDwellHint(null);
     },
   });
 
   const current = REAL_PROJECTS[activeIndex];
+  const hasVisualStage = Boolean(
+    ((current.previewType === 'iframe' || current.previewType === 'desktop-app') &&
+      current.posterUrl) ||
+      current.videoUrl,
+  );
 
   const handleOpenFullscreen = () => {
     setOriginRect(previewStageRef.current?.getBoundingClientRect() ?? null);
@@ -275,7 +293,6 @@ export function ProjectsSection() {
               const selected = idx === activeIndex;
               const isLatched = latchedIndex === idx;
               const isCommitted = committedIndex === idx;
-              const isRejected = rejectedIndex === idx;
               const bracketTone = selected
                 ? 'border-[var(--accent)] opacity-100'
                 : isLatched
@@ -288,20 +305,12 @@ export function ProjectsSection() {
                   ref={registerCard(idx)}
                   type="button"
                   aria-pressed={selected}
-                  onPointerDown={(event) => recordPointerType(event.pointerType)}
-                  onClick={(event) => {
-                    if (shouldIgnoreMouseClick(event.detail, idx)) {
-                      setDwellHint(
-                        `Sem clique — mantenha o cursor 0.4s em "${project.title}" para abrir.`,
-                      );
-                      return;
-                    }
+                  onClick={() => {
                     setActiveIndex(idx);
-                    setDwellHint(null);
                   }}
                   className={`relative min-h-[84px] cursor-pointer overflow-hidden rounded-sm border px-4 py-3.5 text-left transition-[border-color,background-color] duration-200 ${
                     isCommitted ? 'magnetic-card-commit' : ''
-                  } ${isRejected ? 'magnetic-reject-shake' : ''} ${
+                  } ${
                     selected
                       ? 'border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
                       : isLatched
@@ -376,10 +385,9 @@ export function ProjectsSection() {
 
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1.5 font-mono text-[10px] text-[var(--text-muted)]">
             <span role="status" aria-live="polite">
-              {dwellHint ??
-                (isMagneticEnabled
-                  ? 'Pouse o cursor 0.4s sobre um card — sinta a trava magnética no centro (teclado e toque continuam ativos).'
-                  : 'Toque ou use o teclado para alternar entre os projetos.')}
+              {isMagneticEnabled
+                ? 'Clique em qualquer projeto ou pouse o cursor por 0.4s para alternar (teclado e toque também ativos).'
+                : 'Toque ou use o teclado para alternar entre os projetos.'}
             </span>
 
             {isMagneticEnabled && (
@@ -439,17 +447,25 @@ export function ProjectsSection() {
             </button>
           </div>
 
-          {/* 16:9 Real Preview Frame (Lightweight lazy poster or honest local media slot) */}
+          {/* 16:9 Real Preview Frame (or fluid-height architecture showcase on mobile) */}
           <div
             ref={previewStageRef}
             data-testid="project-preview-stage"
-            className="relative aspect-video w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)]"
+            className={`relative w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)] ${
+              hasVisualStage ? 'aspect-video' : 'min-h-[380px] lg:aspect-video'
+            }`}
           >
             {(current.previewType === 'iframe' || current.previewType === 'desktop-app') &&
             current.posterUrl ? (
-              <div
+              <button
+                type="button"
                 onClick={handleOpenFullscreen}
-                className="group relative h-full w-full cursor-zoom-in"
+                aria-label={
+                  current.previewType === 'desktop-app'
+                    ? `Abrir aplicativo interativo de ${current.title}`
+                    : `Expandir preview interativo de ${current.title} em tela cheia`
+                }
+                className="group relative block h-full w-full cursor-zoom-in text-left"
               >
                 <img
                   src={current.posterUrl}
@@ -458,15 +474,15 @@ export function ProjectsSection() {
                   decoding="async"
                   className="h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.012]"
                 />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/85 px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/85 px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
                   <span>
                     {current.previewType === 'desktop-app'
                       ? 'Clique no print ou em "Abrir app interativo" para testar ao vivo'
                       : 'Clique no print ou em "Ver em tela cheia" para expandir e usar ao vivo'}
                   </span>
                   <span className="hidden text-[var(--accent)] sm:inline">{current.status}</span>
-                </div>
-              </div>
+                </span>
+              </button>
             ) : current.videoUrl ? (
               <video
                 controls
@@ -477,35 +493,7 @@ export function ProjectsSection() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <div
-                data-testid="project-media-slot"
-                className="flex h-full w-full flex-col justify-between p-6 sm:p-10"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--text-muted)]">
-                  <span className="uppercase tracking-wider text-[var(--accent)]">
-                    Slot 16:9 pronto · Mídia local / desktop
-                  </span>
-                  <span>{current.status}</span>
-                </div>
-
-                <div className="my-auto max-w-2xl">
-                  <h3 className="font-display text-2xl font-normal text-[var(--text-primary)] sm:text-3xl">
-                    {current.title} — mídia real pendente de gravação
-                  </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {current.mediaSlot?.instructions}
-                  </p>
-                  {current.mediaSlot?.privacyNote && (
-                    <p className="mt-3 border-l-2 border-[var(--accent-warn)] pl-3 text-xs text-[var(--text-primary)]">
-                      {current.mediaSlot.privacyNote}
-                    </p>
-                  )}
-                </div>
-
-                <div className="font-mono text-[11px] text-[var(--text-muted)]">
-                  Slot reservado: {current.mediaSlot?.expectedAssets}
-                </div>
-              </div>
+              <ProjectArchitectureOverview project={current} variant="stage" />
             )}
           </div>
 
@@ -530,7 +518,7 @@ export function ProjectsSection() {
                     Abrir em nova aba
                   </a>
                 )}
-                {current.repoUrl && (
+                {current.repoUrl ? (
                   <a
                     href={current.repoUrl}
                     target="_blank"
@@ -539,6 +527,10 @@ export function ProjectsSection() {
                   >
                     Ver repositório
                   </a>
+                ) : (
+                  <span className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3.5 py-2 font-mono text-[11px] text-[var(--text-muted)]">
+                    Código privado / uso interno
+                  </span>
                 )}
               </div>
             </div>

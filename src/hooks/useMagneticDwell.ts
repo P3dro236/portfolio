@@ -6,7 +6,7 @@ export const MAGNETIC_BREAKAWAY_PX = 36;
 export const MAGNETIC_RING_RADIUS = 19;
 export const MAGNETIC_RING_CIRCUMFERENCE = 2 * Math.PI * MAGNETIC_RING_RADIUS;
 
-type TactileSoundKind = 'latch' | 'commit' | 'release' | 'reject';
+type TactileSoundKind = 'latch' | 'commit' | 'release';
 
 interface UseMagneticDwellOptions {
   activeIndex: number;
@@ -64,7 +64,7 @@ function playSynthesizedTick(ctxRef: React.MutableRefObject<AudioContext | null>
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
       osc.start(now);
       osc.stop(now + 0.065);
-    } else if (kind === 'release') {
+    } else {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(360, now);
       osc.frequency.exponentialRampToValueAtTime(210, now + 0.03);
@@ -72,14 +72,6 @@ function playSynthesizedTick(ctxRef: React.MutableRefObject<AudioContext | null>
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
       osc.start(now);
       osc.stop(now + 0.04);
-    } else {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(170, now + 0.04);
-      gain.gain.setValueAtTime(0.03, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-      osc.start(now);
-      osc.stop(now + 0.05);
     }
   } catch {
     // Ignore audio context restrictions gracefully
@@ -110,13 +102,11 @@ export function useMagneticDwell({
   const [latchedIndex, setLatchedIndex] = useState<number | null>(null);
   const [dwellProgress, setDwellProgress] = useState(0);
   const [committedIndex, setCommittedIndex] = useState<number | null>(null);
-  const [rejectedIndex, setRejectedIndex] = useState<number | null>(null);
   const [commitRipple, setCommitRipple] = useState<CommitRipple | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [isMagneticEnabled] = useState(isFinePointer);
 
   const pointerRef = useRef({ x: 0, y: 0, inside: false });
-  const lastPointerTypeRef = useRef<string>('mouse');
   // True 2D damped spring state for cursor reticle
   const springRef = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
   // Smooth per-card spring offsets for physical counter-yield
@@ -130,7 +120,6 @@ export function useMagneticDwell({
   const lastReportedDwellRef = useRef(0);
   const rippleCounterRef = useRef(0);
   const commitTimeoutRef = useRef<number | null>(null);
-  const rejectTimeoutRef = useRef<number | null>(null);
   const rafIdRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef(0);
   const startLoopRef = useRef<() => void>(() => {});
@@ -155,7 +144,6 @@ export function useMagneticDwell({
   useEffect(() => {
     return () => {
       if (commitTimeoutRef.current !== null) window.clearTimeout(commitTimeoutRef.current);
-      if (rejectTimeoutRef.current !== null) window.clearTimeout(rejectTimeoutRef.current);
       closeAudioContext(audioCtxRef);
     };
   }, []);
@@ -483,7 +471,6 @@ export function useMagneticDwell({
 
   const handleArenaPointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      lastPointerTypeRef.current = event.pointerType || 'mouse';
       if (!isMagneticEnabled) return;
       const arena = arenaRef.current;
       if (!arena) return;
@@ -524,28 +511,17 @@ export function useMagneticDwell({
     };
   }, []);
 
-  const recordPointerType = useCallback((pointerType: string) => {
-    lastPointerTypeRef.current = pointerType || 'mouse';
+  const recordPointerType = useCallback((pointerType?: string) => {
+    void pointerType;
+    // Kept for pointer-type handler compatibility; mouse clicks activate immediately.
   }, []);
 
-  const shouldIgnoreMouseClick = useCallback(
-    (clickDetail: number, cardIndex?: number) => {
-      const ignored =
-        isMagneticEnabled && clickDetail > 0 && lastPointerTypeRef.current === 'mouse';
-      if (ignored && typeof cardIndex === 'number') {
-        setRejectedIndex(cardIndex);
-        if (soundEnabledRef.current) {
-          playSynthesizedTick(audioCtxRef, 'reject');
-        }
-        if (rejectTimeoutRef.current !== null) window.clearTimeout(rejectTimeoutRef.current);
-        rejectTimeoutRef.current = window.setTimeout(() => {
-          setRejectedIndex(null);
-        }, 260);
-      }
-      return ignored;
-    },
-    [isMagneticEnabled],
-  );
+  // Mouse clicks activate immediately while keeping 0.4s magnetic dwell on hover as a tactile shortcut.
+  const shouldIgnoreMouseClick = useCallback((clickDetail?: number, cardIndex?: number) => {
+    void clickDetail;
+    void cardIndex;
+    return false;
+  }, []);
 
   const toggleSound = useCallback(() => {
     setSoundEnabled((prev) => {
@@ -566,7 +542,7 @@ export function useMagneticDwell({
     latchedIndex,
     dwellProgress,
     committedIndex,
-    rejectedIndex,
+    rejectedIndex: null as number | null,
     commitRipple,
     soundEnabled,
     isMagneticEnabled,
