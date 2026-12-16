@@ -1,0 +1,81 @@
+body {
+  background-color: rgba(24, 24, 24, 1) !important;
+  color: #f8f9fa;
+  min-height: 100vh;
+}
+
+#form {
+  background-color: #121212;
+  max-width: 565px;
+}
+
+label,
+#addFieldButton {
+  font-family: "Oswald", sans-serif;
+  width: 105px;
+  flex-shrink: 0;
+}
+
+.line label {
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.line label:hover {
+  color: #d96b43 !important;
+}
+
+#form input.form-control {
+  flex: 1 1 0%;
+  min-width: 0;
+  font-family: "Roboto", sans-serif;
+}
+
+#form textarea.form-control {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 190px;
+  font-family: "Roboto", sans-serif;
+  font-size: 0.85rem;
+}
+
+.demo-actions-wrap {
+  max-width: 565px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.app-toast {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1080;
+  background: #1c1d1c;
+  color: #ecece7;
+  border: 1px solid rgba(217, 107, 67, 0.55);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: "Roboto", sans-serif;
+  font-size: 0.8rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.app-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 440px) {
+  label {
+    width: 82px;
+    font-size: 0.95rem !important;
+  }
+
+  .line .btn {
+    padding: 0.3rem 0.45rem;
+  }
+}

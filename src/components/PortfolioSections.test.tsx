@@ -72,6 +72,36 @@ describe('Portfolio editorial sections', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Bloco de Notas Vivo/i }));
     expect(screen.getByRole('heading', { name: 'Bloco de Notas Vivo' })).toBeInTheDocument();
+    expect(screen.queryByTestId('project-media-slot')).not.toBeInTheDocument();
+
+    // Open interactive desktop-app modal for Bloco de Notas Vivo
+    fireEvent.click(screen.getByTestId('project-fullscreen-trigger'));
+    const desktopDialog = screen.getByRole('dialog', {
+      name: /Preview em tela cheia: Bloco de Notas Vivo/i,
+    });
+    expect(desktopDialog).toBeInTheDocument();
+    const desktopIframe = screen.getByTestId('project-fullscreen-iframe') as HTMLIFrameElement;
+    expect(desktopIframe).toHaveAttribute('src', '/apps/bloco-de-notas-vivo/index.html');
+    expect(desktopIframe.getAttribute('sandbox')).toContain('allow-downloads');
+
+    const postMessageSpy = vi.fn();
+    Object.defineProperty(desktopIframe, 'contentWindow', {
+      configurable: true,
+      value: { postMessage: postMessageSpy },
+    });
+
+    const resetBtn = screen.getByTestId('desktop-app-reset-sample');
+    expect(resetBtn).toBeInTheDocument();
+    fireEvent.click(resetBtn);
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      { type: 'bloco-demo:reset-sample' },
+      window.location.origin,
+    );
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('switches technical domains via click and ArrowDown keyboard navigation in TechConstellationSection', () => {

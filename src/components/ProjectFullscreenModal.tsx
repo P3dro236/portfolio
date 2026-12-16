@@ -18,9 +18,16 @@ export interface RealProject {
   liveUrl?: string;
   embedUrl?: string;
   repoUrl?: string;
-  previewType: 'iframe' | 'media';
+  previewType: 'iframe' | 'desktop-app' | 'media';
   posterUrl?: string;
   videoUrl?: string;
+  desktopAppMeta?: {
+    windowTitle: string;
+    version: string;
+    iconUrl: string;
+    tips: string[];
+    disclaimer: string;
+  };
   mediaSlot?: {
     environment: string;
     expectedAssets: string;
@@ -49,9 +56,15 @@ export function ProjectFullscreenModal({
 }: ProjectFullscreenModalProps) {
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const desktopIframeRef = useRef<HTMLIFrameElement | null>(null);
   const pushedHistoryRef = useRef(false);
   const closingRef = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeFailed, setIframeFailed] = useState(false);
@@ -82,11 +95,11 @@ export function ProjectFullscreenModal({
 
   const finishClose = useCallback(() => {
     const returnEl = returnFocusRef.current;
-    onClose();
+    onCloseRef.current();
     requestAnimationFrame(() => {
       returnEl?.focus();
     });
-  }, [onClose, returnFocusRef]);
+  }, [returnFocusRef]);
 
   const requestClose = useCallback(
     (fromPopstate = false) => {
@@ -219,15 +232,19 @@ export function ProjectFullscreenModal({
       }
 
       if (event.key === 'Tab' && dialogRef.current) {
-        const focusables = Array.from(
+        const candidates = Array.from(
           dialogRef.current.querySelectorAll<HTMLElement>(
             'button:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
           ),
-        ).filter(
-          (el) =>
-            el.getClientRects().length > 0 ||
-            window.getComputedStyle(el).display !== 'none',
         );
+        const hasRealLayout = candidates.some((el) => el.getClientRects().length > 0);
+        const focusables = hasRealLayout
+          ? candidates.filter(
+              (el) =>
+                el.getClientRects().length > 0 &&
+                window.getComputedStyle(el).display !== 'none',
+            )
+          : candidates.filter((el) => window.getComputedStyle(el).display !== 'none');
 
         if (focusables.length === 0) return;
 
@@ -404,6 +421,112 @@ export function ProjectFullscreenModal({
                 />
               </>
             )
+          ) : project.previewType === 'desktop-app' && project.embedUrl ? (
+            <div className="relative flex h-full flex-col items-center justify-start gap-5 overflow-y-auto p-3 sm:p-5 lg:flex-row lg:items-center lg:justify-center lg:gap-7 lg:p-6">
+              {iframeFailed ? (
+                <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                  <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent-warn)]">
+                    Demonstração interativa indisponível
+                  </p>
+                  <p className="mt-2 max-w-md text-sm text-[var(--text-secondary)]">
+                    Não foi possível carregar o aplicativo incorporado de {project.title} neste navegador.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {!iframeLoaded && project.posterUrl && (
+                    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[var(--bg-recessed)]">
+                      <img
+                        src={project.posterUrl}
+                        alt={`Expandindo preview de ${project.title}`}
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
+                  )}
+
+                  {/* Windows-style Desktop App Frame (585x710) */}
+                  <div className="flex h-[min(710px,calc(100vh-110px))] min-h-[540px] w-full max-w-[585px] shrink-0 flex-col overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[#181818] shadow-2xl">
+                    <div className="flex items-center justify-between border-b border-white/10 bg-[#121212] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                      <div className="flex min-w-0 items-center gap-2">
+                        {project.desktopAppMeta?.iconUrl && (
+                          <img
+                            src={project.desktopAppMeta.iconUrl}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 rounded-xs"
+                          />
+                        )}
+                        <span className="truncate font-medium text-[var(--text-primary)]">
+                          {project.desktopAppMeta?.windowTitle ?? project.title}
+                        </span>
+                      </div>
+                      <span className="shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+                        {project.desktopAppMeta?.version ?? project.status}
+                      </span>
+                    </div>
+
+                    <iframe
+                      ref={desktopIframeRef}
+                      data-testid="project-fullscreen-iframe"
+                      src={project.embedUrl}
+                      title={`Aplicativo desktop interativo: ${project.title}`}
+                      sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"
+                      allow="clipboard-write"
+                      referrerPolicy="no-referrer"
+                      onLoad={() => setIframeLoaded(true)}
+                      onError={() => setIframeFailed(true)}
+                      className={`h-full w-full flex-1 border-0 bg-[#181818] transition-opacity duration-300 ${
+                        iframeLoaded ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                  </div>
+
+                  {/* Compact Interactive Guide & Demo Controls */}
+                  {project.desktopAppMeta && (
+                    <aside
+                      aria-label="Guia interativo da demonstração"
+                      className="w-full max-w-[585px] shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 lg:w-[340px]"
+                    >
+                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                        App Desktop ao Vivo · Electron
+                      </p>
+                      <h4 className="font-display mt-1.5 text-xl font-normal text-[var(--text-primary)]">
+                        Teste o fluxo completo
+                      </h4>
+
+                      <ol className="mt-3 space-y-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {project.desktopAppMeta.tips.map((tip, idx) => (
+                          <li key={tip} className="flex items-start gap-2">
+                            <span className="tabular-nums mt-0.5 font-mono text-[11px] font-semibold text-[var(--accent)]">
+                              0{idx + 1}.
+                            </span>
+                            <span>{tip}</span>
+                          </li>
+                        ))}
+                      </ol>
+
+                      <button
+                        type="button"
+                        data-testid="desktop-app-reset-sample"
+                        onClick={() => {
+                          desktopIframeRef.current?.contentWindow?.postMessage(
+                            { type: 'bloco-demo:reset-sample' },
+                            window.location.origin,
+                          );
+                        }}
+                        className="mt-5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
+                      >
+                        Recarregar exemplo fictício
+                      </button>
+
+                      <p className="mt-4 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-3 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                        {project.desktopAppMeta.disclaimer}
+                      </p>
+                    </aside>
+                  )}
+                </>
+              )}
+            </div>
           ) : project.videoUrl ? (
             <div className="flex h-full items-center justify-center p-4 sm:p-8">
               <video

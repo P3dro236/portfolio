@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useScrollReveal } from '../hooks/useInteractiveEffects';
 import {
   MAGNETIC_RING_CIRCUMFERENCE,
@@ -97,14 +97,21 @@ const REAL_PROJECTS: RealProject[] = [
       'Criar um fluxo ágil para uso contínuo em atendimento real sem depender de infraestrutura externa complexa.',
     results:
       'Adotado por cerca de 5 colegas de equipe na Vivo (CenterCell) e mantido em uso mesmo após minha saída.',
-    previewType: 'media',
-    mediaSlot: {
-      environment: 'Desktop Windows (Electron)',
-      expectedAssets: 'public/previews/bloco-de-notas-vivo.mp4 + bloco-de-notas-vivo-poster.webp',
-      instructions:
-        'Slot pronto em 16:9 aguardando gravação real do aplicativo validando CPF, CEP (ViaCEP), IMEI, ICCID e EID.',
-      privacyNote:
-        'Restrição obrigatória: usar somente dados 100% fictícios na gravação, sem dados reais de clientes e sem exibir telas internas do SAP.',
+    previewType: 'desktop-app',
+    embedUrl: '/apps/bloco-de-notas-vivo/index.html',
+    posterUrl: '/previews/bloco-de-notas-vivo-poster.png',
+    desktopAppMeta: {
+      windowTitle: 'Bloco de Notas Vivo',
+      version: 'v1.4.1 · Electron Desktop',
+      iconUrl: '/apps/bloco-de-notas-vivo/icons/blocoDeNotasVivoIcon.ico',
+      tips: [
+        'As máscaras (CPF, CEP, número, IMEI 15, ICCID 20, EID 32) validam em tempo real com destaque verde.',
+        'Clique no rótulo de qualquer campo (ex.: GED) e digite ACEITE para gerar o resumo com consulta ViaCEP.',
+        'Use o botão verde de cópia para copiar CPF, CEP, telefone ou data já sem pontuação.',
+        'Exporte a aba atual ou todas as abas de atendimento em arquivo .txt pronto para registro.',
+      ],
+      disclaimer:
+        'Demonstração pública com dados 100% fictícios. Nenhuma informação real de clientes ou sistemas internos é utilizada.',
     },
   },
 ];
@@ -152,6 +159,10 @@ export function ProjectsSection() {
     setOriginRect(previewStageRef.current?.getBoundingClientRect() ?? null);
     setModalProject(current);
   };
+
+  const handleCloseModal = useCallback(() => {
+    setModalProject(null);
+  }, []);
 
   return (
     <section
@@ -404,7 +415,9 @@ export function ProjectsSection() {
             <div className="flex min-w-0 items-center gap-3 font-mono text-[11px]">
               <span className="text-[var(--accent)]">{current.index}</span>
               <span className="truncate text-[var(--text-secondary)]">
-                {current.embedUrl ?? current.mediaSlot?.environment}
+                {current.previewType === 'desktop-app'
+                  ? 'App desktop interativo · Electron (demo web)'
+                  : (current.embedUrl ?? current.mediaSlot?.environment)}
               </span>
             </div>
 
@@ -415,7 +428,13 @@ export function ProjectsSection() {
               onClick={handleOpenFullscreen}
               className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e] transition-opacity hover:opacity-90"
             >
-              <span>{current.previewType === 'iframe' ? 'Ver em tela cheia' : 'Ver detalhes / mídia'}</span>
+              <span>
+                {current.previewType === 'desktop-app'
+                  ? 'Abrir app interativo'
+                  : current.previewType === 'iframe'
+                    ? 'Ver em tela cheia'
+                    : 'Ver detalhes / mídia'}
+              </span>
               <span aria-hidden="true">↗</span>
             </button>
           </div>
@@ -426,20 +445,25 @@ export function ProjectsSection() {
             data-testid="project-preview-stage"
             className="relative aspect-video w-full overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)]"
           >
-            {current.previewType === 'iframe' && current.posterUrl ? (
+            {(current.previewType === 'iframe' || current.previewType === 'desktop-app') &&
+            current.posterUrl ? (
               <div
                 onClick={handleOpenFullscreen}
                 className="group relative h-full w-full cursor-zoom-in"
               >
                 <img
                   src={current.posterUrl}
-                  alt={`Captura real da página pública de ${current.title}`}
+                  alt={`Captura real da interface de ${current.title}`}
                   loading="lazy"
                   decoding="async"
                   className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.015]"
                 />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/85 px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                  <span>Clique no print ou em &quot;Ver em tela cheia&quot; para expandir e usar ao vivo</span>
+                  <span>
+                    {current.previewType === 'desktop-app'
+                      ? 'Clique no print ou em "Abrir app interativo" para testar ao vivo'
+                      : 'Clique no print ou em "Ver em tela cheia" para expandir e usar ao vivo'}
+                  </span>
                   <span className="hidden text-[var(--accent)] sm:inline">{current.status}</span>
                 </div>
               </div>
@@ -567,7 +591,7 @@ export function ProjectsSection() {
         project={modalProject}
         originRect={originRect}
         returnFocusRef={openButtonRef}
-        onClose={() => setModalProject(null)}
+        onClose={handleCloseModal}
       />
     </section>
   );
