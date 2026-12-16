@@ -32,7 +32,17 @@ describe('Portfolio editorial sections', () => {
   it('renders plain-language Hero summary, quick recruitment links, and 02 · Sobre Mim anchor without internal notes', () => {
     render(<HeroSection />);
 
-    expect(screen.getByText(/Crio sites, sistemas web e ferramentas práticas/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Desenvolvedor front-end júnior. Construo interfaces com React.',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Estudo Análise e Desenvolvimento de Sistemas na Uniube \(2º semestre\) e sou Jovem Aprendiz em Suporte de TI/i,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Scroll nativo/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /02 · Sobre Mim/i })).toHaveAttribute('href', '#sobre');
     expect(screen.getByRole('link', { name: /GitHub \(@P3dro236\)/i })).toHaveAttribute(

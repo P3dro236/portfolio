@@ -244,16 +244,17 @@ export function DemoStageSection() {
             {/* Cinematic Editorial Introduction */}
             <div className="mx-auto mb-12 max-w-3xl text-center">
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent-editorial)]">
-                05 · Experiência Interativa · Simulação Local
+                05 · Demonstração
               </p>
               <h2 className="font-display mt-4 text-3xl leading-[1.06] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
-                Mais do que gerar código. Um processo de engenharia coordenado por{' '}
-                <em className="text-[var(--accent-editorial)] italic">agentes</em>.
+                Como eu uso{' '}
+                <em className="text-[var(--accent-editorial)] italic">agentes de IA</em> para
+                desenvolver.
               </h2>
               <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                Edite ou mantenha o prompt abaixo e clique em enviar. Quatro agentes simulados
-                constroem um site progressivamente (HTML → CSS → auditoria 375px → correção)
-                enquanto criam e atualizam a documentação Markdown do projeto.
+                Envie o pedido abaixo e veja quatro agentes simulados montarem um site e a
+                documentação dele, revisarem a versão de celular e corrigirem um erro. É uma
+                simulação: o resultado é o mesmo para qualquer texto.
               </p>
             </div>
 
@@ -263,7 +264,7 @@ export function DemoStageSection() {
               <span role="status" aria-live="polite">
                 {snapshot.phase === 'prompt_sending'
                   ? 'Inicializando Orchestrator e preparando ambiente do navegador...'
-                  : 'Disparo estritamente manual · Simulação pré-programada sem chamadas reais de IA.'}
+                  : 'Simulação pré-programada, sem IA real.'}
               </span>
               {explorerAction}
             </div>

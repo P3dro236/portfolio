@@ -53,8 +53,7 @@ export function ContactSection() {
         </p>
 
         <h2 className="font-display mt-4 max-w-4xl text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[1.0] font-normal tracking-[-0.03em] text-[var(--ink-paper)]">
-          Vamos construir algo com{' '}
-          <em className="text-[var(--accent-editorial-on-paper)] italic">intenção</em>.
+          Vamos <em className="text-[var(--accent-editorial-on-paper)] italic">conversar</em>?
         </h2>
 
         <p className="mt-6 max-w-xl text-base leading-relaxed text-[#46443d] sm:text-lg">

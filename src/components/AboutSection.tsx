@@ -3,18 +3,18 @@ import { useScrollReveal } from '../hooks/useInteractiveEffects';
 const APPROACH_PILLARS = [
   {
     index: '01',
-    title: 'Software útil para pessoas reais',
-    body: 'Antes de focar em efeitos, construo soluções que resolvem problemas concretos — como o Bloco de Notas Vivo, usado por colegas para validar dados antes do SAP.',
+    title: 'Problemas do dia a dia',
+    body: 'Um exemplo é o blocoDeNotasVivo, que cerca de 5 colegas passaram a usar para conferir dados antes de lançar no SAP.',
   },
   {
     index: '02',
-    title: 'Acessibilidade e validação objetiva',
-    body: 'Tratamento sério de teclado, contraste, focus trap, prefers-reduced-motion e testes automatizados (E2E via Chrome DevTools e suítes unitárias).',
+    title: 'Acessibilidade e testes',
+    body: 'Cuido de navegação por teclado, contraste e redução de movimento, e escrevo testes unitários e de ponta a ponta.',
   },
   {
     index: '03',
-    title: 'Engenharia organizada com IA agêntica',
-    body: 'Uso documentação Markdown viva, papéis separados de arquitetura, desenvolvimento e auditoria para manter previsibilidade e clareza técnica.',
+    title: 'IA com processo',
+    body: 'Uso agentes separados para planejar, implementar e revisar, e registro as decisões em Markdown.',
   },
 ];
 
@@ -39,8 +39,7 @@ export function AboutSection() {
           {/* Asymmetric Editorial Pull-Statement */}
           <div className="lg:col-span-5">
             <h2 className="font-display text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
-              Da operação prática à arquitetura de{' '}
-              <em className="text-[var(--accent-editorial)] italic">interfaces</em> em produção.
+              Trabalho com suporte de TI e desenvolvo para a web.
             </h2>
           </div>
 

@@ -22,7 +22,7 @@ const DOMAINS: DomainSpec[] = [
     id: 'frontend',
     index: '01',
     label: 'Frontend',
-    headline: 'Interfaces responsivas, acessíveis e componentizadas.',
+    headline: 'Sites e interfaces que funcionam no computador e no celular.',
     plainSummary:
       'É o que o visitante vê e usa na tela — garante leitura clara e bom funcionamento no celular e no computador.',
     items: [
@@ -38,7 +38,7 @@ const DOMAINS: DomainSpec[] = [
     id: 'backend',
     index: '02',
     label: 'Backend',
-    headline: 'APIs REST tipadas com validação rigorosa de entrada.',
+    headline: 'APIs REST em Node.js, com validação das entradas.',
     plainSummary:
       'É a parte dos bastidores que recebe os pedidos do usuário, confere os dados e devolve a resposta certa.',
     items: [
@@ -53,7 +53,7 @@ const DOMAINS: DomainSpec[] = [
     id: 'banco',
     index: '03',
     label: 'Banco de Dados',
-    headline: 'Persistência relacional segura e previsível.',
+    headline: 'Dados em PostgreSQL.',
     plainSummary:
       'Onde as informações ficam guardadas com segurança para serem consultadas rápido sem perda de dados.',
     items: [
@@ -66,7 +66,7 @@ const DOMAINS: DomainSpec[] = [
     id: 'infraestrutura',
     index: '04',
     label: 'Infraestrutura',
-    headline: 'Servidores Linux, suporte de ambiente e segurança operacional.',
+    headline: 'Servidores Linux e suporte de TI.',
     plainSummary:
       'Cuida dos servidores, computadores e redes para manter sites e ferramentas estáveis no dia a dia.',
     items: [
@@ -80,7 +80,7 @@ const DOMAINS: DomainSpec[] = [
     id: 'devops',
     index: '05',
     label: 'DevOps',
-    headline: 'Versionamento limpo e publicação controlada.',
+    headline: 'Git e publicação dos projetos.',
     plainSummary:
       'Organiza as versões do código e permite publicar atualizações com segurança sem tirar o site do ar.',
     items: [
@@ -94,7 +94,7 @@ const DOMAINS: DomainSpec[] = [
     id: 'automacao',
     index: '06',
     label: 'Automação',
-    headline: 'Qualidade validada por testes automatizados e ferramentas reais.',
+    headline: 'Testes automatizados.',
     plainSummary:
       'Testa os fluxos do site automaticamente antes de publicar, evitando falhas inesperadas para quem usa.',
     items: [
@@ -108,7 +108,7 @@ const DOMAINS: DomainSpec[] = [
     id: 'ia',
     index: '07',
     label: 'Inteligência Artificial',
-    headline: 'Orquestração de agentes, Structured Outputs e memória persistente.',
+    headline: 'Agentes de IA e a API do Gemini.',
     plainSummary:
       'Usa inteligência artificial para organizar informações e apoiar tarefas repetitivas com revisão humana.',
     items: [
@@ -163,13 +163,11 @@ export function TechConstellationSection() {
               03 · Competências e Tecnologias
             </p>
             <h2 className="font-display mt-3 text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
-              Domínios técnicos organizados por{' '}
-              <em className="text-[var(--accent-editorial)] italic">contexto</em>.
+              O que eu uso e onde usei.
             </h2>
           </div>
           <p className="max-w-sm text-xs leading-relaxed text-[var(--text-muted)]">
-            Sem barras artificiais de domínio. Cada tecnologia aparece vinculada ao papel real que
-            desempenha nos projetos.
+            Cada tecnologia aparece com o uso que fiz dela.
           </p>
         </div>
 

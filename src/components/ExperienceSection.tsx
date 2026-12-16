@@ -82,9 +82,7 @@ export function ExperienceSection() {
             06 · Experiência e Formação
           </p>
           <h2 className="font-display mt-3 text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
-            Trajetória construída entre{' '}
-            <em className="text-[var(--accent-editorial)] italic">suporte</em>, produto e estudo
-            contínuo.
+            Experiência e formação.
           </h2>
         </div>
 

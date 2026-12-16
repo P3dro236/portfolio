@@ -5,7 +5,7 @@ const NAV_ITEMS = [
   { id: 'sobre', label: 'Sobre' },
   { id: 'competencias', label: 'Competências' },
   { id: 'projetos', label: 'Projetos' },
-  { id: 'demo-stage', label: 'IA Agêntica' },
+  { id: 'demo-stage', label: 'Demo de IA' },
   { id: 'experiencia', label: 'Trajetória' },
   { id: 'contato', label: 'Contato' },
 ];

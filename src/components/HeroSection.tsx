@@ -21,15 +21,12 @@ export function HeroSection() {
           {/* Primary Focus: Left-aligned editorial typography */}
           <div className="lg:col-span-8">
             <h1 className="font-display editorial-enter text-[clamp(2.65rem,6.1vw,5.25rem)] leading-[1.02] font-light tracking-[-0.025em] text-[var(--text-primary)]">
-              Interfaces web com precisão técnica e calma estrutural.
+              Desenvolvedor front-end júnior. Construo interfaces com React.
             </h1>
 
             <p className="editorial-enter-delay-1 mt-7 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-              Crio sites, sistemas web e ferramentas práticas para facilitar o dia a dia de pessoas e
-              empresas — da página de apresentação ao aplicativo de trabalho. Estudante de Análise e
-              Desenvolvimento de Sistemas na Uniube (2º sem.) e Jovem Aprendiz em Suporte de TI,
-              trabalho com JavaScript (ES6+), React, Tailwind CSS, Node.js e PostgreSQL — sustentados
-              por testes reais e fluxos documentados.
+              Estudo Análise e Desenvolvimento de Sistemas na Uniube (2º semestre) e sou Jovem
+              Aprendiz em Suporte de TI. Nos projetos, uso React, Tailwind, Node.js e PostgreSQL.
             </p>
 
             <div className="editorial-enter-delay-2 mt-9 flex flex-wrap items-center gap-3">
@@ -47,7 +44,7 @@ export function HeroSection() {
                 href="#demo-stage"
                 className="inline-flex min-h-[46px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-[border-color,transform] duration-200 ease-out hover:border-[var(--accent)] active:scale-[0.97]"
               >
-                Ver simulação de IA
+                Ver a demonstração
               </a>
             </div>
 
