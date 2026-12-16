@@ -12,9 +12,9 @@ Tornar o 4º projeto do portfólio (**Chatbot de Tarefas**, baseado no repositó
    - Extrator determinístico em PT-BR com suporte a datas relativas/explícitas, tipos, matérias, notas, observações e fluxo de 2–3 turnos.
 2. **Grafo de Fluxo Vivo + Simulador WhatsApp:**
    - `src/components/ChatbotFlowGraph.tsx`: grafo SVG interativo com os 9 módulos reais do backend (`WhatsApp`, `Controller.js`, `Auth Admin`, `PostgreSQL`, `Messages_Repo`, `Memória`, `Service + Gemini`, `Fallback`, `Zod Schema`), ramificações animadas por estado e nós clicáveis/acessíveis por teclado.
-   - `src/components/ChatbotDemoPanel.tsx`: chat estilo WhatsApp com input livre, 7 atalhos rápidos, toggle `Simular 503 (Fallback)`, botão `Resetar`, inspetor em abas WAI-ARIA (`Nó & Payload`, `Tabela task`, `Memória`) e abas mobile (`Chat WhatsApp` / `Fluxo Backend`).
+   - `src/components/ChatbotDemoPanel.tsx`: chat estilizado no padrão **WhatsApp Dark Mode** (`#0b141a` com papel de parede geométrico SVG inline, cabeçalho `#202c33`, pílula `HOJE`, balões `#202c33`/`#005c4b` com rabicho, double-check `#53bdeb` e botão circular `#00a884`), input livre, 7 atalhos rápidos, toggle `Simular 503 (Fallback)`, botão `Resetar`, inspetor em abas WAI-ARIA (`Nó & Payload`, `Tabela task`, `Memória`) e abas mobile (`Chat WhatsApp` / `Fluxo Backend`).
 3. **Integração no Portfólio:**
-   - `ProjectsSection.tsx`, `ProjectFullscreenModal.tsx` (focus trap com `input`/`textarea`), `src/index.css` (compactação em paisagem curta), poster real `public/previews/chatbot-tarefas-poster.png` e testes integrados em `PortfolioSections.test.tsx`.
+   - `ProjectsSection.tsx` (carregamento imediato do poster ativo), `ProjectFullscreenModal.tsx` (focus trap com `input`/`textarea`), `src/index.css` (`.wa-chat-wallpaper` + compactação em paisagem curta), poster real recortado `public/previews/chatbot-tarefas-poster.png` (`1024×530`, sem barra do modal) e testes integrados em `PortfolioSections.test.tsx`.
 
 ## Estado Atual
 - **Validações:** `typecheck`, `lint`, `test` (11 arquivos / 48 testes) e `build` verdes.

@@ -11,7 +11,49 @@ import type {
 } from '../chatbot/types';
 import { prefersReducedMotion } from '../utils/viewport';
 import { ChatbotFlowGraph, FLOW_NODES } from './ChatbotFlowGraph';
-import { ArrowUpIcon, ReloadIcon } from './Icons';
+import { ReloadIcon } from './Icons';
+
+function WhatsAppDoubleCheck() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 11"
+      className="h-[11px] w-[15px] shrink-0 text-[#53bdeb]"
+      fill="none"
+    >
+      <path
+        d="M1.5 6.2 4.3 9 10.2 2.4M6 6.2 8.8 9 14.7 2.4"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function WhatsAppSendIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+      <path d="M3.4 20.4 20.85 12.92a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61a.99.99 0 0 0 1.39.91Z" />
+    </svg>
+  );
+}
+
+function WhatsAppBotAvatar() {
+  return (
+    <span
+      aria-hidden="true"
+      className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-[#0b141a]"
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
+        <rect x="4.5" y="7" width="15" height="11" rx="3" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M12 3.5V7M9.5 12.2h.01M14.5 12.2h.01M9.5 15.2h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+      <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-[#202c33] bg-[#25d366]" />
+    </span>
+  );
+}
 
 const QUICK_PROMPTS: { label: string; text: string; hint: string }[] = [
   {
@@ -81,7 +123,7 @@ function renderFormattedWhatsAppText(text: string) {
       <span key={`${lineIdx}-${line}`}>
         {parts.map((part, idx) =>
           part.startsWith('*') && part.endsWith('*') && part.length > 2 ? (
-            <strong key={idx} className="font-semibold text-[var(--text-primary)]">
+            <strong key={idx} className="font-semibold text-[#e9edef]">
               {part.slice(1, -1)}
             </strong>
           ) : (
@@ -340,30 +382,23 @@ export function ChatbotDemoPanel() {
 
       {/* Main Split Workspace */}
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(320px,42%)_minmax(0,58%)]">
-        {/* LEFT: WhatsApp Conversation Simulator */}
+        {/* LEFT: Authentic WhatsApp Dark Mode Conversation Simulator */}
         <section
           id="chatbot-tabpanel-chat"
           aria-label="Simulador de conversa WhatsApp"
-          className={`min-h-0 flex-col border-r border-[var(--border-hairline)] bg-[#0f1311] lg:flex ${
+          className={`min-h-0 flex-col border-r border-[#222e35] bg-[#0b141a] lg:flex ${
             mobileTab === 'chat' ? 'flex' : 'hidden'
           }`}
         >
-          {/* WhatsApp Chat Top Bar */}
-          <div className="chatbot-landscape-compact flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[#141a16] px-4 py-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--accent-done)]/40 bg-[#18241c] font-mono text-[11px] font-semibold text-[var(--accent-done)]"
-              >
-                BT
-              </span>
+          {/* WhatsApp Dark Top Bar */}
+          <div className="chatbot-landscape-compact flex shrink-0 items-center justify-between gap-2 border-b border-[#222e35] bg-[#202c33] px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-3">
+              <WhatsAppBotAvatar />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                <p className="truncate text-[14px] font-medium leading-tight text-[#e9edef]">
                   Chatbot de Tarefas
                 </p>
-                <p className="truncate font-mono text-[10px] text-[var(--accent-done)]">
-                  sandbox local · online
-                </p>
+                <p className="truncate text-[11px] text-[#00a884]">online · sandbox local</p>
               </div>
             </div>
 
@@ -371,19 +406,25 @@ export function ChatbotDemoPanel() {
               type="button"
               data-testid="chatbot-reset-button"
               onClick={handleReset}
-              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#2f3d45] bg-[#111b21] px-3 py-1 text-[11px] font-medium text-[#aebac1] transition-colors hover:border-[#00a884]/60 hover:text-[#e9edef]"
             >
               <ReloadIcon className="h-3.5 w-3.5" />
               <span>Resetar</span>
             </button>
           </div>
 
-          {/* Message List */}
+          {/* WhatsApp Wallpaper + Message Bubbles */}
           <div
             data-testid="chatbot-message-list"
             aria-live="polite"
-            className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 py-4 sm:px-4"
+            className="wa-chat-wallpaper min-h-0 flex-1 space-y-2 overflow-y-auto px-3.5 py-3.5 sm:px-4"
           >
+            <div className="mb-2 flex justify-center">
+              <span className="rounded-md bg-[#182229] px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#8696a0] shadow-xs">
+                Hoje
+              </span>
+            </div>
+
             {messages.map((msg) => {
               const isUser = msg.sender === 'user';
               const isSelectedTrace = Boolean(msg.traceId && msg.traceId === activeTraceId);
@@ -391,17 +432,38 @@ export function ChatbotDemoPanel() {
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
+                  className={`flex ${isUser ? 'justify-end pl-6' : 'justify-start pr-6'}`}
                 >
                   <div
-                    className={`max-w-[88%] rounded-lg border px-3 py-2 text-xs leading-relaxed sm:text-[13px] ${
+                    className={`relative max-w-[88%] rounded-lg px-3 pt-2 pb-1.5 text-[13px] leading-[1.42] shadow-xs ${
                       isUser
-                        ? 'border-[#2f523c] bg-[#162b1f] text-[var(--text-primary)]'
-                        : 'border-[var(--border-hairline)] bg-[#171a18] text-[var(--text-secondary)]'
+                        ? 'rounded-tr-none bg-[#005c4b] text-[#e9edef]'
+                        : 'rounded-tl-none bg-[#202c33] text-[#e9edef]'
                     }`}
                   >
+                    {/* Classic WhatsApp corner tail */}
+                    {isUser ? (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 8 13"
+                        className="pointer-events-none absolute top-0 -right-[7px] h-[13px] w-[8px] text-[#005c4b]"
+                        fill="currentColor"
+                      >
+                        <path d="M0 0h7.2c.7 0 1 .8.5 1.3L0 11.5V0Z" />
+                      </svg>
+                    ) : (
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 8 13"
+                        className="pointer-events-none absolute top-0 -left-[7px] h-[13px] w-[8px] text-[#202c33]"
+                        fill="currentColor"
+                      >
+                        <path d="M8 0H.8C.1 0-.2.8.3 1.3L8 11.5V0Z" />
+                      </svg>
+                    )}
+
                     <p className="break-words">{renderFormattedWhatsAppText(msg.text)}</p>
-                    <div className="mt-1.5 flex items-center justify-end gap-2 font-mono text-[10px] text-[var(--text-muted)]">
+                    <div className="mt-1 flex items-center justify-end gap-1.5 text-[10.5px]">
                       {!isUser && msg.traceId && (
                         <button
                           type="button"
@@ -409,14 +471,19 @@ export function ChatbotDemoPanel() {
                             setActiveTraceId(msg.traceId ?? null);
                             setMobileTab('flow');
                           }}
-                          className={`cursor-pointer underline decoration-dotted underline-offset-2 transition-colors hover:text-[var(--accent)] ${
-                            isSelectedTrace ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                          className={`mr-auto cursor-pointer font-mono text-[10px] underline decoration-dotted underline-offset-2 transition-colors hover:text-[#00a884] ${
+                            isSelectedTrace ? 'text-[#53bdeb]' : 'text-[#8696a0]'
                           }`}
                         >
                           ver fluxo
                         </button>
                       )}
-                      <span className="tabular-nums">{msg.timestamp}</span>
+                      <span
+                        className={`tabular-nums ${isUser ? 'text-[#9ec7bd]' : 'text-[#8696a0]'}`}
+                      >
+                        {msg.timestamp}
+                      </span>
+                      {isUser && <WhatsAppDoubleCheck />}
                     </div>
                   </div>
                 </div>
@@ -425,9 +492,9 @@ export function ChatbotDemoPanel() {
             <div ref={chatEndRef} />
           </div>
 
-          {/* Quick Prompt Chips (horizontal scroll strip < 1024px so landscape keeps chat height) */}
-          <div className="chatbot-landscape-compact shrink-0 border-t border-[var(--border-hairline)] bg-[#111512] px-3 py-2">
-            <p className="chatbot-landscape-hide mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+          {/* Quick Prompt Pills (horizontal scroll strip < 1024px so landscape keeps chat height) */}
+          <div className="chatbot-landscape-compact shrink-0 border-t border-[#222e35] bg-[#111b21] px-3 py-2">
+            <p className="chatbot-landscape-hide mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8696a0]">
               Atalhos de teste rápido
             </p>
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5 lg:flex-wrap">
@@ -437,7 +504,7 @@ export function ChatbotDemoPanel() {
                   type="button"
                   title={chip.hint}
                   onClick={() => sendMessage(chip.text)}
-                  className="min-h-[36px] shrink-0 cursor-pointer rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
+                  className="min-h-[34px] shrink-0 cursor-pointer rounded-full border border-[#2a3942] bg-[#202c33] px-3 py-1 text-[11px] font-medium text-[#d1d7db] transition-colors hover:border-[#00a884] hover:text-[#e9edef]"
                 >
                   {chip.label}
                 </button>
@@ -445,13 +512,13 @@ export function ChatbotDemoPanel() {
             </div>
           </div>
 
-          {/* Message Input Form */}
+          {/* WhatsApp Dark Composer Bar */}
           <form
             onSubmit={(event) => {
               event.preventDefault();
               sendMessage(inputText);
             }}
-            className="chatbot-landscape-compact flex shrink-0 items-center gap-2 border-t border-[var(--border-hairline)] bg-[#141916] px-3 py-2.5"
+            className="chatbot-landscape-compact flex shrink-0 items-center gap-2 border-t border-[#222e35] bg-[#202c33] px-3 py-2"
           >
             <label htmlFor="chatbot-demo-input" className="sr-only">
               Mensagem para o Chatbot de Tarefas
@@ -462,17 +529,17 @@ export function ChatbotDemoPanel() {
               type="text"
               value={inputText}
               onChange={(event) => setInputText(event.target.value)}
-              placeholder='Ex.: "Prova de Redes sexta valendo 10 pontos" ou "todas"'
-              className="min-h-[44px] min-w-0 flex-1 rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none sm:text-sm"
+              placeholder='Digite uma mensagem (ex.: "Prova de Cálculo amanhã" ou "todas")'
+              className="min-h-[42px] min-w-0 flex-1 rounded-full border border-transparent bg-[#2a3942] px-4 text-[13px] text-[#e9edef] placeholder:text-[#8696a0] focus:border-[#00a884]/60 focus:outline-none"
             />
             <button
               type="submit"
               data-testid="chatbot-demo-send"
               aria-label="Enviar mensagem no simulador"
               disabled={!inputText.trim()}
-              className="inline-flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-md bg-[var(--accent)] text-[#0e0f0e] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-11 min-h-[44px] w-11 min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#00a884] text-[#0b141a] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-[#2a3942] disabled:text-[#8696a0]"
             >
-              <ArrowUpIcon className="h-4 w-4" />
+              <WhatsAppSendIcon />
             </button>
           </form>
         </section>

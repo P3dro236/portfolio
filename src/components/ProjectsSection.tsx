@@ -505,7 +505,6 @@ export function ProjectsSection() {
                 <img
                   src={current.posterUrl}
                   alt={`Captura real da interface de ${current.title}`}
-                  loading={activeIndex === 0 ? 'eager' : 'lazy'}
                   decoding="async"
                   className="h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.012]"
                 />
