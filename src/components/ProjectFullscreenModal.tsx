@@ -33,9 +33,7 @@ export interface RealProject {
     eyebrow?: string;
     heading?: string;
     environment: string;
-    expectedAssets?: string;
     instructions: string;
-    privacyNote?: string;
     steps?: { step: string; title: string; detail: string }[];
   };
 }
@@ -106,12 +104,6 @@ export function ProjectArchitectureOverview({
         <p className="mt-4 border-l-2 border-[var(--border-strong)] pl-3 text-xs leading-relaxed text-[var(--text-primary)]">
           {project.results}
         </p>
-
-        {project.mediaSlot?.privacyNote && (
-          <p className="mt-3 rounded-sm border border-[var(--accent-warn)]/30 bg-[var(--accent-warn)]/10 px-3 py-2 text-xs text-[var(--text-primary)]">
-            {project.mediaSlot.privacyNote}
-          </p>
-        )}
       </div>
 
       <div

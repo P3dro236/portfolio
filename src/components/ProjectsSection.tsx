@@ -20,7 +20,7 @@ const REAL_PROJECTS: RealProject[] = [
     index: '01',
     title: 'Tonebase (MG Control)',
     subtitle: 'Plataforma web e desktop para a pedaleira NUX MG-300',
-    status: 'Em produção desde 12/2026 · VPS própria',
+    status: 'No ar desde 12/2026',
     built:
       'Plataforma para controle e gerenciamento da pedaleira NUX MG-300, estruturada em monorepo com fluxo de staging e produção.',
     problem:
@@ -31,7 +31,7 @@ const REAL_PROJECTS: RealProject[] = [
     challenges:
       'Integrar testes no hardware físico com pipeline de staging/produção e controle de aprovação.',
     results:
-      'Publicado em produção desde 12/2026 em VPS Linux própria, com painel administrativo restrito separado da área pública.',
+      'No ar desde 12/2026, com painel administrativo restrito, separado da área pública.',
     liveUrl: 'https://tonebase.tech/pt/',
     embedUrl: 'https://tonebase.tech/pt/',
     previewType: 'iframe',
@@ -60,6 +60,7 @@ const REAL_PROJECTS: RealProject[] = [
     previewType: 'iframe',
     posterUrl: '/previews/paulam-poster.png',
   },
+  // Privacidade (blocoDeNotasVivo): gravar somente com dados 100% fictícios, sem dados de clientes e sem telas do SAP.
   {
     id: 'bloco-de-notas-vivo',
     index: '03',
@@ -224,10 +225,10 @@ export function ProjectsSection() {
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              04 / 07 · Projetos Reais
+              04 / 07 · Projetos
             </p>
             <h2 className="font-display mt-3 text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
-              Sistemas publicados, locais e desktop em uso real.
+              Projetos que eu construí.
             </h2>
           </div>
           <span className="tabular-nums font-mono text-xs text-[var(--text-muted)]">
@@ -453,7 +454,7 @@ export function ProjectsSection() {
                     soundEnabled ? 'bg-[var(--accent)]' : 'bg-[var(--text-muted)]'
                   }`}
                 />
-                <span>Som tátil: {soundEnabled ? 'On' : 'Off'}</span>
+                <span>Som: {soundEnabled ? 'ligado' : 'desligado'}</span>
               </button>
             )}
           </div>
@@ -488,7 +489,7 @@ export function ProjectsSection() {
                   ? 'Abrir app interativo'
                   : current.previewType === 'iframe'
                     ? 'Ver em tela cheia'
-                    : 'Ver detalhes / mídia'}
+                    : 'Ver detalhes'}
               </span>
               <span aria-hidden="true">↗</span>
             </button>
