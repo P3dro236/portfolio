@@ -81,7 +81,7 @@ describe('timeline state machine', () => {
 
   it('updates Markdown content, diffs, and execution table dynamically across phases', () => {
     const step3 = buildSnapshotAtStep(3);
-    const completed = buildSnapshotAtStep(TIMELINE_STEPS.length - 1, false, 'Prompt customizado');
+    const completed = buildSnapshotAtStep(TIMELINE_STEPS.length - 1, 'Prompt customizado');
 
     const earlyTasks = getFileContent('atelier-kova/TASKS.md', step3);
     const completedTasks = getFileContent('atelier-kova/TASKS.md', completed);

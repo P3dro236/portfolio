@@ -1,12 +1,5 @@
 import { useEffect } from 'react';
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /**
  * Preserves native browser wheel/touch scrolling (no passive:false wheel hijacking)
  * while giving in-page hash anchors smooth scrolling with sticky header offset.
@@ -49,7 +42,7 @@ export function useSmoothScroll(): void {
 
       window.scrollTo({
         top: targetTop,
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        behavior: 'smooth',
       });
 
       if (!targetEl.hasAttribute('tabindex')) {

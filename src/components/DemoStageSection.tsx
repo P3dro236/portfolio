@@ -1,8 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  prefersReducedMotion,
-  useSimulationTimeline,
-} from '../simulation/useSimulationTimeline';
+import { useSimulationTimeline } from '../simulation/useSimulationTimeline';
 import { AgentStatusBar } from './AgentStatusBar';
 import { AgentWorkspacePanel } from './AgentWorkspacePanel';
 import { FloatingPromptBox } from './FloatingPromptBox';
@@ -65,10 +62,6 @@ export function DemoStageSection() {
 
     const captured = preCompleteRectsRef.current;
     preCompleteRectsRef.current = null;
-
-    if (prefersReducedMotion()) {
-      return;
-    }
 
     const browserEl = browserWrapRef.current;
     const docsEl = docsWrapRef.current;
@@ -272,12 +265,6 @@ export function DemoStageSection() {
                 aria-label="Controles de reprodução da simulação"
                 className="flex flex-wrap items-center gap-1.5"
               >
-                {snapshot.reducedMotion && !isCompleted && (
-                  <span className="hidden rounded border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-1 text-[10px] text-[var(--text-secondary)] sm:inline-block">
-                    Avanço manual (Movimento reduzido)
-                  </span>
-                )}
-
                 <button
                   type="button"
                   data-testid="demo-prev-step"

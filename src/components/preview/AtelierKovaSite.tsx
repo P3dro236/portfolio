@@ -208,10 +208,7 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
         const parentRect = parent.getBoundingClientRect();
         const targetRect = target.getBoundingClientRect();
         const nextTop = parent.scrollTop + (targetRect.top - parentRect.top) - 8;
-        const prefersReduced =
-          typeof window.matchMedia === 'function' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        parent.scrollTo({ top: Math.max(0, nextTop), behavior: prefersReduced ? 'auto' : 'smooth' });
+        parent.scrollTo({ top: Math.max(0, nextTop), behavior: 'smooth' });
         return;
       }
       parent = parent.parentElement;

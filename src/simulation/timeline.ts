@@ -1028,10 +1028,7 @@ function summarizeFiles(fileStatuses: Record<string, FileStatus>): {
   return { touchedFileCount, hasLiveFileActivity };
 }
 
-export function createInitialSnapshot(
-  reducedMotion = false,
-  submittedPrompt = DEMO_PROMPT,
-): SimulationSnapshot {
+export function createInitialSnapshot(submittedPrompt = DEMO_PROMPT): SimulationSnapshot {
   const fileStatuses = { ...INITIAL_FILE_STATUSES };
   return {
     phase: 'waiting',
@@ -1069,15 +1066,11 @@ export function createInitialSnapshot(
     touchedFileCount: 0,
     hasLiveFileActivity: false,
     logEntries: [],
-    reducedMotion,
   };
 }
 
-export function createSendingSnapshot(
-  reducedMotion = false,
-  submittedPrompt = DEMO_PROMPT,
-): SimulationSnapshot {
-  const base = createInitialSnapshot(reducedMotion, submittedPrompt);
+export function createSendingSnapshot(submittedPrompt = DEMO_PROMPT): SimulationSnapshot {
+  const base = createInitialSnapshot(submittedPrompt);
   return {
     ...base,
     phase: 'prompt_sending',
@@ -1094,12 +1087,8 @@ export function createSendingSnapshot(
   };
 }
 
-export function computeWriteRatio(
-  stepIndex: number,
-  stepElapsedMs: number,
-  reducedMotion: boolean,
-): number {
-  if (reducedMotion || stepIndex < 0) return 1;
+export function computeWriteRatio(stepIndex: number, stepElapsedMs: number): number {
+  if (stepIndex < 0) return 1;
   const clamped = Math.min(stepIndex, TIMELINE_STEPS.length - 1);
   const step = TIMELINE_STEPS[clamped];
   if (step.phase === 'completed' || step.writeMs <= 0) return 1;
@@ -1108,7 +1097,6 @@ export function computeWriteRatio(
 
 export function buildSnapshotAtStep(
   stepIndex: number,
-  reducedMotion = false,
   submittedPrompt = DEMO_PROMPT,
   options?: {
     stepElapsedMs?: number;
@@ -1117,7 +1105,7 @@ export function buildSnapshotAtStep(
   },
 ): SimulationSnapshot {
   if (stepIndex < 0) {
-    return createInitialSnapshot(reducedMotion, submittedPrompt);
+    return createInitialSnapshot(submittedPrompt);
   }
 
   const clampedIndex = Math.min(stepIndex, TIMELINE_STEPS.length - 1);
@@ -1140,7 +1128,7 @@ export function buildSnapshotAtStep(
   const stepElapsedMs = options?.stepElapsedMs ?? current.durationMs;
   const isPaused = options?.isPaused ?? false;
   const speed = options?.speed ?? DEFAULT_SIMULATION_SPEED;
-  const writeRatio = computeWriteRatio(clampedIndex, stepElapsedMs, reducedMotion);
+  const writeRatio = computeWriteRatio(clampedIndex, stepElapsedMs);
   const { touchedFileCount, hasLiveFileActivity } = summarizeFiles(mergedFiles);
 
   return {
@@ -1172,6 +1160,5 @@ export function buildSnapshotAtStep(
     touchedFileCount,
     hasLiveFileActivity,
     logEntries,
-    reducedMotion,
   };
 }

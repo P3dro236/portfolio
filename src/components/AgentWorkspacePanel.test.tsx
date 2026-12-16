@@ -52,10 +52,10 @@ describe('AgentWorkspacePanel', () => {
     const planIdx = TIMELINE_STEPS.findIndex(
       (s) => s.activeFileHint === 'atelier-kova/PLAN.md',
     );
-    const partialSnap = buildSnapshotAtStep(planIdx, false, undefined, {
+    const partialSnap = buildSnapshotAtStep(planIdx, undefined, {
       stepElapsedMs: 600,
     });
-    const fullSnap = buildSnapshotAtStep(planIdx, false, undefined, {
+    const fullSnap = buildSnapshotAtStep(planIdx, undefined, {
       stepElapsedMs: TIMELINE_STEPS[planIdx].writeMs,
     });
 

@@ -9,13 +9,14 @@ import { TechConstellationSection } from './TechConstellationSection';
 describe('Portfolio editorial sections', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  it('ignores normal mouse click on fine-pointer desktop and displays 0.4s dwell guidance', () => {
+  it('ignores normal mouse click on fine-pointer desktop and displays 0.4s dwell guidance even with OS reduced motion', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
-        matches: query === '(pointer: fine)',
+        matches: query === '(pointer: fine)' || query === '(prefers-reduced-motion: reduce)',
         media: query,
         onchange: null,
         addListener: vi.fn(),

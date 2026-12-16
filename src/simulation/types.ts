@@ -117,5 +117,4 @@ export interface SimulationSnapshot {
   touchedFileCount: number;
   hasLiveFileActivity: boolean;
   logEntries: ExecutionLogEntry[];
-  reducedMotion: boolean;
 }

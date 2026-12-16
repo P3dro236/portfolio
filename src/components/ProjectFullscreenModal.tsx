@@ -36,13 +36,9 @@ interface ProjectFullscreenModalProps {
   onClose: () => void;
 }
 
-function prefersReducedMotionOrCompact(): boolean {
+function isCompactViewport(): boolean {
   if (typeof window === 'undefined') return true;
-  const reduced =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const compact = window.innerWidth < 768;
-  return reduced || compact;
+  return window.innerWidth < 768;
 }
 
 export function ProjectFullscreenModal({
@@ -55,6 +51,7 @@ export function ProjectFullscreenModal({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const pushedHistoryRef = useRef(false);
   const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeFailed, setIframeFailed] = useState(false);
@@ -81,7 +78,11 @@ export function ProjectFullscreenModal({
         window.history.back();
       }
 
-      if (originRect && !prefersReducedMotionOrCompact() && window.innerWidth > 0 && window.innerHeight > 0) {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+
+      if (originRect && !isCompactViewport() && window.innerWidth > 0 && window.innerHeight > 0) {
         const sx = Math.max(0.1, originRect.width / window.innerWidth);
         const sy = Math.max(0.1, originRect.height / window.innerHeight);
         setFlipStyle({
@@ -90,13 +91,13 @@ export function ProjectFullscreenModal({
           opacity: 0,
           transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out',
         });
-        window.setTimeout(finishClose, 260);
+        closeTimerRef.current = window.setTimeout(finishClose, 260);
       } else {
         setFlipStyle({
           opacity: 0,
           transition: 'opacity 150ms ease-out',
         });
-        window.setTimeout(finishClose, 150);
+        closeTimerRef.current = window.setTimeout(finishClose, 150);
       }
     },
     [finishClose, originRect],
@@ -119,7 +120,7 @@ export function ProjectFullscreenModal({
 
     let raf1 = 0;
     let raf2 = 0;
-    if (originRect && !prefersReducedMotionOrCompact() && window.innerWidth > 0 && window.innerHeight > 0) {
+    if (originRect && !isCompactViewport() && window.innerWidth > 0 && window.innerHeight > 0) {
       const sx = Math.max(0.1, originRect.width / window.innerWidth);
       const sy = Math.max(0.1, originRect.height / window.innerHeight);
       setFlipStyle({
@@ -161,6 +162,10 @@ export function ProjectFullscreenModal({
     return () => {
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);

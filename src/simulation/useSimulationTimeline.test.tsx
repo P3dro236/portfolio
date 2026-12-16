@@ -92,7 +92,7 @@ describe('useSimulationTimeline', () => {
     expect(result.current.snapshot.isBrowserExpanded).toBe(false);
   });
 
-  it('supports pause, step navigation, default 3x speed, skipToEnd, and manual-step under prefers-reduced-motion', () => {
+  it('supports pause, step navigation, default 3x speed, skipToEnd, and stays animated even under OS reduced motion', () => {
     const el = document.createElement('section');
     const ref = { current: el };
     const onBeforeComplete = vi.fn();
@@ -134,7 +134,7 @@ describe('useSimulationTimeline', () => {
     expect(result.current.snapshot.phase).toBe('completed');
     expect(result.current.snapshot.activeFileHint).toBe('atelier-kova/DELIVERY_SUMMARY.md');
 
-    // Reset and test prefers-reduced-motion: reduce
+    // Reset and verify OS prefers-reduced-motion: reduce does NOT disable auto-play or progressive typing
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query === '(prefers-reduced-motion: reduce)',
       media: query,
@@ -153,19 +153,18 @@ describe('useSimulationTimeline', () => {
       result.current.submitPrompt();
     });
     act(() => {
-      vi.advanceTimersByTime(150);
+      vi.advanceTimersByTime(SEND_ANIMATION_MS);
     });
 
-    expect(result.current.snapshot.reducedMotion).toBe(true);
-    expect(result.current.snapshot.isPaused).toBe(true);
-    expect(result.current.snapshot.writeRatio).toBe(1);
+    expect(result.current.snapshot.isPaused).toBe(false);
+    expect(result.current.snapshot.writeRatio).toBeLessThan(1);
     expect(result.current.snapshot.stepIndex).toBe(0);
 
-    // Must not auto-advance under reduced motion
+    // Must continue auto-advancing at 3x speed regardless of OS reduced-motion setting
     act(() => {
-      vi.advanceTimersByTime(15000);
+      vi.advanceTimersByTime(2000);
     });
-    expect(result.current.snapshot.stepIndex).toBe(0);
+    expect(result.current.snapshot.stepIndex).toBeGreaterThan(0);
   });
 
   it('preserves remaining hold time when paused and resumed during reading pause', () => {

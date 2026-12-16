@@ -21,13 +21,11 @@ interface CommitRipple {
   y: number;
 }
 
-function isFinePointerWithoutReducedMotion(): boolean {
+function isFinePointer(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
   }
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const finePointer = window.matchMedia('(pointer: fine)').matches;
-  return !reduced && finePointer;
+  return window.matchMedia('(pointer: fine)').matches;
 }
 
 function playSynthesizedTick(ctxRef: React.MutableRefObject<AudioContext | null>, kind: TactileSoundKind) {
@@ -115,7 +113,7 @@ export function useMagneticDwell({
   const [rejectedIndex, setRejectedIndex] = useState<number | null>(null);
   const [commitRipple, setCommitRipple] = useState<CommitRipple | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [isMagneticEnabled] = useState(isFinePointerWithoutReducedMotion);
+  const [isMagneticEnabled] = useState(isFinePointer);
 
   const pointerRef = useRef({ x: 0, y: 0, inside: false });
   const lastPointerTypeRef = useRef<string>('mouse');

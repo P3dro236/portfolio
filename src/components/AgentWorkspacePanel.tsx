@@ -200,10 +200,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
   );
 
   const shouldTypeProgressively =
-    autoFollow &&
-    !snapshot.reducedMotion &&
-    snapshot.phase !== 'completed' &&
-    snapshot.writeRatio < 1;
+    autoFollow && snapshot.phase !== 'completed' && snapshot.writeRatio < 1;
 
   const displayedContent = useMemo(
     () =>
@@ -240,7 +237,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
     lastStepRef.current = snapshot.stepIndex;
     lastDisplayedContentRef.current = displayedContent;
 
-    if (!el || !autoFollow || snapshot.reducedMotion) return;
+    if (!el || !autoFollow) return;
 
     if (snapshot.phase === 'completed') {
       el.scrollTop = 0;
@@ -252,7 +249,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
         el.scrollTop = el.scrollHeight;
       }
     }
-  }, [autoFollow, snapshot.stepIndex, snapshot.phase, snapshot.reducedMotion, displayedContent]);
+  }, [autoFollow, snapshot.stepIndex, snapshot.phase, displayedContent]);
 
   const handleUserScrollIntent = () => {
     if (autoFollow) {

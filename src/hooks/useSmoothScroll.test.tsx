@@ -44,7 +44,7 @@ describe('useSmoothScroll', () => {
     expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
   });
 
-  it('uses instant anchor scrolling when prefers-reduced-motion is enabled', () => {
+  it('keeps smooth anchor scrolling active even when OS prefers-reduced-motion is enabled', () => {
     const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     vi.stubGlobal(
       'matchMedia',
@@ -62,6 +62,6 @@ describe('useSmoothScroll', () => {
 
     render(<SmoothScrollHarness />);
     fireEvent.click(screen.getByRole('link', { name: 'Ir para destino' }));
-    expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
+    expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
   });
 });

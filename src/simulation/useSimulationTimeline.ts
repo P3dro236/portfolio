@@ -14,13 +14,6 @@ import { DEMO_PROMPT, preloadWorkspaceDocs } from './workspaceData';
 
 const WRITE_TICK_MS = 90;
 
-export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 export interface UseSimulationTimelineResult {
   snapshot: SimulationSnapshot;
   submitPrompt: (promptText?: string) => void;
@@ -35,9 +28,7 @@ export function useSimulationTimeline(
   sectionRef: RefObject<HTMLElement | null>,
   onBeforeComplete?: () => void,
 ): UseSimulationTimelineResult {
-  const [snapshot, setSnapshot] = useState<SimulationSnapshot>(() =>
-    createInitialSnapshot(prefersReducedMotion()),
-  );
+  const [snapshot, setSnapshot] = useState<SimulationSnapshot>(() => createInitialSnapshot());
 
   const hasSubmittedRef = useRef(false);
   const sendTimerRef = useRef<number | null>(null);
@@ -101,9 +92,7 @@ export function useSimulationTimeline(
         if (entry.isIntersecting) {
           void preloadWorkspaceDocs();
           setSnapshot((prev) =>
-            prev.phase === 'waiting'
-              ? { ...prev, phase: 'prompt_ready', reducedMotion: prefersReducedMotion() }
-              : prev,
+            prev.phase === 'waiting' ? { ...prev, phase: 'prompt_ready' } : prev,
           );
         }
       },
@@ -159,8 +148,7 @@ export function useSimulationTimeline(
           if (nextIdx >= TIMELINE_STEPS.length) {
             return prev;
           }
-          const reduced = prefersReducedMotion();
-          return buildSnapshotAtStep(nextIdx, reduced, prev.submittedPrompt, {
+          return buildSnapshotAtStep(nextIdx, prev.submittedPrompt, {
             stepElapsedMs: 0,
             isPaused: nextIdx === TIMELINE_STEPS.length - 1,
             speed: prev.speed,
@@ -207,19 +195,16 @@ export function useSimulationTimeline(
           if (nextIdx >= TIMELINE_STEPS.length) {
             return prev;
           }
-          const reduced = prefersReducedMotion();
-          return buildSnapshotAtStep(nextIdx, reduced, prev.submittedPrompt, {
+          return buildSnapshotAtStep(nextIdx, prev.submittedPrompt, {
             stepElapsedMs: 0,
             isPaused: nextIdx === TIMELINE_STEPS.length - 1,
             speed: prev.speed,
           });
         }
 
-        const reduced = prefersReducedMotion();
-        const nextRatio = computeWriteRatio(prev.stepIndex, nextElapsed, reduced);
+        const nextRatio = computeWriteRatio(prev.stepIndex, nextElapsed);
         return {
           ...prev,
-          reducedMotion: reduced,
           stepElapsedMs: nextElapsed,
           writeRatio: nextRatio,
         };
@@ -240,22 +225,18 @@ export function useSimulationTimeline(
       void preloadWorkspaceDocs();
       const trimmed = promptText?.trim();
       const effectivePrompt = trimmed && trimmed.length > 0 ? trimmed : DEMO_PROMPT;
-      const reduced = prefersReducedMotion();
-      setSnapshot(createSendingSnapshot(reduced, effectivePrompt));
+      setSnapshot(createSendingSnapshot(effectivePrompt));
 
-      const sendDelay = reduced ? 120 : SEND_ANIMATION_MS;
       sendTimerRef.current = window.setTimeout(() => {
         if (!isMountedRef.current) return;
-        const currentReduced = prefersReducedMotion();
         setSnapshot(
-          buildSnapshotAtStep(0, currentReduced, effectivePrompt, {
-            stepElapsedMs: currentReduced ? TIMELINE_STEPS[0].durationMs : 0,
-            // Under prefers-reduced-motion, start in manual step mode without auto-advancing
-            isPaused: currentReduced,
+          buildSnapshotAtStep(0, effectivePrompt, {
+            stepElapsedMs: 0,
+            isPaused: false,
             speed: DEFAULT_SIMULATION_SPEED,
           }),
         );
-      }, sendDelay);
+      }, SEND_ANIMATION_MS);
     },
     [clearAllTimers],
   );
@@ -271,8 +252,7 @@ export function useSimulationTimeline(
     setSnapshot((prev) => {
       if (prev.stepIndex <= 0) return prev;
       const targetIdx = prev.stepIndex - 1;
-      const reduced = prefersReducedMotion();
-      return buildSnapshotAtStep(targetIdx, reduced, prev.submittedPrompt, {
+      return buildSnapshotAtStep(targetIdx, prev.submittedPrompt, {
         stepElapsedMs: TIMELINE_STEPS[targetIdx].writeMs,
         isPaused: prev.isPaused,
         speed: prev.speed,
@@ -290,11 +270,9 @@ export function useSimulationTimeline(
     setSnapshot((prev) => {
       if (prev.stepIndex < 0 || prev.stepIndex >= TIMELINE_STEPS.length - 1) return prev;
       const targetIdx = prev.stepIndex + 1;
-      const reduced = prefersReducedMotion();
       const isDone = targetIdx === TIMELINE_STEPS.length - 1;
-      return buildSnapshotAtStep(targetIdx, reduced, prev.submittedPrompt, {
-        stepElapsedMs:
-          prev.isPaused || reduced || isDone ? TIMELINE_STEPS[targetIdx].writeMs : 0,
+      return buildSnapshotAtStep(targetIdx, prev.submittedPrompt, {
+        stepElapsedMs: prev.isPaused || isDone ? TIMELINE_STEPS[targetIdx].writeMs : 0,
         isPaused: isDone ? true : prev.isPaused,
         speed: prev.speed,
       });
@@ -311,8 +289,7 @@ export function useSimulationTimeline(
     setSnapshot((prev) => {
       if (prev.stepIndex < 0 || prev.phase === 'completed') return prev;
       const lastIdx = TIMELINE_STEPS.length - 1;
-      const reduced = prefersReducedMotion();
-      return buildSnapshotAtStep(lastIdx, reduced, prev.submittedPrompt, {
+      return buildSnapshotAtStep(lastIdx, prev.submittedPrompt, {
         stepElapsedMs: TIMELINE_STEPS[lastIdx].durationMs,
         isPaused: true,
         speed: prev.speed,
@@ -323,7 +300,7 @@ export function useSimulationTimeline(
   const resetSimulation = useCallback(() => {
     clearAllTimers();
     hasSubmittedRef.current = false;
-    const initial = createInitialSnapshot(prefersReducedMotion());
+    const initial = createInitialSnapshot();
     setSnapshot({ ...initial, phase: 'prompt_ready' });
   }, [clearAllTimers]);
 

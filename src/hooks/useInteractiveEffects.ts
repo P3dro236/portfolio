@@ -1,24 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
-function isReducedMotionOrCoarse(): boolean {
+function isCoarsePointer(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return true;
   }
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const coarse = window.matchMedia('(pointer: coarse)').matches;
-  return reduced || coarse;
+  return window.matchMedia('(pointer: coarse)').matches;
 }
 
 export function useScrollReveal<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
-  const [isVisible, setIsVisible] = useState(() => {
-    if (typeof IntersectionObserver === 'undefined') return true;
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    }
-    return false;
-  });
+  const [isVisible, setIsVisible] = useState(() => typeof IntersectionObserver === 'undefined');
 
   useEffect(() => {
     const node = ref.current;
@@ -49,7 +41,7 @@ export function useMagneticButton<T extends HTMLElement>(strengthPx = 5) {
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<T>) => {
       const node = ref.current;
-      if (!node || isReducedMotionOrCoarse()) return;
+      if (!node || isCoarsePointer()) return;
 
       const rect = node.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;

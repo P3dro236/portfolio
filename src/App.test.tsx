@@ -100,7 +100,7 @@ describe('App integration flow', () => {
     expect(screen.getByTestId('demo-skip-end')).toBeDisabled();
   });
 
-  it('runs FLIP + clip-path Web Animations on completion, cancels on prevStep, and skips under reduced motion', () => {
+  it('runs FLIP + clip-path Web Animations on completion, cancels on prevStep, and keeps animations active under OS reduced motion', () => {
     const cancelSpy = vi.fn();
     const animateSpy = vi.fn(() => ({ cancel: cancelSpy }) as unknown as Animation);
     const originalAnimate = Element.prototype.animate;
@@ -166,7 +166,7 @@ describe('App integration flow', () => {
 
       unmount();
 
-      // Under prefers-reduced-motion: reduce, animate must NOT be called
+      // Even when OS prefers-reduced-motion: reduce is active, showcase animations still run
       animateSpy.mockClear();
       vi.stubGlobal('matchMedia', (query: string) => ({
         matches: query === '(prefers-reduced-motion: reduce)',
@@ -182,11 +182,11 @@ describe('App integration flow', () => {
       render(<App />);
       fireEvent.click(screen.getByTestId('prompt-send-button'));
       act(() => {
-        vi.advanceTimersByTime(150);
+        vi.advanceTimersByTime(SEND_ANIMATION_MS);
       });
       fireEvent.click(screen.getByTestId('demo-skip-end'));
       expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'showcase');
-      expect(animateSpy).not.toHaveBeenCalled();
+      expect(animateSpy).toHaveBeenCalled();
     } finally {
       Object.defineProperty(Element.prototype, 'animate', {
         configurable: true,
