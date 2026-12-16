@@ -14,7 +14,7 @@ describe('WindowsFileExplorer', () => {
   });
 
   it('opens on click, expands folders, shows structured Markdown only after file click, and closes on button or Escape', () => {
-    const archSnap = buildSnapshotAtStep(2);
+    const archSnap = buildSnapshotAtStep(5);
     render(<WindowsFileExplorer snapshot={archSnap} />);
 
     fireEvent.click(screen.getByTestId('workspace-launcher'));
@@ -50,7 +50,9 @@ describe('WindowsFileExplorer', () => {
   });
 
   it('highlights changed Markdown blocks and shows live file count badge during auditing', () => {
-    const auditIdx = TIMELINE_STEPS.findIndex((s) => s.phase === 'auditing');
+    const auditIdx = TIMELINE_STEPS.findIndex(
+      (s) => s.phase === 'auditing' && s.createdFiles.includes('atelier-kova/artifacts/reports/audit-report.md'),
+    );
     const auditSnap = buildSnapshotAtStep(auditIdx);
     render(<WindowsFileExplorer snapshot={auditSnap} />);
 

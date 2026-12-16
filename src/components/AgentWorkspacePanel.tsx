@@ -7,6 +7,7 @@ import {
   getFileContent,
   getFileDiff,
   hasVisibleDescendant,
+  useWorkspaceDocsReady,
 } from '../simulation/workspaceData';
 import {
   ChevronDownIcon,
@@ -40,6 +41,7 @@ const BADGE_MAP: Record<Exclude<FileStatus, 'hidden' | 'idle'>, { label: string;
 };
 
 export function AgentWorkspacePanel({ snapshot }: AgentWorkspacePanelProps) {
+  useWorkspaceDocsReady();
   const [manualFile, setManualFile] = useState<string | null>(null);
   const [autoFollow, setAutoFollow] = useState(true);
   const [viewMode, setViewMode] = useState<'preview' | 'source'>('preview');

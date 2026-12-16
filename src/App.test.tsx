@@ -48,7 +48,7 @@ describe('App integration flow', () => {
     expect(screen.getByTestId('agent-workspace-panel')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(25000);
+      vi.advanceTimersByTime(80000);
     });
 
     const restartBtn = screen.getByTestId('restart-simulation-button');

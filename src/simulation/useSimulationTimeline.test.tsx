@@ -80,7 +80,7 @@ describe('useSimulationTimeline', () => {
     expect(result.current.snapshot.isBrowserExpanded).toBe(true);
 
     act(() => {
-      vi.advanceTimersByTime(30000);
+      vi.advanceTimersByTime(80000);
     });
     expect(result.current.snapshot.phase).toBe('completed');
 

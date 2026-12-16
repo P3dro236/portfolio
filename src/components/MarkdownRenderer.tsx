@@ -14,6 +14,8 @@ interface ThemeClasses {
   surfaceHeader: string;
   changedBg: string;
   changedText: string;
+  diffAdd: string;
+  diffRemove: string;
   link: string;
 }
 
@@ -26,6 +28,8 @@ const THEMES: Record<'light' | 'dark', ThemeClasses> = {
     surfaceHeader: 'bg-[var(--win-mica)]',
     changedBg: 'bg-[#fffbeb]',
     changedText: 'text-[#92400e]',
+    diffAdd: 'bg-[#dcfce7] text-[#166534]',
+    diffRemove: 'bg-[#fee2e2] text-[#991b1b]',
     link: 'text-[#0067c0] underline decoration-[#0067c0]/50 hover:decoration-[#0067c0]',
   },
   dark: {
@@ -36,6 +40,8 @@ const THEMES: Record<'light' | 'dark', ThemeClasses> = {
     surfaceHeader: 'bg-[var(--bg-surface)]',
     changedBg: 'bg-[#d4a359]/10',
     changedText: 'text-[#e6c184]',
+    diffAdd: 'bg-[#22c55e]/15 text-[#86efac]',
+    diffRemove: 'bg-[#ef4444]/15 text-[#fca5a5]',
     link: 'text-[var(--accent)] underline decoration-[var(--accent)]/50 hover:decoration-[var(--accent)]',
   },
 };
@@ -173,6 +179,8 @@ function renderBlocks(
       }
       i += 1;
 
+      const isDiff = lang.toLowerCase() === 'diff';
+
       nodes.push(
         <div
           key={`${keyPrefix}-code-${i}`}
@@ -186,7 +194,26 @@ function renderBlocks(
             </div>
           )}
           <pre className={`overflow-x-auto p-3 font-mono text-[11px] leading-relaxed ${t.text}`}>
-            <code>{codeLines.join('\n')}</code>
+            {isDiff ? (
+              <code>
+                {codeLines.map((codeLine, idx) => {
+                  const isAdd = codeLine.startsWith('+') && !codeLine.startsWith('+++');
+                  const isRemove = codeLine.startsWith('-') && !codeLine.startsWith('---');
+                  const lineCls = isAdd
+                    ? `block px-1 ${t.diffAdd}`
+                    : isRemove
+                      ? `block px-1 ${t.diffRemove}`
+                      : 'block';
+                  return (
+                    <span key={idx} className={lineCls}>
+                      {codeLine}
+                    </span>
+                  );
+                })}
+              </code>
+            ) : (
+              <code>{codeLines.join('\n')}</code>
+            )}
           </pre>
         </div>,
       );
@@ -390,11 +417,65 @@ function renderBlocks(
   return nodes;
 }
 
+function extractFrontmatter(lines: string[]): {
+  meta: Record<string, string> | null;
+  bodyLines: string[];
+} {
+  if (lines.length < 3 || lines[0].trim() !== '---') {
+    return { meta: null, bodyLines: lines };
+  }
+  const endIdx = lines.slice(1).findIndex((line) => line.trim() === '---');
+  if (endIdx < 0) {
+    return { meta: null, bodyLines: lines };
+  }
+  const fmLines = lines.slice(1, endIdx + 1);
+  const meta: Record<string, string> = {};
+  for (const fmLine of fmLines) {
+    const colonIdx = fmLine.indexOf(':');
+    if (colonIdx > 0) {
+      const k = fmLine.slice(0, colonIdx).trim();
+      const v = fmLine.slice(colonIdx + 1).trim();
+      if (k && v) {
+        meta[k] = v;
+      }
+    }
+  }
+  return {
+    meta: Object.keys(meta).length > 0 ? meta : null,
+    bodyLines: lines.slice(endIdx + 2),
+  };
+}
+
 export function MarkdownRenderer({
   content,
   theme = 'light',
   onSelectFile,
 }: MarkdownRendererProps) {
-  const lines = content.split(/\r?\n/);
-  return <div className="space-y-1">{renderBlocks(lines, 'md', THEMES[theme], onSelectFile)}</div>;
+  const t = THEMES[theme];
+  const rawLines = content.split(/\r?\n/);
+  const { meta, bodyLines } = extractFrontmatter(rawLines);
+
+  return (
+    <div className="space-y-1">
+      {meta && (
+        <div
+          data-testid="markdown-frontmatter"
+          className={`mb-3 rounded border ${t.border} ${t.surface} px-3 py-2`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`font-mono text-[10px] uppercase tracking-wider ${t.muted}`}>
+              Skill
+            </span>
+            {meta.name && (
+              <span className={`font-mono text-xs font-semibold ${t.text}`}>{meta.name}</span>
+            )}
+          </div>
+          {meta.description && (
+            <p className={`mt-1 text-xs leading-relaxed ${t.muted}`}>{meta.description}</p>
+          )}
+        </div>
+      )}
+      {renderBlocks(bodyLines, 'md', t, onSelectFile)}
+    </div>
+  );
 }

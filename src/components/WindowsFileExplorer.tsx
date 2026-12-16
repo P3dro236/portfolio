@@ -5,6 +5,7 @@ import {
   WORKSPACE_TREE,
   getFileContent,
   hasVisibleDescendant,
+  useWorkspaceDocsReady,
 } from '../simulation/workspaceData';
 import {
   ArrowLeftIcon,
@@ -49,6 +50,7 @@ function folderHasLiveActivity(node: FileNode, fileStatuses: Record<string, File
 }
 
 export function WindowsFileExplorer({ snapshot }: WindowsFileExplorerProps) {
+  useWorkspaceDocsReady();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'preview' | 'source'>('preview');

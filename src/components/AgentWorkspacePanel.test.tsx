@@ -5,7 +5,9 @@ import { AgentWorkspacePanel } from './AgentWorkspacePanel';
 
 describe('AgentWorkspacePanel', () => {
   it('shows progressive files, Preview/Source toggle, diff block, and internal link navigation', () => {
-    const auditIdx = TIMELINE_STEPS.findIndex((s) => s.phase === 'auditing');
+    const auditIdx = TIMELINE_STEPS.findIndex(
+      (s) => s.phase === 'auditing' && s.createdFiles.includes('atelier-kova/artifacts/reports/audit-report.md'),
+    );
     const auditSnap = buildSnapshotAtStep(auditIdx);
     render(<AgentWorkspacePanel snapshot={auditSnap} />);
 
@@ -25,5 +27,22 @@ describe('AgentWorkspacePanel', () => {
     // Click internal link to PROJECT.md inside TASKS.md
     fireEvent.click(screen.getByRole('button', { name: 'PROJECT.md' }));
     expect(screen.getByTestId('workspace-document-body')).toHaveTextContent('PROJECT.md — Atelier Kova');
+  });
+
+  it('renders YAML frontmatter header and diff code lines in audit report and skills', () => {
+    const auditIdx = TIMELINE_STEPS.findIndex(
+      (s) => s.phase === 'auditing' && s.createdFiles.includes('atelier-kova/artifacts/reports/audit-report.md'),
+    );
+    const auditSnap = buildSnapshotAtStep(auditIdx);
+    render(<AgentWorkspacePanel snapshot={auditSnap} />);
+
+    // audit-report.md is open by default and contains diff block
+    expect(screen.getByTestId('workspace-document-body')).toHaveTextContent('Como Reproduzir');
+
+    // Navigate to skill css-responsivo via internal link inside audit-report or tree
+    fireEvent.click(screen.getByText('skills'));
+    fireEvent.click(screen.getByText('css-responsivo'));
+    fireEvent.click(screen.getByTestId('workspace-node-SKILL.md'));
+    expect(screen.getByTestId('markdown-frontmatter')).toHaveTextContent('css-responsivo');
   });
 });

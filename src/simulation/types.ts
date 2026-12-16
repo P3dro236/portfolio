@@ -69,6 +69,8 @@ export interface FileDiff {
 export interface TimelineStep {
   id: string;
   phase: SimulationPhase;
+  writeMs: number;
+  holdMs: number;
   durationMs: number;
   label: string;
   activeAgent: AgentId | null;

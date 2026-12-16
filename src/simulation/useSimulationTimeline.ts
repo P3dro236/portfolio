@@ -8,7 +8,7 @@ import {
   createSendingSnapshot,
 } from './timeline';
 import type { SimulationSnapshot } from './types';
-import { DEMO_PROMPT } from './workspaceData';
+import { DEMO_PROMPT, preloadWorkspaceDocs } from './workspaceData';
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -59,6 +59,7 @@ export function useSimulationTimeline(
         if (!entry || hasSubmittedRef.current) return;
 
         if (entry.isIntersecting) {
+          void preloadWorkspaceDocs();
           setSnapshot((prev) =>
             prev.phase === 'waiting'
               ? { ...prev, phase: 'prompt_ready', reducedMotion: prefersReducedMotion() }
@@ -86,6 +87,7 @@ export function useSimulationTimeline(
 
       hasSubmittedRef.current = true;
       clearStepTimer();
+      void preloadWorkspaceDocs();
       const trimmed = promptText?.trim();
       const effectivePrompt = trimmed && trimmed.length > 0 ? trimmed : DEMO_PROMPT;
       const reduced = prefersReducedMotion();
