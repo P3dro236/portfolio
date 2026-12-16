@@ -118,3 +118,20 @@ export interface SimulationSnapshot {
   hasLiveFileActivity: boolean;
   logEntries: ExecutionLogEntry[];
 }
+
+export type ExplorerSnapshot = Pick<
+  SimulationSnapshot,
+  | 'stepIndex'
+  | 'totalSteps'
+  | 'phase'
+  | 'htmlStep'
+  | 'cssStep'
+  | 'mobileMenuFixed'
+  | 'activeFileHint'
+  | 'touchedFileCount'
+  | 'hasLiveFileActivity'
+  | 'submittedPrompt'
+  | 'fileStatuses'
+  | 'logEntries'
+  | 'auditAlert'
+>;

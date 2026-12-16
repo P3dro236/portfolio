@@ -171,22 +171,55 @@ export function DemoStageSection() {
   }, [isCompleted]);
 
   // Keep AgentStatusBar's actions prop referentially stable during progressive typing ticks
+  const {
+    stepIndex,
+    totalSteps,
+    phase,
+    htmlStep,
+    cssStep,
+    mobileMenuFixed,
+    activeFileHint,
+    touchedFileCount,
+    hasLiveFileActivity,
+    submittedPrompt,
+    fileStatuses,
+    logEntries,
+    auditAlert,
+  } = snapshot;
   const explorerAction = useMemo(
-    () => <WindowsFileExplorer snapshot={snapshot} />,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => (
+      <WindowsFileExplorer
+        snapshot={{
+          stepIndex,
+          totalSteps,
+          phase,
+          htmlStep,
+          cssStep,
+          mobileMenuFixed,
+          activeFileHint,
+          touchedFileCount,
+          hasLiveFileActivity,
+          submittedPrompt,
+          fileStatuses,
+          logEntries,
+          auditAlert,
+        }}
+      />
+    ),
     [
-      snapshot.stepIndex,
-      snapshot.phase,
-      snapshot.htmlStep,
-      snapshot.cssStep,
-      snapshot.mobileMenuFixed,
-      snapshot.activeFileHint,
-      snapshot.touchedFileCount,
-      snapshot.hasLiveFileActivity,
-      snapshot.submittedPrompt,
-      snapshot.fileStatuses,
-      snapshot.logEntries,
-      snapshot.auditAlert,
+      stepIndex,
+      totalSteps,
+      phase,
+      htmlStep,
+      cssStep,
+      mobileMenuFixed,
+      activeFileHint,
+      touchedFileCount,
+      hasLiveFileActivity,
+      submittedPrompt,
+      fileStatuses,
+      logEntries,
+      auditAlert,
     ],
   );
 

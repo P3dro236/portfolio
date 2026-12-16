@@ -1,14 +1,7 @@
 import { useState } from 'react';
 import type { SimulationPhase } from '../simulation/types';
 import { DEMO_PROMPT } from '../simulation/workspaceData';
-import {
-  ArrowUpIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  MicIcon,
-  PlusIcon,
-  SlidersIcon,
-} from './Icons';
+import { ArrowUpIcon, CheckIcon } from './Icons';
 
 interface FloatingPromptBoxProps {
   phase: SimulationPhase;
@@ -39,7 +32,7 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
       >
         {/* Context indicator strip */}
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--text-muted)]">
-          <span>Especificação do projeto · Editável antes do envio</span>
+          <span>Roteiro demonstrativo · Clique em Enviar para assistir</span>
           <span className="tabular-nums">Contexto: 4 Agentes · Markdown</span>
         </div>
 
@@ -67,82 +60,43 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
           />
         </div>
 
-        {/* Bottom Gemini-inspired action bar */}
+        {/* Bottom action bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          {/* Left controls: + and Tools */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-label="Adicionar anexo (demonstrativo)"
-              aria-disabled="true"
-              tabIndex={-1}
-              title="Controle demonstrativo da interface"
-              className="inline-flex h-10 w-10 cursor-default items-center justify-center rounded-full text-[var(--text-secondary)] opacity-80"
-            >
-              <PlusIcon className="h-4 w-4" />
-            </button>
+          <span
+            title="Simulação local determinística — executada inteiramente no navegador sem chamadas reais de IA"
+            className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]"
+          >
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+            <span>Simulação Local</span>
+            <span className="sr-only">
+              {' '}
+              — demonstração determinística sem backend ou IA real
+            </span>
+          </span>
 
-            <button
-              type="button"
-              aria-disabled="true"
-              tabIndex={-1}
-              title="Ferramentas ativas na simulação: HTML, CSS, Markdown Workspace, Auditoria"
-              className="inline-flex h-10 cursor-default items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[var(--text-secondary)] opacity-85"
-            >
-              <SlidersIcon className="h-3.5 w-3.5" />
-              <span>Ferramentas</span>
-            </button>
-          </div>
-
-          {/* Center + Right controls: Model selector, Audio, Primary Send */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-label="Modelo selecionado: Gemini Neon (demonstrativo)"
-              aria-disabled="true"
-              tabIndex={-1}
-              title="Seletor visual da demonstração"
-              className="inline-flex h-10 cursor-default items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[var(--text-primary)] opacity-90"
-            >
-              <span>Gemini Neon</span>
-              <ChevronDownIcon className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            </button>
-
-            <button
-              type="button"
-              aria-label="Entrada por voz (demonstrativo)"
-              aria-disabled="true"
-              tabIndex={-1}
-              title="Controle demonstrativo da interface"
-              className="hidden h-10 w-10 cursor-default items-center justify-center rounded-full text-[var(--text-secondary)] opacity-80 sm:inline-flex"
-            >
-              <MicIcon className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              data-testid="prompt-send-button"
-              aria-label={isSending ? 'Enviando prompt' : 'Enviar prompt'}
-              disabled={!canSend}
-              onClick={() => onSend(promptText)}
-              className={`inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 transition-[background-color,transform] duration-150 ease-out ${
-                isSending
-                  ? 'cursor-wait bg-[var(--accent-done)] text-[var(--ink-paper)]'
-                  : !canSend
-                    ? 'cursor-not-allowed bg-white/15 text-[var(--text-muted)]'
-                    : 'cursor-pointer bg-[var(--bg-paper)] text-[var(--ink-paper)] hover:opacity-90 active:scale-95'
-              }`}
-            >
-              {isSending ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                  <CheckIcon className="h-4 w-4" />
-                  <span>Enviando</span>
-                </span>
-              ) : (
-                <ArrowUpIcon className="h-4 w-4" />
-              )}
-            </button>
-          </div>
+          <button
+            type="button"
+            data-testid="prompt-send-button"
+            aria-label={isSending ? 'Enviando prompt' : 'Enviar prompt'}
+            disabled={!canSend}
+            onClick={() => onSend(promptText)}
+            className={`inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 transition-[background-color,transform] duration-150 ease-out ${
+              isSending
+                ? 'cursor-wait bg-[var(--accent-done)] text-[var(--ink-paper)]'
+                : !canSend
+                  ? 'cursor-not-allowed bg-white/15 text-[var(--text-muted)]'
+                  : 'cursor-pointer bg-[var(--bg-paper)] text-[var(--ink-paper)] hover:opacity-90 active:scale-95'
+            }`}
+          >
+            {isSending ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                <CheckIcon className="h-4 w-4" />
+                <span>Enviando</span>
+              </span>
+            ) : (
+              <ArrowUpIcon className="h-4 w-4" />
+            )}
+          </button>
         </div>
       </div>
     </div>

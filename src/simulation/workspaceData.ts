@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { FileDiff, FileNode, FileStatus, SimulationSnapshot } from './types';
+import type { ExplorerSnapshot, FileDiff, FileNode, FileStatus, SimulationSnapshot } from './types';
 
 export const DEMO_PROMPT = `Crie um website institucional editorial para o Atelier Kova, um estúdio fictício de arquitetura contemporânea e design de interiores em São Paulo.
 
@@ -331,7 +331,7 @@ function applyTemplateTokens(raw: string, replacements: Record<string, string>):
   return out;
 }
 
-export function getFileContent(path: string, snapshot: SimulationSnapshot): string {
+export function getFileContent(path: string, snapshot: ExplorerSnapshot): string {
   if (!loadedCatalog) {
     void preloadWorkspaceDocs();
     return `# ${path}\n\nCarregando documentação do workspace...`;

@@ -4,14 +4,17 @@ import { DEMO_PROMPT } from '../simulation/workspaceData';
 import { FloatingPromptBox } from './FloatingPromptBox';
 
 describe('FloatingPromptBox', () => {
-  it('renders pre-filled editable composer and calls onSend with edited prompt only when clicked', () => {
+  it('renders pre-filled editable composer with transparent local simulation badge and calls onSend only when clicked', () => {
     const onSend = vi.fn();
     render(<FloatingPromptBox phase="prompt_ready" onSend={onSend} />);
 
     const textarea = screen.getByLabelText('Prompt de demonstração da plataforma') as HTMLTextAreaElement;
     expect(textarea.value).toBe(DEMO_PROMPT);
     expect(textarea).not.toHaveAttribute('readonly');
-    expect(screen.getByText('Gemini Neon')).toBeInTheDocument();
+    expect(screen.getByText('Simulação Local')).toBeInTheDocument();
+    expect(screen.getByText(/Roteiro demonstrativo/i)).toBeInTheDocument();
+    expect(screen.queryByText('Gemini Neon')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ferramentas')).not.toBeInTheDocument();
     expect(onSend).not.toHaveBeenCalled();
 
     fireEvent.change(textarea, { target: { value: 'Prompt editado pelo visitante' } });

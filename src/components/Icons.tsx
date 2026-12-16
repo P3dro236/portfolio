@@ -221,57 +221,6 @@ export function CloseIcon(props: IconProps) {
   );
 }
 
-export function PlusIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      <path d="M8 3.25v9.5M3.25 8h9.5" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function SlidersIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      <path d="M2.5 5h11M2.5 11h11" strokeLinecap="round" />
-      <circle cx="5.5" cy="5" r="1.5" fill="currentColor" />
-      <circle cx="10.5" cy="11" r="1.5" fill="currentColor" />
-    </svg>
-  );
-}
-
-export function MicIcon(props: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      <rect x="5.75" y="2" width="4.5" height="7.5" rx="2.25" />
-      <path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.25" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export function ArrowUpIcon(props: IconProps) {
   return (
     <svg

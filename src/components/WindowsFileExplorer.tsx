@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import type { FileNode, FileStatus, SimulationSnapshot } from '../simulation/types';
+import type { ExplorerSnapshot, FileNode, FileStatus } from '../simulation/types';
 import {
   DEFAULT_EXPANDED_FOLDERS,
   WORKSPACE_TREE,
@@ -19,7 +19,7 @@ import {
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface WindowsFileExplorerProps {
-  snapshot: SimulationSnapshot;
+  snapshot: ExplorerSnapshot;
 }
 
 const STATUS_BADGE: Record<Exclude<FileStatus, 'hidden' | 'idle'>, { label: string; cls: string }> = {
@@ -57,6 +57,7 @@ function areExplorerPropsEqual(
   const b = next.snapshot;
   return (
     a.stepIndex === b.stepIndex &&
+    a.totalSteps === b.totalSteps &&
     a.phase === b.phase &&
     a.htmlStep === b.htmlStep &&
     a.cssStep === b.cssStep &&
