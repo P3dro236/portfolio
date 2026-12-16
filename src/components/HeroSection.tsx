@@ -6,7 +6,7 @@ export function HeroSection() {
   return (
     <section
       id="inicio"
-      aria-label="Apresentação de Pedro Henrique Gonçalves"
+      aria-label="Minha apresentação — Pedro Henrique Gonçalves"
       className="scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
     >
       <div className="mx-auto flex min-h-[84vh] max-w-[1320px] flex-col justify-between px-4 pt-14 pb-12 sm:px-8 sm:pt-20 sm:pb-16">

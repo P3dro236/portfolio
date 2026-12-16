@@ -25,7 +25,7 @@ export function AboutSection() {
     <section
       id="sobre"
       ref={ref}
-      aria-label="Sobre Pedro Henrique Gonçalves"
+      aria-label="Sobre mim"
       className={`reveal-section scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
         isVisible ? 'is-visible' : ''
       }`}

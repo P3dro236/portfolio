@@ -18,7 +18,7 @@ const ENTRIES: TimelineEntry[] = [
     organization: 'Uniube – Universidade de Uberaba',
     location: 'Uberaba, MG',
     summary:
-      'Atuação em equipe no atendimento de chamados de TI pelo sistema interno, sustentando a infraestrutura de laboratórios e estações de trabalho.',
+      'Atuo em equipe no atendimento de chamados de TI pelo sistema interno, sustentando a infraestrutura de laboratórios e estações de trabalho.',
     highlights: [
       'Montagem e limpeza preventiva de computadores',
       'Configuração de ambiente Windows e apoio básico em switches',
@@ -44,10 +44,10 @@ const ENTRIES: TimelineEntry[] = [
     organization: 'Vivo (Revendedor Autorizado CenterCell)',
     location: 'Uberaba, MG',
     summary:
-      'Referência técnica da loja na operação do SAP, além de desenvolver software interno para resolver gargalos de validação da equipe.',
+      'Fui referência técnica da loja na operação do SAP e desenvolvi software interno para resolver gargalos de validação da equipe.',
     highlights: [
-      'Desenvolveu o app desktop Bloco de Notas Vivo (Electron + JS + ViaCEP) adotado por ~5 colegas e mantido após a saída',
-      'Superou metas sazonais com R$ 170 mil em celulares diante da meta de R$ 100 mil (+70%) e conduziu atendimentos em inglês',
+      'Desenvolvi o app desktop Bloco de Notas Vivo (Electron + JS + ViaCEP), adotado por ~5 colegas e mantido após minha saída',
+      'Superei metas sazonais com R$ 170 mil em celulares diante da meta de R$ 100 mil (+70%) e conduzi atendimentos em inglês',
     ],
   },
   {
@@ -57,9 +57,9 @@ const ENTRIES: TimelineEntry[] = [
     organization: 'World Tennis Classic',
     location: 'Uberaba, MG',
     summary:
-      'Vendas consultivas em equipe com operação de sistema próprio de PDV e controle de estoque.',
+      'Atuei com vendas consultivas em equipe, operando sistema próprio de PDV e controle de estoque.',
     highlights: [
-      'Freelances em 12/2024 e 12/2025, alcançando R$ 100 mil sobre meta de R$ 80 mil em dezembro de 2024 (+25%)',
+      'Fiz freelances em 12/2024 e 12/2025, alcançando R$ 100 mil sobre meta de R$ 80 mil em dezembro de 2024 (+25%)',
     ],
   },
 ];

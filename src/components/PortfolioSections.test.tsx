@@ -237,6 +237,9 @@ describe('Portfolio editorial sections', () => {
 
     expect(screen.getByText(/Análise e Desenvolvimento de Sistemas na Uniube/i)).toBeInTheDocument();
     expect(screen.getByText('Jovem Aprendiz — Help Desk / Suporte de TI')).toBeInTheDocument();
+    expect(screen.getByText(/Desenvolvi o app desktop Bloco de Notas Vivo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Estou aberto a oportunidades de estágio/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Desenvolveu o app/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'pedrohq236@gmail.com' })).toHaveAttribute(
       'href',
       'mailto:pedrohq236@gmail.com',

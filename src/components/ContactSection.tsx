@@ -57,8 +57,9 @@ export function ContactSection() {
         </h2>
 
         <p className="mt-6 max-w-xl text-base leading-relaxed text-[#46443d] sm:text-lg">
-          Aberto a oportunidades de estágio ou posição júnior em desenvolvimento front-end e web,
-          além de conversas técnicas sobre arquitetura de interfaces e engenharia assistida por IA.
+          Estou aberto a oportunidades de estágio ou posição júnior em desenvolvimento front-end e
+          web, além de conversas técnicas sobre arquitetura de interfaces e engenharia assistida
+          por IA.
         </p>
 
         <div className="mt-10 flex flex-wrap items-center gap-3">
