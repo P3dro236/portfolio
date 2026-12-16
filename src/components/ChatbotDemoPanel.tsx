@@ -108,8 +108,36 @@ const ROUTE_LABELS: Record<ExecutionRoute, string> = {
 const MOBILE_TABS = ['chat', 'flow'] as const;
 type MobileTab = (typeof MOBILE_TABS)[number];
 
-const INSPECTOR_TABS = ['node', 'db', 'memory'] as const;
-type InspectorTab = (typeof INSPECTOR_TABS)[number];
+const NODE_STATUS_BADGE: Record<
+  'idle' | 'active' | 'done' | 'warn' | 'blocked',
+  { label: string; dot: string; badge: string }
+> = {
+  idle: {
+    label: 'Não acionado',
+    dot: 'bg-[#575a55]',
+    badge: 'border-[var(--border-hairline)] text-[var(--text-muted)]',
+  },
+  active: {
+    label: 'Ativo',
+    dot: 'bg-[var(--accent)]',
+    badge: 'border-[var(--accent)]/50 bg-[var(--accent)]/12 text-[var(--accent)]',
+  },
+  done: {
+    label: 'Concluído',
+    dot: 'bg-[var(--accent-done)]',
+    badge: 'border-[var(--accent-done)]/50 bg-[var(--accent-done)]/12 text-[var(--accent-done)]',
+  },
+  warn: {
+    label: 'Atenção / Retry',
+    dot: 'bg-[var(--accent-warn)]',
+    badge: 'border-[var(--accent-warn)]/50 bg-[var(--accent-warn)]/12 text-[var(--accent-warn)]',
+  },
+  blocked: {
+    label: 'Bloqueado',
+    dot: 'bg-[#e05d5d]',
+    badge: 'border-[#e05d5d]/50 bg-[#e05d5d]/12 text-[#e05d5d]',
+  },
+};
 
 function formatClock(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
@@ -156,7 +184,7 @@ export function ChatbotDemoPanel() {
   const [activeTraceId, setActiveTraceId] = useState<string | null>(null);
   const [visibleStepCount, setVisibleStepCount] = useState(0);
   const [selectedNodeId, setSelectedNodeId] = useState<FlowNodeId>('controller');
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('node');
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<MobileTab>('chat');
   const [simulate503, setSimulate503] = useState(false);
   const [inputText, setInputText] = useState('');
@@ -166,11 +194,6 @@ export function ChatbotDemoPanel() {
   const mobileTabRefs = useRef<Record<MobileTab, HTMLButtonElement | null>>({
     chat: null,
     flow: null,
-  });
-  const inspectorTabRefs = useRef<Record<InspectorTab, HTMLButtonElement | null>>({
-    node: null,
-    db: null,
-    memory: null,
   });
 
   const activeTrace = activeTraceId ? (traces[activeTraceId] ?? null) : null;
@@ -254,7 +277,6 @@ export function ChatbotDemoPanel() {
                 ? 'zod_schema'
                 : 'controller';
     setSelectedNodeId(preferredNode);
-    setInspectorTab('node');
   };
 
   const handleToggle503 = () => {
@@ -273,7 +295,7 @@ export function ChatbotDemoPanel() {
     setActiveTraceId(null);
     setVisibleStepCount(0);
     setSelectedNodeId('controller');
-    setInspectorTab('node');
+    setInspectorOpen(false);
     setInputText('');
   };
 
@@ -292,22 +314,6 @@ export function ChatbotDemoPanel() {
     }
   };
 
-  const handleInspectorTabKeyDown = (event: React.KeyboardEvent, idx: number) => {
-    let nextIdx: number | null = null;
-    if (event.key === 'ArrowRight') nextIdx = (idx + 1) % INSPECTOR_TABS.length;
-    else if (event.key === 'ArrowLeft')
-      nextIdx = (idx - 1 + INSPECTOR_TABS.length) % INSPECTOR_TABS.length;
-    else if (event.key === 'Home') nextIdx = 0;
-    else if (event.key === 'End') nextIdx = INSPECTOR_TABS.length - 1;
-
-    if (nextIdx !== null) {
-      event.preventDefault();
-      const nextTab = INSPECTOR_TABS[nextIdx];
-      setInspectorTab(nextTab);
-      inspectorTabRefs.current[nextTab]?.focus();
-    }
-  };
-
   const selectedNodeMeta = useMemo(
     () => FLOW_NODES.find((n) => n.id === selectedNodeId) ?? FLOW_NODES[1],
     [selectedNodeId],
@@ -319,6 +325,15 @@ export function ChatbotDemoPanel() {
   }, [activeTrace, selectedNodeId]);
 
   const latestSelectedStep = selectedNodeSteps[selectedNodeSteps.length - 1] ?? null;
+
+  const traceNodeStatus = useMemo(() => {
+    const map = new Map<FlowNodeId, 'done' | 'warn' | 'blocked'>();
+    if (!activeTrace) return map;
+    for (const step of activeTrace.steps) {
+      map.set(step.nodeId, step.status === 'active' ? 'done' : step.status);
+    }
+    return map;
+  }, [activeTrace]);
 
   return (
     <div
@@ -545,263 +560,341 @@ export function ChatbotDemoPanel() {
           </form>
         </section>
 
-        {/* RIGHT: Live Dataflow Graph + Backend Inspector */}
+        {/* RIGHT: Clean Live Dataflow Graph OR Dedicated Full-Height Backend Inspector */}
         <section
           id="chatbot-tabpanel-flow"
           aria-label="Visualização do fluxo do backend e inspetor de dados"
-          className={`min-h-0 flex-col overflow-y-auto bg-[var(--bg-recessed)] p-3 sm:p-4 lg:flex ${
+          className={`min-h-0 flex-col overflow-y-auto bg-[var(--bg-recessed)] p-3 sm:p-5 lg:flex ${
             mobileTab === 'flow' ? 'flex' : 'hidden'
           }`}
         >
-          {/* Top Telemetry & Fault Injection Bar */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
-              <p
-                data-testid="chatbot-route-summary"
-                className="break-words font-mono text-xs leading-snug text-[var(--text-primary)]"
-              >
-                {activeTrace
-                  ? ROUTE_LABELS[activeTrace.route]
-                  : 'Envie uma mensagem para acompanhar o caminho pelos módulos.'}
-              </p>
+          {!inspectorOpen ? (
+            <div className="flex min-h-0 flex-1 flex-col justify-between gap-4">
+              {/* Top Telemetry, Fault Injection & Dedicated Inspector Trigger */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="min-w-0 flex-1">
+                  <p
+                    data-testid="chatbot-route-summary"
+                    className="break-words font-mono text-xs leading-snug text-[var(--text-primary)]"
+                  >
+                    {activeTrace
+                      ? ROUTE_LABELS[activeTrace.route]
+                      : 'Envie uma mensagem para acompanhar o caminho pelos módulos.'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="chatbot-simulate-503"
+                    aria-pressed={simulate503}
+                    onClick={handleToggle503}
+                    className={`inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-2 rounded-md border px-3 py-1 font-mono text-[11px] transition-colors ${
+                      simulate503
+                        ? 'border-[var(--accent-warn)] bg-[var(--accent-warn)]/15 text-[var(--accent-warn)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        simulate503 ? 'bg-[var(--accent-warn)]' : 'bg-[var(--text-muted)]'
+                      }`}
+                    />
+                    <span>Simular 503: {simulate503 ? 'ON' : 'OFF'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="chatbot-open-inspector"
+                    onClick={() => setInspectorOpen(true)}
+                    className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-2 rounded-md border border-[var(--accent)]/60 bg-[var(--accent)]/12 px-3.5 py-1 font-mono text-[11px] font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/20"
+                  >
+                    <span>Inspecionar dados</span>
+                    <span className="tabular-nums rounded-sm bg-[var(--bg-canvas)]/70 px-1.5 py-0.5 text-[10px] text-[var(--text-primary)]">
+                      {tasks.length} task · {memory.length}/{MAX_MEMORY_TURNS} mem
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Spacious Center Stage: Interactive SVG Flow Graph */}
+              <div className="my-auto">
+                <ChatbotFlowGraph
+                  trace={activeTrace}
+                  visibleStepCount={visibleStepCount}
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={(nodeId) => {
+                    setSelectedNodeId(nodeId);
+                    setInspectorOpen(true);
+                  }}
+                />
+              </div>
+
+              {/* Minimal Status Strip + Disclaimer */}
+              <div className="space-y-2 border-t border-[var(--border-hairline)] pt-3">
+                {latestSelectedStep && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
+                    <div className="min-w-0 flex-1">
+                      <span className="font-mono text-[11px] font-semibold text-[var(--accent)]">
+                        {selectedNodeMeta.title}:{' '}
+                      </span>
+                      <span className="text-[var(--text-secondary)]">
+                        {latestSelectedStep.summary}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setInspectorOpen(true)}
+                      className="shrink-0 cursor-pointer font-mono text-[11px] text-[var(--text-primary)] underline decoration-[var(--accent)] underline-offset-4 transition-colors hover:text-[var(--accent)]"
+                    >
+                      Ver payload completo →
+                    </button>
+                  </div>
+                )}
+
+                <p className="font-mono text-[10px] leading-relaxed text-[var(--text-muted)]">
+                  Demo interativa local: reproduz o roteamento, memória multi-turno, reindexação
+                  1..N e fallback de P3dro236/ChatBot-Tarefas usando extrator local em PT-BR (sem
+                  chamada real à Gemini API nem WhatsApp conectado).
+                </p>
+              </div>
             </div>
-
-            <button
-              type="button"
-              data-testid="chatbot-simulate-503"
-              aria-pressed={simulate503}
-              onClick={handleToggle503}
-              className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-2 rounded-md border px-3 py-1 font-mono text-[11px] transition-colors ${
-                simulate503
-                  ? 'border-[var(--accent-warn)] bg-[var(--accent-warn)]/15 text-[var(--accent-warn)]'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${
-                  simulate503 ? 'bg-[var(--accent-warn)]' : 'bg-[var(--text-muted)]'
-                }`}
-              />
-              <span>Simular 503 (Fallback): {simulate503 ? 'ON' : 'OFF'}</span>
-            </button>
-          </div>
-
-          {/* Interactive SVG Flow Graph */}
-          <ChatbotFlowGraph
-            trace={activeTrace}
-            visibleStepCount={visibleStepCount}
-            selectedNodeId={selectedNodeId}
-            onSelectNode={(nodeId) => {
-              setSelectedNodeId(nodeId);
-              setInspectorTab('node');
-            }}
-          />
-
-          {/* Inspector Tabs & Readout */}
-          <div className="mt-3 flex min-h-[200px] flex-1 flex-col rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+          ) : (
+            /* Dedicated Full-Height Structured Backend Inspector View */
             <div
-              role="tablist"
-              aria-label="Inspecionar estado interno do backend"
-              className="flex flex-wrap items-center gap-1 border-b border-[var(--border-hairline)] px-2.5 py-1.5"
+              data-testid="chatbot-inspector-overlay"
+              className="flex min-h-0 flex-1 flex-col gap-3.5"
             >
-              <button
-                ref={(el) => {
-                  inspectorTabRefs.current.node = el;
-                }}
-                id="chatbot-inspector-tab-node"
-                type="button"
-                role="tab"
-                data-testid="chatbot-inspector-tab-node"
-                aria-selected={inspectorTab === 'node'}
-                aria-controls="chatbot-inspector-panel-node"
-                tabIndex={inspectorTab === 'node' ? 0 : -1}
-                onClick={() => setInspectorTab('node')}
-                onKeyDown={(event) => handleInspectorTabKeyDown(event, 0)}
-                className={`min-h-[34px] cursor-pointer rounded-md px-2.5 font-mono text-[11px] transition-colors ${
-                  inspectorTab === 'node'
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Nó: {selectedNodeMeta.title}
-              </button>
-              <button
-                ref={(el) => {
-                  inspectorTabRefs.current.db = el;
-                }}
-                id="chatbot-inspector-tab-db"
-                type="button"
-                role="tab"
-                data-testid="chatbot-inspector-tab-db"
-                aria-selected={inspectorTab === 'db'}
-                aria-controls="chatbot-inspector-panel-db"
-                tabIndex={inspectorTab === 'db' ? 0 : -1}
-                onClick={() => setInspectorTab('db')}
-                onKeyDown={(event) => handleInspectorTabKeyDown(event, 1)}
-                className={`tabular-nums min-h-[34px] cursor-pointer rounded-md px-2.5 font-mono text-[11px] transition-colors ${
-                  inspectorTab === 'db'
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Tabela task ({tasks.length})
-              </button>
-              <button
-                ref={(el) => {
-                  inspectorTabRefs.current.memory = el;
-                }}
-                id="chatbot-inspector-tab-memory"
-                type="button"
-                role="tab"
-                data-testid="chatbot-inspector-tab-memory"
-                aria-selected={inspectorTab === 'memory'}
-                aria-controls="chatbot-inspector-panel-memory"
-                tabIndex={inspectorTab === 'memory' ? 0 : -1}
-                onClick={() => setInspectorTab('memory')}
-                onKeyDown={(event) => handleInspectorTabKeyDown(event, 2)}
-                className={`tabular-nums min-h-[34px] cursor-pointer rounded-md px-2.5 font-mono text-[11px] transition-colors ${
-                  inspectorTab === 'memory'
-                    ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                Memória ({memory.length}/{MAX_MEMORY_TURNS})
-              </button>
-            </div>
+              {/* Inspector Top Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
+                    Inspetor do Backend · Dados em Tempo Real
+                  </p>
+                  <p
+                    data-testid="chatbot-route-summary"
+                    className="mt-0.5 break-words font-mono text-xs text-[var(--text-primary)]"
+                  >
+                    {activeTrace
+                      ? ROUTE_LABELS[activeTrace.route]
+                      : 'Nenhuma mensagem enviada ainda — estado inicial do banco.'}
+                  </p>
+                </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-3.5 text-xs">
-              {inspectorTab === 'node' && (
-                <div
-                  id="chatbot-inspector-panel-node"
-                  role="tabpanel"
-                  aria-labelledby="chatbot-inspector-tab-node"
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="chatbot-simulate-503"
+                    aria-pressed={simulate503}
+                    onClick={handleToggle503}
+                    className={`inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                      simulate503
+                        ? 'border-[var(--accent-warn)] bg-[var(--accent-warn)]/15 text-[var(--accent-warn)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <span>503: {simulate503 ? 'ON' : 'OFF'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="chatbot-close-inspector"
+                    onClick={() => setInspectorOpen(false)}
+                    className="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 font-mono text-[11px] font-semibold text-[#0e0f0e] transition-opacity hover:opacity-90"
+                  >
+                    <span>← Voltar ao grafo</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 9-Module Interactive Filter Strip */}
+              <div className="shrink-0">
+                <p className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Módulos do pipeline (selecione para inspecionar)
+                </p>
+                <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap">
+                  {FLOW_NODES.map((node) => {
+                    const nodeStatus = traceNodeStatus.get(node.id) ?? 'idle';
+                    const isSelected = selectedNodeId === node.id;
+                    const style = NODE_STATUS_BADGE[nodeStatus];
+
+                    return (
+                      <button
+                        key={node.id}
+                        type="button"
+                        data-testid={`chatbot-inspector-node-chip-${node.id}`}
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedNodeId(node.id)}
+                        className={`inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                          isSelected
+                            ? 'border-[var(--accent)] bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                            : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                        <span>{node.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Spacious Multi-Card Dashboard: Node Payload + Live DB + Conversational Memory */}
+              <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 overflow-y-auto xl:grid-cols-12">
+                {/* Primary Card: Selected Node & JSON/SQL Payload */}
+                <article
                   data-testid="chatbot-inspector-node-panel"
-                  className="space-y-2.5"
+                  className="flex flex-col rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 xl:col-span-7"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      {selectedNodeMeta.title} · {selectedNodeMeta.subtitle}
-                    </span>
-                    <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                      {selectedNodeMeta.file}
-                    </span>
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                        {selectedNodeMeta.title}
+                        <span className="ml-2 font-mono text-[11px] font-normal text-[var(--text-muted)]">
+                          {selectedNodeMeta.subtitle}
+                        </span>
+                      </h3>
+                      <p className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                        {selectedNodeMeta.file}
+                      </p>
+                    </div>
+
+                    {(() => {
+                      const st = traceNodeStatus.get(selectedNodeId) ?? 'idle';
+                      const info = NODE_STATUS_BADGE[st];
+                      return (
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${info.badge}`}
+                        >
+                          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${info.dot}`} />
+                          {info.label}
+                        </span>
+                      );
+                    })()}
                   </div>
 
-                  {latestSelectedStep ? (
-                    <>
-                      <p className="font-medium text-[var(--accent)]">
-                        {latestSelectedStep.summary}
+                  <div className="mt-3 flex flex-1 flex-col gap-2.5 text-xs">
+                    {latestSelectedStep ? (
+                      <>
+                        <p className="font-medium text-[var(--accent)]">
+                          {latestSelectedStep.summary}
+                        </p>
+                        <p className="leading-relaxed text-[var(--text-secondary)]">
+                          {latestSelectedStep.detail}
+                        </p>
+                        {latestSelectedStep.payload !== undefined && (
+                          <pre className="min-h-[160px] flex-1 overflow-auto rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+                            {JSON.stringify(latestSelectedStep.payload, null, 2)}
+                          </pre>
+                        )}
+                      </>
+                    ) : (
+                      <p className="leading-relaxed text-[var(--text-muted)]">
+                        {activeTrace
+                          ? `O módulo "${selectedNodeMeta.title}" não foi acionado nesta execução. Selecione um dos módulos com ponto verde/âmbar/vermelho acima para ver o payload real.`
+                          : 'Envie uma mensagem no chat ao lado para inspecionar o JSON, SQL ou validação deste módulo.'}
                       </p>
-                      <p className="leading-relaxed text-[var(--text-secondary)]">
-                        {latestSelectedStep.detail}
-                      </p>
-                      {latestSelectedStep.payload !== undefined && (
-                        <pre className="max-h-40 overflow-auto rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                          {JSON.stringify(latestSelectedStep.payload, null, 2)}
-                        </pre>
-                      )}
-                    </>
-                  ) : (
-                    <p className="leading-relaxed text-[var(--text-muted)]">
-                      {activeTrace
-                        ? `O nó "${selectedNodeMeta.title}" não foi acionado nesta execução — observe o caminho iluminado no grafo.`
-                        : 'Envie uma mensagem no chat ao lado (ou clique em um atalho) para inspecionar os dados trafegando neste módulo.'}
-                    </p>
-                  )}
-                </div>
-              )}
+                    )}
+                  </div>
+                </article>
 
-              {inspectorTab === 'db' && (
-                <div
-                  id="chatbot-inspector-panel-db"
-                  role="tabpanel"
-                  aria-labelledby="chatbot-inspector-tab-db"
-                  data-testid="chatbot-inspector-db-panel"
-                >
-                  {tasks.length === 0 ? (
-                    <p className="font-mono text-[var(--text-muted)]">
-                      Tabela task vazia (0 linhas). Cadastre uma atividade no chat ao lado.
-                    </p>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full border-collapse text-left font-mono text-[11px]">
-                        <thead>
-                          <tr className="border-b border-[var(--border-hairline)] text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                            <th className="py-1.5 pr-3">ID</th>
-                            <th className="py-1.5 pr-3">Título</th>
-                            <th className="py-1.5 pr-3">Tipo</th>
-                            <th className="py-1.5 pr-3">Entrega</th>
-                            <th className="py-1.5">Nota</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--border-hairline)] text-[var(--text-secondary)]">
-                          {tasks.map((task) => (
-                            <tr key={task.id}>
-                              <td className="tabular-nums py-2 pr-3 font-semibold text-[var(--accent)]">
-                                #{task.user_task_id}
-                              </td>
-                              <td className="py-2 pr-3 text-[var(--text-primary)]">{task.titulo}</td>
-                              <td className="py-2 pr-3">{task.tipo}</td>
-                              <td className="tabular-nums py-2 pr-3">
-                                {formatReadableDate(task.data_entrega)}
-                              </td>
-                              <td className="tabular-nums py-2">
-                                {task.nota !== null ? task.nota : '—'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                {/* Right Column: Live PostgreSQL Table + Conversational Memory stacked cleanly */}
+                <div className="flex flex-col gap-3.5 xl:col-span-5">
+                  <article
+                    data-testid="chatbot-inspector-db-panel"
+                    className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+                  >
+                    <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
+                      <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                        PostgreSQL · Tabela task
+                      </h3>
+                      <span className="tabular-nums rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent)]">
+                        {tasks.length} {tasks.length === 1 ? 'linha' : 'linhas'}
+                      </span>
                     </div>
-                  )}
-                </div>
-              )}
 
-              {inspectorTab === 'memory' && (
-                <div
-                  id="chatbot-inspector-panel-memory"
-                  role="tabpanel"
-                  aria-labelledby="chatbot-inspector-tab-memory"
-                  data-testid="chatbot-inspector-memory-panel"
-                  className="space-y-2"
-                >
-                  <p className="text-[var(--text-muted)]">
-                    Mantém até {MAX_MEMORY_TURNS} turnos recentes (TTL 15 min) quando falta matéria
-                    ou data, e limpa automaticamente após salvar no banco.
-                  </p>
-                  {memory.length === 0 ? (
-                    <p className="font-mono text-[var(--text-muted)]">
-                      Memória vazia. Experimente enviar &quot;Trabalho de Banco de Dados&quot; sem
-                      data para vê-la reter o contexto.
-                    </p>
-                  ) : (
-                    <ul className="space-y-1.5">
-                      {memory.map((turn, idx) => (
-                        <li
-                          key={`${turn.role}-${idx}`}
-                          className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 py-1.5 font-mono text-[11px]"
-                        >
-                          <span className="font-semibold text-[var(--accent)]">
-                            {turn.role === 'user' ? 'Usuário' : 'Assistente'}:{' '}
-                          </span>
-                          <span className="break-words text-[var(--text-secondary)]">
-                            {turn.text}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                    {tasks.length === 0 ? (
+                      <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                        Tabela vazia (0 linhas). Cadastre uma atividade no chat.
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full border-collapse text-left font-mono text-[11px]">
+                          <thead>
+                            <tr className="border-b border-[var(--border-hairline)] text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                              <th className="py-1.5 pr-2">ID</th>
+                              <th className="py-1.5 pr-2">Título</th>
+                              <th className="py-1.5 pr-2">Entrega</th>
+                              <th className="py-1.5">Nota</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--border-hairline)] text-[var(--text-secondary)]">
+                            {tasks.map((task) => (
+                              <tr key={task.id}>
+                                <td className="tabular-nums py-2 pr-2 font-semibold text-[var(--accent)]">
+                                  #{task.user_task_id}
+                                </td>
+                                <td className="py-2 pr-2 text-[var(--text-primary)]">
+                                  {task.titulo}
+                                  <span className="block text-[10px] text-[var(--text-muted)]">
+                                    {task.tipo}
+                                  </span>
+                                </td>
+                                <td className="tabular-nums py-2 pr-2">
+                                  {formatReadableDate(task.data_entrega)}
+                                </td>
+                                <td className="tabular-nums py-2">
+                                  {task.nota !== null ? task.nota : '—'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </article>
+
+                  <article
+                    data-testid="chatbot-inspector-memory-panel"
+                    className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
+                  >
+                    <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2">
+                      <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                        Memória Multi-Turno
+                      </h3>
+                      <span className="tabular-nums rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                        {memory.length}/{MAX_MEMORY_TURNS} · TTL 15m
+                      </span>
+                    </div>
+
+                    {memory.length === 0 ? (
+                      <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                        Memória limpa. Envie &quot;Trabalho de Banco de Dados&quot; (sem data) para
+                        ver o contexto retido até o próximo turno.
+                      </p>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {memory.map((turn, idx) => (
+                          <li
+                            key={`${turn.role}-${idx}`}
+                            className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 py-2 font-mono text-[11px]"
+                          >
+                            <span className="font-semibold text-[var(--accent)]">
+                              {turn.role === 'user' ? 'Usuário' : 'Assistente'}:{' '}
+                            </span>
+                            <span className="break-words text-[var(--text-secondary)]">
+                              {turn.text}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
                 </div>
-              )}
+              </div>
             </div>
-          </div>
-
-          <p className="mt-2.5 font-mono text-[10px] leading-relaxed text-[var(--text-muted)]">
-            Demo interativa local: reproduz o roteamento, memória multi-turno, reindexação 1..N e
-            fallback de P3dro236/ChatBot-Tarefas usando extrator local em PT-BR (sem chamada real à
-            Gemini API nem WhatsApp conectado).
-          </p>
+          )}
         </section>
       </div>
       </div>

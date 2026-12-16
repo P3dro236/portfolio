@@ -197,7 +197,10 @@ describe('Portfolio editorial sections', () => {
     expect(within(chatbotDialog).getByTestId('chatbot-demo-panel')).toBeInTheDocument();
     expect(within(chatbotDialog).getByTestId('chatbot-flow-graph')).toBeInTheDocument();
 
-    // Send a free-text task and verify graph route + DB inspector update
+    // Inspector overlay is closed by default so the Live Flow Graph stays spacious
+    expect(within(chatbotDialog).queryByTestId('chatbot-inspector-overlay')).not.toBeInTheDocument();
+
+    // Send a free-text task and verify graph route + open dedicated Inspector view
     const chatInput = within(chatbotDialog).getByTestId('chatbot-demo-input');
     fireEvent.change(chatInput, {
       target: { value: 'Prova de Cálculo amanhã valendo 15 pontos' },
@@ -211,21 +214,30 @@ describe('Portfolio editorial sections', () => {
       /Atividade Salva!/i,
     );
 
-    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-inspector-tab-db'));
+    // Open dedicated Backend Inspector via button and verify Payload + DB + Memory cards together
+    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-open-inspector'));
+    expect(within(chatbotDialog).getByTestId('chatbot-inspector-overlay')).toBeInTheDocument();
     expect(within(chatbotDialog).getByTestId('chatbot-inspector-db-panel')).toHaveTextContent(
       /Prova de Cálculo/i,
     );
+    expect(within(chatbotDialog).getByTestId('chatbot-inspector-memory-panel')).toBeInTheDocument();
 
-    // Trigger /teste and verify Auth Admin block node (keyboard Enter activation on SVG node)
+    // Return to graph view
+    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-close-inspector'));
+    expect(within(chatbotDialog).getByTestId('chatbot-flow-graph')).toBeInTheDocument();
+
+    // Trigger /teste and open Inspector directly on Auth Admin via keyboard Enter on SVG node
     fireEvent.click(within(chatbotDialog).getByRole('button', { name: /\/teste \(bloqueado\)/i }));
     expect(within(chatbotDialog).getByTestId('chatbot-route-summary')).toHaveTextContent(
       /Auth Admin/i,
     );
     const authNode = within(chatbotDialog).getByTestId('chatbot-node-auth_guard');
     fireEvent.keyDown(authNode, { key: 'Enter' });
+    expect(within(chatbotDialog).getByTestId('chatbot-inspector-overlay')).toBeInTheDocument();
     expect(within(chatbotDialog).getByTestId('chatbot-inspector-node-panel')).toHaveTextContent(
       /Acesso negado/i,
     );
+    fireEvent.click(within(chatbotDialog).getByTestId('chatbot-close-inspector'));
 
     // Toggle Simular 503 and verify fallback route
     const toggle503 = within(chatbotDialog).getByTestId('chatbot-simulate-503');
@@ -237,22 +249,7 @@ describe('Portfolio editorial sections', () => {
       /Fallback 503/i,
     );
 
-    // Verify WAI-ARIA arrow navigation on inspector tablist and mobile tablist
-    const nodeTab = within(chatbotDialog).getByTestId('chatbot-inspector-tab-node');
-    nodeTab.focus();
-    fireEvent.keyDown(nodeTab, { key: 'ArrowRight' });
-    expect(within(chatbotDialog).getByTestId('chatbot-inspector-tab-db')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    fireEvent.keyDown(within(chatbotDialog).getByTestId('chatbot-inspector-tab-db'), {
-      key: 'ArrowRight',
-    });
-    expect(within(chatbotDialog).getByTestId('chatbot-inspector-tab-memory')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-
+    // Verify WAI-ARIA arrow navigation on mobile tablist
     const mobileChatTab = within(chatbotDialog).getByTestId('chatbot-mobile-tab-chat');
     mobileChatTab.focus();
     fireEvent.keyDown(mobileChatTab, { key: 'ArrowRight' });
