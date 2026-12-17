@@ -10,7 +10,7 @@ import {
   getFileContent,
   getFileDiff,
   hasVisibleDescendant,
-  useWorkspaceDocsReady,
+  useWorkspaceDocsStatus,
 } from '../simulation/workspaceData';
 import {
   ChevronDownIcon,
@@ -136,7 +136,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
 }: AgentWorkspacePanelProps) {
   const { locale } = useLocale();
   const isEn = locale === 'en';
-  const docsReady = useWorkspaceDocsReady();
+  const docsStatus = useWorkspaceDocsStatus(locale);
   const [manualFile, setManualFile] = useState<string | null>(null);
   const [autoFollow, setAutoFollow] = useState(true);
   const [viewMode, setViewMode] = useState<'preview' | 'source'>('preview');
@@ -203,7 +203,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
       snapshot.submittedPrompt,
       snapshot.logEntries,
       snapshot.auditAlert,
-      docsReady,
+      docsStatus,
       locale,
     ],
   );

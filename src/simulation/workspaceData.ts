@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import type { Locale } from '../i18n/locale';
+import { localizeLogEntry } from './demoLocale';
 import type { ExplorerSnapshot, FileDiff, FileNode, FileStatus, SimulationSnapshot } from './types';
 
 export const DEMO_PROMPT = `Crie um website institucional editorial para o Atelier Kova, um estúdio fictício de arquitetura contemporânea e design de interiores em São Paulo.
@@ -36,51 +37,84 @@ export function getDemoPrompt(locale: Locale = 'pt'): string {
   return locale === 'en' ? DEMO_PROMPT_EN : DEMO_PROMPT;
 }
 
-let loadedCatalog: Record<string, string> | null = null;
-let loadPromise: Promise<Record<string, string>> | null = null;
+export type DocsCatalogStatus = 'idle' | 'ready' | 'error';
+
+const loadedCatalogs: Partial<Record<Locale, Record<string, string>>> = {};
+const loadPromises: Partial<Record<Locale, Promise<Record<string, string>>>> = {};
+const loadErrors: Partial<Record<Locale, boolean>> = {};
 const listeners = new Set<() => void>();
 
-export function preloadWorkspaceDocs(): Promise<Record<string, string>> {
-  if (loadedCatalog) {
-    return Promise.resolve(loadedCatalog);
-  }
-  if (!loadPromise) {
-    loadPromise = import('./rawDocsCatalog').then((mod) => {
-      loadedCatalog = mod.RAW_DOCS_CATALOG;
-      listeners.forEach((cb) => cb());
-      return loadedCatalog;
-    });
-  }
-  return loadPromise;
+function notifyWorkspaceDocListeners(): void {
+  listeners.forEach((cb) => cb());
 }
 
-export function isWorkspaceDocsLoaded(): boolean {
-  return loadedCatalog !== null;
+function subscribeWorkspaceDocs(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-export function useWorkspaceDocsReady(): boolean {
-  const [ready, setReady] = useState<boolean>(() => loadedCatalog !== null);
+function getWorkspaceDocsStatus(locale: Locale): DocsCatalogStatus {
+  if (loadedCatalogs[locale]) return 'ready';
+  if (loadErrors[locale]) return 'error';
+  return 'idle';
+}
+
+export function preloadWorkspaceDocs(locale: Locale = 'pt'): Promise<Record<string, string>> {
+  const cached = loadedCatalogs[locale];
+  if (cached) {
+    return Promise.resolve(cached);
+  }
+  if (!loadPromises[locale]) {
+    delete loadErrors[locale];
+    const loader =
+      locale === 'en'
+        ? import('./rawDocsCatalogEn').then((mod) => mod.RAW_DOCS_CATALOG_EN)
+        : import('./rawDocsCatalog').then((mod) => mod.RAW_DOCS_CATALOG);
+    loadPromises[locale] = loader
+      .then((catalog) => {
+        loadedCatalogs[locale] = catalog;
+        delete loadErrors[locale];
+        notifyWorkspaceDocListeners();
+        return catalog;
+      })
+      .catch((error) => {
+        loadErrors[locale] = true;
+        notifyWorkspaceDocListeners();
+        throw error;
+      })
+      .finally(() => {
+        delete loadPromises[locale];
+      });
+  }
+  return loadPromises[locale]!;
+}
+
+export function isWorkspaceDocsLoaded(locale: Locale = 'pt'): boolean {
+  return Boolean(loadedCatalogs[locale]);
+}
+
+export function useWorkspaceDocsStatus(
+  locale: Locale = 'pt',
+  enabled = true,
+): DocsCatalogStatus {
+  const status = useSyncExternalStore(
+    subscribeWorkspaceDocs,
+    () => getWorkspaceDocsStatus(locale),
+    () => getWorkspaceDocsStatus(locale),
+  );
 
   useEffect(() => {
-    if (loadedCatalog !== null) {
-      setReady(true);
-      return;
-    }
-    let mounted = true;
-    const notify = () => {
-      if (mounted && loadedCatalog !== null) {
-        setReady(true);
-      }
-    };
-    listeners.add(notify);
-    void preloadWorkspaceDocs();
-    return () => {
-      mounted = false;
-      listeners.delete(notify);
-    };
-  }, []);
+    if (!enabled || loadedCatalogs[locale]) return;
+    void preloadWorkspaceDocs(locale).catch(() => {});
+  }, [locale, enabled]);
 
-  return ready;
+  return status;
+}
+
+export function useWorkspaceDocsReady(locale: Locale = 'pt', enabled = true): boolean {
+  return useWorkspaceDocsStatus(locale, enabled) === 'ready';
 }
 
 export const WORKSPACE_TREE: FileNode[] = [
@@ -356,51 +390,23 @@ export function getFileContent(
   snapshot: ExplorerSnapshot,
   locale: Locale = 'pt',
 ): string {
-  if (locale === 'en' && path === 'atelier-kova/DELIVERY_SUMMARY.md') {
-    const { phase, stepIndex, htmlStep, cssStep, mobileMenuFixed } = snapshot;
-    const statusText =
-      phase === 'completed'
-        ? 'APPROVED & DELIVERED (T01–T08 completed)'
-        : `IN PROGRESS (${phase} · step ${Math.max(0, stepIndex + 1)}/${snapshot.totalSteps})`;
+  const isEn = locale === 'en';
+  const catalog = loadedCatalogs[locale];
 
-    return `# Executive Delivery Summary — Atelier Kova
-
-- **Delivery status:** \`${statusText}\`
-- **Build stages:** Semantic HTML \`${htmlStep}/6\` · Progressive CSS \`${cssStep}/8\`
-- **Mobile 375px audit (AUD-001):** ${
-      mobileMenuFixed
-        ? 'Resolved via 44×44px collapsible drawer (`DEC-004`), `scrollWidth === 375px`.'
-        : 'Pending Auditor inspection and remediation.'
+  if (!catalog) {
+    if (loadErrors[locale]) {
+      return isEn
+        ? `# ${path}\n\nCould not load workspace documentation. Try switching languages or reloading the page.`
+        : `# ${path}\n\nNão foi possível carregar a documentação do workspace. Tente alternar o idioma ou recarregar a página.`;
     }
-
-## What the 4 Simulated Agents Produced
-
-1. **Orchestrator** decomposed scope in [PLAN.md](atelier-kova/PLAN.md), [PROJECT.md](atelier-kova/PROJECT.md), and [TASKS.md](atelier-kova/TASKS.md).
-2. **Architect** specified the 5-link navigation contract, mineral design tokens, and openly licensed WebP photography in [ARCHITECTURE.md](atelier-kova/ARCHITECTURE.md) and [decisions.md](atelier-kova/memory/decisions.md).
-3. **Developer** built complete semantic HTML5 first, then applied 8 progressive CSS layers and documented the mobile fix in [responsive-fix-notes.md](atelier-kova/artifacts/generated-docs/responsive-fix-notes.md).
-4. **Auditor** caught the 375px header overflow in [audit-report.md](atelier-kova/artifacts/reports/audit-report.md) (\`AUD-001\`), verified the \`44×44px\` menu fix, and logged [lessons-learned.md](atelier-kova/memory/lessons-learned.md).
-
-## Key Workspace Documents
-
-- [PLAN.md](atelier-kova/PLAN.md) — 14-section master implementation plan
-- [ARCHITECTURE.md](atelier-kova/ARCHITECTURE.md) — component architecture, tokens & breakpoints
-- [audit-report.md](atelier-kova/artifacts/reports/audit-report.md) — AUD-001 reproduction, root cause & diff
-- [decisions.md](atelier-kova/memory/decisions.md) — DEC-001 through DEC-004
-- [execution-history.md](atelier-kova/logs/execution-history.md) — full step-by-step execution log
-
-> Note: The detailed workspace documents linked above remain in Portuguese (PT-BR) as originally authored inside the simulated \`atelier-kova/\` repository.`;
-  }
-
-  if (!loadedCatalog) {
-    void preloadWorkspaceDocs();
-    return locale === 'en'
+    return isEn
       ? `# ${path}\n\nLoading workspace documentation...`
       : `# ${path}\n\nCarregando documentação do workspace...`;
   }
 
-  const rawTemplate = loadedCatalog[path];
+  const rawTemplate = catalog[path];
   if (!rawTemplate) {
-    return locale === 'en'
+    return isEn
       ? `# ${path}\n\nSimulated workspace Markdown file.`
       : `# ${path}\n\nArquivo Markdown do workspace simulado.`;
   }
@@ -420,16 +426,25 @@ export function getFileContent(
   const t07Done = phase === 'completed' || (phase === 'correcting' && stepIndex >= 22);
   const t08Done = phase === 'completed';
 
-  const quotedPrompt = submittedPrompt
+  const effectivePrompt =
+    submittedPrompt === DEMO_PROMPT || submittedPrompt === DEMO_PROMPT_EN
+      ? getDemoPrompt(locale)
+      : submittedPrompt;
+
+  const quotedPrompt = effectivePrompt
     .split(/\r?\n/)
     .map((line) => (line.trim() === '' ? '>' : `> ${line}`))
     .join('\n');
 
+  const localizedEntries = logEntries.map((entry) => localizeLogEntry(entry, locale));
+
   const logRows =
-    logEntries.length === 0
-      ? '| 00:00.0 | Sistema | Aguardando envio | `PROJECT.md` | Prompt pronto | Enviar manualmente |'
+    localizedEntries.length === 0
+      ? isEn
+        ? '| 00:00.0 | System | Waiting for submit | `PROJECT.md` | Prompt ready | Submit manually |'
+        : '| 00:00.0 | Sistema | Aguardando envio | `PROJECT.md` | Prompt pronto | Enviar manualmente |'
       : [
-          ...logEntries
+          ...localizedEntries
             .slice(0, -1)
             .map(
               (e) =>
@@ -437,30 +452,38 @@ export function getFileContent(
             ),
           '[[CHANGED]]',
           (() => {
-            const latest = logEntries[logEntries.length - 1];
+            const latest = localizedEntries[localizedEntries.length - 1];
             return `| ${latest.timestamp} | ${latest.agent} | ${latest.action} | \`${latest.file}\` | ${latest.result} | ${latest.nextStep} |`;
           })(),
           '[[/CHANGED]]',
         ].join('\n');
 
   const dec004Block = mobileMenuFixed
-    ? `\n\n[[CHANGED]]\n### DEC-004 — Menu Mobile Colapsável (44×44px)\n- **Contexto:** Auditoria \`AUD-001\` detectou overflow horizontal dos 5 links no header em \`375px\`.\n- **Decisão:** colapsar lista horizontal em botão \`Menu\` (\`44×44px\`, \`aria-expanded\`) conectado à gaveta vertical.\n- **Consequências:** \`scrollWidth === 375px\` e zero estouro horizontal em smartphones.\n[[/CHANGED]]`
+    ? isEn
+      ? `\n\n[[CHANGED]]\n### DEC-004 — Collapsible Mobile Menu (44×44px)\n- **Context:** Audit \`AUD-001\` detected horizontal overflow across the 5 header links at \`375px\`.\n- **Decision:** collapse the horizontal list into a \`Menu\` button (\`44×44px\`, \`aria-expanded\`) connected to a vertical drawer.\n- **Consequences:** \`scrollWidth === 375px\` and zero horizontal overflow on smartphones.\n[[/CHANGED]]`
+      : `\n\n[[CHANGED]]\n### DEC-004 — Menu Mobile Colapsável (44×44px)\n- **Contexto:** Auditoria \`AUD-001\` detectou overflow horizontal dos 5 links no header em \`375px\`.\n- **Decisão:** colapsar lista horizontal em botão \`Menu\` (\`44×44px\`, \`aria-expanded\`) conectado à gaveta vertical.\n- **Consequências:** \`scrollWidth === 375px\` e zero estouro horizontal em smartphones.\n[[/CHANGED]]`
     : '';
 
   const disc002Block =
     phase === 'auditing' || phase === 'correcting' || phase === 'completed'
-      ? `\n\n[[CHANGED]]\n### DISC-002 — Overflow Horizontal em Mobile (375px)\n- **Contexto:** inspeção do Auditor em \`T05\`.\n- **Evidência:** 5 links em linha única (\`white-space: nowrap\`) excedem a largura útil de \`375px\`.\n- **Impacto:** severidade ALTA.\n- **Ação necessária:** aplicar \`DEC-004\`.\n[[/CHANGED]]`
+      ? isEn
+        ? `\n\n[[CHANGED]]\n### DISC-002 — Horizontal Overflow on Mobile (375px)\n- **Context:** Auditor inspection during \`T05\`.\n- **Evidence:** 5 inline links (\`white-space: nowrap\`) exceed the usable \`375px\` width.\n- **Impact:** HIGH severity.\n- **Required action:** apply \`DEC-004\`.\n[[/CHANGED]]`
+        : `\n\n[[CHANGED]]\n### DISC-002 — Overflow Horizontal em Mobile (375px)\n- **Contexto:** inspeção do Auditor em \`T05\`.\n- **Evidência:** 5 links em linha única (\`white-space: nowrap\`) excedem a largura útil de \`375px\`.\n- **Impacto:** severidade ALTA.\n- **Ação necessária:** aplicar \`DEC-004\`.\n[[/CHANGED]]`
       : '';
 
-  const rendered = applyTemplateTokens(rawTemplate, {
+  return applyTemplateTokens(rawTemplate, {
     '{{PHASE}}': phase,
     '{{HTML_STEP}}': String(htmlStep),
     '{{CSS_STEP}}': String(cssStep),
     '{{STEP_NUM}}': String(Math.max(0, stepIndex + 1)),
     '{{TOTAL_STEPS}}': String(snapshot.totalSteps),
     '{{MOBILE_STATUS}}': mobileMenuFixed
-      ? 'Corrigido (44×44px)'
-      : 'Aguardando auditoria/correção',
+      ? isEn
+        ? 'Fixed (44×44px)'
+        : 'Corrigido (44×44px)'
+      : isEn
+        ? 'Awaiting audit/remediation'
+        : 'Aguardando auditoria/correção',
     '{{T02_DONE}}': t02Done ? 'x' : ' ',
     '{{T03_DONE}}': t03Done ? 'x' : ' ',
     '{{T04_DONE}}': t04Done ? 'x' : ' ',
@@ -480,36 +503,47 @@ export function getFileContent(
     '{{T07_STATUS}}': taskStatusLabel(t07Done, phase === 'correcting' && stepIndex >= 22),
     '{{T08_STATUS}}': taskStatusLabel(t08Done, phase === 'completed'),
     '{{PLAN_SUMMARY}}': t08Done
-      ? 'Todas as 8 tarefas em `completed`.'
+      ? isEn
+        ? 'All 8 tasks marked `completed`.'
+        : 'Todas as 8 tarefas em `completed`.'
       : hasStarted
-        ? `Execução na fase \`${phase}\` (${stepIndex + 1}/${snapshot.totalSteps}).`
-        : 'Aguardando início.',
+        ? isEn
+          ? `Running phase \`${phase}\` (${stepIndex + 1}/${snapshot.totalSteps}).`
+          : `Execução na fase \`${phase}\` (${stepIndex + 1}/${snapshot.totalSteps}).`
+        : isEn
+          ? 'Waiting to start.'
+          : 'Aguardando início.',
     '{{AUDITOR_VERDICT}}':
       phase === 'auditing'
-        ? 'Falha `AUD-001` detectada em `375px`: overflow horizontal nos 5 links do cabeçalho.'
+        ? isEn
+          ? 'Defect `AUD-001` detected at `375px`: horizontal overflow across the 5 header links.'
+          : 'Falha `AUD-001` detectada em `375px`: overflow horizontal nos 5 links do cabeçalho.'
         : mobileMenuFixed
-          ? 'APROVADO PÓS-CORREÇÃO: menu mobile colapsável `44×44px` validado sem overflow.'
-          : 'Aguardando conclusão da etapa CSS 8/8 pelo Developer.',
+          ? isEn
+            ? 'APPROVED POST-FIX: collapsible `44×44px` mobile menu verified with zero overflow.'
+            : 'APROVADO PÓS-CORREÇÃO: menu mobile colapsável `44×44px` validado sem overflow.'
+          : isEn
+            ? 'Waiting for Developer to finish CSS 8/8.'
+            : 'Aguardando conclusão da etapa CSS 8/8 pelo Developer.',
     '{{SUBMITTED_PROMPT}}': quotedPrompt,
-    '{{AUDIT_STATUS}}': mobileMenuFixed ? 'APROVADO PÓS-CORREÇÃO' : 'AGUARDANDO CORREÇÃO (T06)',
+    '{{AUDIT_STATUS}}': mobileMenuFixed
+      ? isEn
+        ? 'APPROVED POST-FIX'
+        : 'APROVADO PÓS-CORREÇÃO'
+      : isEn
+        ? 'AWAITING FIX (T06)'
+        : 'AGUARDANDO CORREÇÃO (T06)',
     '{{AUDIT_VERIFICATION}}': mobileMenuFixed
-      ? 'Revalidação em `375px` confirmou `scrollWidth === 375px`, zero overflow horizontal e botão acessível funcional.'
-      : 'Entrega bloqueada até correção do Developer.',
+      ? isEn
+        ? 'Revalidation at `375px` confirmed `scrollWidth === 375px`, zero horizontal overflow, and an accessible working menu button.'
+        : 'Revalidação em `375px` confirmou `scrollWidth === 375px`, zero overflow horizontal e botão acessível funcional.'
+      : isEn
+        ? 'Release blocked pending Developer remediation.'
+        : 'Entrega bloqueada até correção do Developer.',
     '{{DEC_004_BLOCK}}': dec004Block,
     '{{DISC_002_BLOCK}}': disc002Block,
     '{{LOG_ROWS}}': logRows,
   });
-
-  if (locale === 'en') {
-    const notice =
-      '> Simulated workspace artifact authored in Portuguese (PT-BR). See [DELIVERY_SUMMARY.md](atelier-kova/DELIVERY_SUMMARY.md) for the English executive summary.\n\n';
-    const frontmatterMatch = /^(---\r?\n[\s\S]*?\r?\n---\r?\n?)/.exec(rendered);
-    if (frontmatterMatch) {
-      return `${frontmatterMatch[1]}\n${notice}${rendered.slice(frontmatterMatch[1].length)}`;
-    }
-    return `${notice}${rendered}`;
-  }
-  return rendered;
 }
 
 export function getFileDiff(
@@ -525,48 +559,75 @@ export function getFileDiff(
     if (phase === 'completed') {
       return {
         label: isEn ? 'T08 · Final consolidation' : 'T08 · Consolidação final',
-        lines: [
-          { type: 'remove', text: '| **T08** | Consolidar entrega | Orchestrator | in_progress |' },
-          { type: 'add', text: '| **T08** | Consolidar entrega | Orchestrator | completed |' },
-        ],
+        lines: isEn
+          ? [
+              { type: 'remove', text: '| **T08** | Consolidate delivery | Orchestrator | in_progress |' },
+              { type: 'add', text: '| **T08** | Consolidate delivery | Orchestrator | completed |' },
+            ]
+          : [
+              { type: 'remove', text: '| **T08** | Consolidar entrega | Orchestrator | in_progress |' },
+              { type: 'add', text: '| **T08** | Consolidar entrega | Orchestrator | completed |' },
+            ],
       };
     }
     if (phase === 'correcting' || mobileMenuFixed) {
       return {
         label: isEn ? 'T06 · Mobile fix' : 'T06 · Correção mobile',
-        lines: [
-          { type: 'remove', text: '| **T06** | Corrigir overflow dos 5 links | pending |' },
-          { type: 'add', text: '| **T06** | Corrigir overflow dos 5 links | completed |' },
-        ],
+        lines: isEn
+          ? [
+              { type: 'remove', text: '| **T06** | Fix 5-link header overflow | pending |' },
+              { type: 'add', text: '| **T06** | Fix 5-link header overflow | completed |' },
+            ]
+          : [
+              { type: 'remove', text: '| **T06** | Corrigir overflow dos 5 links | pending |' },
+              { type: 'add', text: '| **T06** | Corrigir overflow dos 5 links | completed |' },
+            ],
       };
     }
     if (phase === 'auditing') {
       return {
         label: isEn ? 'T05 · 375px Audit' : 'T05 · Auditoria 375px',
-        lines: [
-          { type: 'remove', text: '| **T04** | Aplicar CSS mineral | in_progress |' },
-          { type: 'add', text: '| **T04** | Aplicar CSS mineral | completed |' },
-          { type: 'add', text: '| **T05** | Auditar responsividade 375px | in_progress |' },
-        ],
+        lines: isEn
+          ? [
+              { type: 'remove', text: '| **T04** | Apply mineral CSS | in_progress |' },
+              { type: 'add', text: '| **T04** | Apply mineral CSS | completed |' },
+              { type: 'add', text: '| **T05** | Audit 375px responsiveness | in_progress |' },
+            ]
+          : [
+              { type: 'remove', text: '| **T04** | Aplicar CSS mineral | in_progress |' },
+              { type: 'add', text: '| **T04** | Aplicar CSS mineral | completed |' },
+              { type: 'add', text: '| **T05** | Auditar responsividade 375px | in_progress |' },
+            ],
       };
     }
     if (phase === 'css_building') {
       return {
         label: `T04 · CSS ${cssStep}/8`,
-        lines: [
-          { type: 'remove', text: '| **T03** | Construir estrutura HTML | in_progress |' },
-          { type: 'add', text: '| **T03** | Construir estrutura HTML | completed |' },
-          { type: 'add', text: `| **T04** | Aplicar CSS (${cssStep}/8) | in_progress |` },
-        ],
+        lines: isEn
+          ? [
+              { type: 'remove', text: '| **T03** | Build HTML structure | in_progress |' },
+              { type: 'add', text: '| **T03** | Build HTML structure | completed |' },
+              { type: 'add', text: `| **T04** | Apply CSS (${cssStep}/8) | in_progress |` },
+            ]
+          : [
+              { type: 'remove', text: '| **T03** | Construir estrutura HTML | in_progress |' },
+              { type: 'add', text: '| **T03** | Construir estrutura HTML | completed |' },
+              { type: 'add', text: `| **T04** | Aplicar CSS (${cssStep}/8) | in_progress |` },
+            ],
       };
     }
     if (phase === 'html_building') {
       return {
         label: `T03 · HTML ${htmlStep}/6`,
-        lines: [
-          { type: 'remove', text: '| **T03** | Construir estrutura HTML | pending |' },
-          { type: 'add', text: `| **T03** | Construir HTML (${htmlStep}/6) | in_progress |` },
-        ],
+        lines: isEn
+          ? [
+              { type: 'remove', text: '| **T03** | Build HTML structure | pending |' },
+              { type: 'add', text: `| **T03** | Build HTML (${htmlStep}/6) | in_progress |` },
+            ]
+          : [
+              { type: 'remove', text: '| **T03** | Construir estrutura HTML | pending |' },
+              { type: 'add', text: `| **T03** | Construir HTML (${htmlStep}/6) | in_progress |` },
+            ],
       };
     }
   }
@@ -575,28 +636,43 @@ export function getFileDiff(
     if (mobileMenuFixed) {
       return {
         label: isEn ? 'Post-fix revalidation' : 'Revalidação pós-correção',
-        lines: [
-          { type: 'remove', text: '- Status: AGUARDANDO CORREÇÃO (T06)' },
-          { type: 'add', text: '- Status: APROVADO PÓS-CORREÇÃO' },
-        ],
+        lines: isEn
+          ? [
+              { type: 'remove', text: '- Status: AWAITING FIX (T06)' },
+              { type: 'add', text: '- Status: APPROVED POST-FIX' },
+            ]
+          : [
+              { type: 'remove', text: '- Status: AGUARDANDO CORREÇÃO (T06)' },
+              { type: 'add', text: '- Status: APROVADO PÓS-CORREÇÃO' },
+            ],
       };
     }
     return {
       label: isEn ? 'Finding AUD-001 logged' : 'Achado AUD-001 registrado',
-      lines: [
-        { type: 'add', text: '- ID: AUD-001 | Severidade: ALTA' },
-        { type: 'add', text: '- Evidência: overflow horizontal em 375px nos 5 links do header' },
-      ],
+      lines: isEn
+        ? [
+            { type: 'add', text: '- ID: AUD-001 | Severity: HIGH' },
+            { type: 'add', text: '- Evidence: horizontal overflow at 375px across the 5 header links' },
+          ]
+        : [
+            { type: 'add', text: '- ID: AUD-001 | Severidade: ALTA' },
+            { type: 'add', text: '- Evidência: overflow horizontal em 375px nos 5 links do header' },
+          ],
     };
   }
 
   if (path === 'atelier-kova/memory/decisions.md' && mobileMenuFixed) {
     return {
       label: isEn ? 'DEC-004 appended' : 'DEC-004 adicionada',
-      lines: [
-        { type: 'add', text: '### DEC-004 — Menu Mobile Colapsável (44×44px)' },
-        { type: 'add', text: '- Decisão: colapsar os 5 links em botão Menu acessível.' },
-      ],
+      lines: isEn
+        ? [
+            { type: 'add', text: '### DEC-004 — Collapsible Mobile Menu (44×44px)' },
+            { type: 'add', text: '- Decision: collapse the 5 links into an accessible Menu button.' },
+          ]
+        : [
+            { type: 'add', text: '### DEC-004 — Menu Mobile Colapsável (44×44px)' },
+            { type: 'add', text: '- Decisão: colapsar os 5 links em botão Menu acessível.' },
+          ],
     };
   }
 
@@ -606,20 +682,30 @@ export function getFileDiff(
   ) {
     return {
       label: isEn ? 'DISC-002 recorded' : 'DISC-002 registrada',
-      lines: [
-        { type: 'add', text: '### DISC-002 — Overflow Horizontal em Mobile (375px)' },
-        { type: 'add', text: '- Impacto: severidade ALTA; requer DEC-004.' },
-      ],
+      lines: isEn
+        ? [
+            { type: 'add', text: '### DISC-002 — Horizontal Overflow on Mobile (375px)' },
+            { type: 'add', text: '- Impact: HIGH severity; requires DEC-004.' },
+          ]
+        : [
+            { type: 'add', text: '### DISC-002 — Overflow Horizontal em Mobile (375px)' },
+            { type: 'add', text: '- Impacto: severidade ALTA; requer DEC-004.' },
+          ],
     };
   }
 
   if (path === 'atelier-kova/PROJECT.md' && phase === 'completed') {
     return {
       label: isEn ? 'Acceptance criteria checked' : 'Critérios concluídos',
-      lines: [
-        { type: 'remove', text: '- [ ] Auditoria 375px executada e correção validada' },
-        { type: 'add', text: '- [x] Auditoria 375px executada e correção validada' },
-      ],
+      lines: isEn
+        ? [
+            { type: 'remove', text: '- [ ] 375px mobile audit executed and fix verified' },
+            { type: 'add', text: '- [x] 375px mobile audit executed and fix verified' },
+          ]
+        : [
+            { type: 'remove', text: '- [ ] Auditoria 375px executada e correção validada' },
+            { type: 'add', text: '- [x] Auditoria 375px executada e correção validada' },
+          ],
     };
   }
 

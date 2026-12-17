@@ -14,4 +14,4 @@ if (typeof navigator !== 'undefined') {
   });
 }
 
-await preloadWorkspaceDocs();
+await Promise.all([preloadWorkspaceDocs('pt'), preloadWorkspaceDocs('en')]);

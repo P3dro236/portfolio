@@ -1,5 +1,5 @@
 import type { Locale } from '../i18n/locale';
-import type { AgentId, AuditAlert, SimulationPhase } from './types';
+import type { AgentId, AuditAlert, ExecutionLogEntry, SimulationPhase } from './types';
 
 const STEP_LABELS_EN: Record<number, string> = {
   0: 'Orchestrator reads skills/planejamento/SKILL.md before breaking down tasks',
@@ -133,4 +133,143 @@ export function localizeAgentTask(
       if (stepIndex === 21) return 'Reviewing 375px remediation';
       return 'Monitoring remediation (T06)';
   }
+}
+
+const LOG_ENTRIES_EN: Record<
+  string,
+  Pick<ExecutionLogEntry, 'action' | 'result' | 'nextStep'>
+> = {
+  '00:03.2': {
+    action: 'Read skills/planejamento/SKILL.md',
+    result: 'Decomposition and transparency rules loaded',
+    nextStep: 'Create PROJECT.md',
+  },
+  '00:06.7': {
+    action: 'Created PROJECT.md',
+    result: '5-link contract and fictional transparency logged',
+    nextStep: 'Author PLAN.md',
+  },
+  '00:11.9': {
+    action: 'Authored master plan PLAN.md',
+    result: '14 sections, breakpoints, and risks documented',
+    nextStep: 'Break down TASKS.md (T01–T08)',
+  },
+  '00:15.1': {
+    action: 'Created T01–T08 matrix and task-001.md',
+    result: 'Dependencies and acceptance criteria locked',
+    nextStep: 'Handoff to Architect',
+  },
+  '00:18.1': {
+    action: 'Read skills/direcao-de-arte/SKILL.md',
+    result: 'Anti-slop brief and 6 WebP photos defined',
+    nextStep: 'Define ARCHITECTURE.md',
+  },
+  '00:22.6': {
+    action: 'Specified ARCHITECTURE.md and context',
+    result: 'Sections, 7/5 grid, and mineral tokens aligned with PLAN.md',
+    nextStep: 'Log decisions DEC-001–DEC-003',
+  },
+  '00:26.1': {
+    action: 'Recorded DEC-001 through DEC-003',
+    result: 'DEC-002 updated to local WebP photography with CREDITS.md',
+    nextStep: 'Handoff to Developer (HTML 1/6)',
+  },
+  '00:29.1': {
+    action: 'Read html-semantico and root DOM (HTML 1/6)',
+    result: 'Root <main> element initialized without CSS',
+    nextStep: 'Build <header> and <nav> with 5 links',
+  },
+  '00:32.1': {
+    action: 'Built <header> and <nav> (HTML 2/6 → 3/6)',
+    result: '5 semantic links aligned with PLAN.md',
+    nextStep: 'Consult acessibilidade skill for Hero and filters',
+  },
+  '00:35.3': {
+    action: 'Read acessibilidade and built Hero (HTML 4/6)',
+    result: 'Single H1, manifesto, and descriptive photo slot active',
+    nextStep: 'Insert Projects, Spec Sheet, Studio, Process, Services, and Contact',
+  },
+  '00:38.4': {
+    action: 'Structured all editorial body sections (HTML 5/6)',
+    result: 'aria-pressed filters, spec sheet, and labeled form ready',
+    nextStep: 'Close <footer> and credits (HTML 6/6)',
+  },
+  '00:41.1': {
+    action: 'Closed <footer> and completed T03 (HTML 6/6)',
+    result: 'Complete semantic DOM built before CSS (DEC-001)',
+    nextStep: 'Read css-responsivo skill',
+  },
+  '00:44.5': {
+    action: 'Read css-responsivo and applied typography (CSS 1/8)',
+    result: 'Newsreader hierarchy + tabular-nums applied',
+    nextStep: 'Apply mineral palette and vertical rhythm',
+  },
+  '00:47.5': {
+    action: 'Applied mineral palette and rhythm (CSS 2/8 → 3/8)',
+    result: 'AA contrast and symmetric margins applied',
+    nextStep: 'Build asymmetric 7/5 grid (CSS 4/8)',
+  },
+  '00:50.5': {
+    action: 'Built asymmetric editorial grid layout (CSS 4/8)',
+    result: 'Projects in 7/5 and 5/7 with 2-column spec sheet',
+    nextStep: 'Apply mineral surfaces and WebP photos',
+  },
+  '00:53.8': {
+    action: 'Applied mineral surfaces and WebP photos (CSS 5/8 → 6/8)',
+    result: '6 real photos loaded with zero CLS',
+    nextStep: 'Finish square buttons and polish (CSS 7/8 → 8/8)',
+  },
+  '00:57.0': {
+    action: 'Completed CSS 8/8 and logged DISC-001',
+    result: 'Desktop 1280px validated with filters and form',
+    nextStep: 'Handoff to Auditor (T05)',
+  },
+  '01:00.2': {
+    action: 'Read auditoria-qa and started 375px scan',
+    result: 'Simulated viewport switched to 375px',
+    nextStep: 'Log DISC-002 if overflow occurs',
+  },
+  '01:03.6': {
+    action: 'Recorded DISC-002 (375px overflow)',
+    result: 'Root cause isolated to .kova-nav-list with nowrap',
+    nextStep: 'Issue audit-report.md (AUD-001)',
+  },
+  '01:08.4': {
+    action: 'Issued audit-report.md (AUD-001)',
+    result: 'HIGH severity logged; release blocked',
+    nextStep: 'Developer fixes in T06',
+  },
+  '01:11.6': {
+    action: 'Applied fix and logged DEC-004',
+    result: '44×44px mobile menu working with zero overflow',
+    nextStep: 'Document diff in responsive-fix-notes.md',
+  },
+  '01:14.9': {
+    action: 'Created responsive-fix-notes.md',
+    result: 'Diff and 375px measurement recorded',
+    nextStep: 'Auditor revalidates AUD-001',
+  },
+  '01:18.0': {
+    action: 'Revalidated 375px and logged lessons learned',
+    result: 'APPROVED POST-FIX (0 defects)',
+    nextStep: 'Final consolidation by Orchestrator',
+  },
+  '01:19.0': {
+    action: 'Consolidated final delivery (T08)',
+    result: 'All documents, skills, and site completed',
+    nextStep: 'Simulation complete',
+  },
+};
+
+export function localizeLogEntry(
+  entry: ExecutionLogEntry,
+  locale: Locale,
+): ExecutionLogEntry {
+  if (locale !== 'en') return entry;
+  const translated = LOG_ENTRIES_EN[entry.timestamp];
+  if (!translated) return entry;
+  return {
+    ...entry,
+    ...translated,
+  };
 }
