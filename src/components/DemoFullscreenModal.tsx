@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import type { RefObject } from 'react';
 import { cancelSmoothScroll } from '../hooks/useSmoothScroll';
+import { useLocale } from '../i18n/LocaleContext';
 import type { ViewportMode } from '../simulation/types';
 import { CloseIcon, LockIcon, MonitorIcon, SmartphoneIcon } from './Icons';
 import { AtelierKovaSite } from './preview/AtelierKovaSite';
@@ -26,6 +27,8 @@ export function DemoFullscreenModal({
   returnFocusRef,
   onClose,
 }: DemoFullscreenModalProps) {
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const pushedHistoryRef = useRef(false);
@@ -334,7 +337,7 @@ export function DemoFullscreenModal({
               id="demo-fullscreen-title"
               className="truncate text-sm font-medium text-[var(--text-primary)] sm:text-base"
             >
-              Atelier Kova — Arquitetura
+              {isEn ? 'Atelier Kova — Architecture' : 'Atelier Kova — Arquitetura'}
             </h2>
             <span className="hidden items-center gap-1.5 rounded border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)] md:inline-flex">
               <LockIcon className="h-3 w-3 shrink-0" />
@@ -345,12 +348,16 @@ export function DemoFullscreenModal({
           <div className="flex shrink-0 items-center gap-2">
             <div
               role="group"
-              aria-label="Alternar largura da viewport em tela cheia"
+              aria-label={
+                isEn
+                  ? 'Switch fullscreen viewport width'
+                  : 'Alternar largura da viewport em tela cheia'
+              }
               className="flex items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-0.5"
             >
               <button
                 type="button"
-                aria-label="Visualizar Desktop"
+                aria-label={isEn ? 'Desktop view' : 'Visualizar Desktop'}
                 aria-pressed={viewportMode === 'desktop'}
                 onClick={() => setViewportMode('desktop')}
                 className={`inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 px-2.5 py-1 text-[11px] transition-colors sm:min-w-0 lg:min-h-[34px] ${
@@ -364,7 +371,7 @@ export function DemoFullscreenModal({
               </button>
               <button
                 type="button"
-                aria-label="Visualizar Mobile (375px)"
+                aria-label={isEn ? 'Mobile view (375px)' : 'Visualizar Mobile (375px)'}
                 aria-pressed={viewportMode === 'mobile'}
                 onClick={() => setViewportMode('mobile')}
                 className={`tabular-nums inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 px-2.5 py-1 text-[11px] transition-colors sm:min-w-0 lg:min-h-[34px] ${
@@ -382,12 +389,16 @@ export function DemoFullscreenModal({
               ref={closeButtonRef}
               type="button"
               data-testid="demo-fullscreen-close"
-              aria-label="Fechar site simulado em tela cheia"
+              aria-label={
+                isEn
+                  ? 'Close fullscreen simulated website'
+                  : 'Fechar site simulado em tela cheia'
+              }
               onClick={() => requestClose(false)}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.97] sm:px-3.5"
             >
               <CloseIcon className="h-4 w-4" />
-              <span>Fechar</span>
+              <span>{isEn ? 'Close' : 'Fechar'}</span>
             </button>
           </div>
         </header>

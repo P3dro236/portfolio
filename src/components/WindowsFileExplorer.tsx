@@ -1,4 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale } from '../i18n/LocaleContext';
+import type { Locale } from '../i18n/locale';
 import type { ExplorerSnapshot, FileNode, FileStatus } from '../simulation/types';
 import {
   DEFAULT_EXPANDED_FOLDERS,
@@ -22,21 +24,24 @@ interface WindowsFileExplorerProps {
   snapshot: ExplorerSnapshot;
 }
 
-const STATUS_BADGE: Record<Exclude<FileStatus, 'hidden' | 'idle'>, { label: string; cls: string }> = {
+const STATUS_BADGE: Record<
+  Exclude<FileStatus, 'hidden' | 'idle'>,
+  { labels: Record<Locale, string>; cls: string }
+> = {
   created: {
-    label: 'Novo',
+    labels: { pt: 'Novo', en: 'New' },
     cls: 'border-[#0ea5e9]/40 bg-[#e0f2fe] text-[#0369a1]',
   },
   active: {
-    label: 'Em uso',
+    labels: { pt: 'Em uso', en: 'Active' },
     cls: 'border-[#2563eb]/40 bg-[#dbeafe] text-[#1d4ed8]',
   },
   modified: {
-    label: 'Modificado',
+    labels: { pt: 'Modificado', en: 'Modified' },
     cls: 'border-[#d97706]/40 bg-[#fef3c7] text-[#b45309]',
   },
   completed: {
-    label: 'Concluído',
+    labels: { pt: 'Concluído', en: 'Done' },
     cls: 'border-[#16a34a]/40 bg-[#dcfce7] text-[#15803d]',
   },
 };
@@ -75,6 +80,8 @@ function areExplorerPropsEqual(
 export const WindowsFileExplorer = memo(function WindowsFileExplorer({
   snapshot,
 }: WindowsFileExplorerProps) {
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
   useWorkspaceDocsReady();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -181,7 +188,7 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
     }));
   };
 
-  const selectedContent = selectedFile ? getFileContent(selectedFile, snapshot) : null;
+  const selectedContent = selectedFile ? getFileContent(selectedFile, snapshot, locale) : null;
   const selectedStatus = selectedFile ? (snapshot.fileStatuses[selectedFile] ?? 'idle') : 'idle';
   const breadcrumbParts = (selectedFile ?? 'atelier-kova').split('/');
 
@@ -249,7 +256,7 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
             <span
               className={`shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium ${badge.cls}`}
             >
-              {badge.label}
+              {badge.labels[locale]}
             </span>
           )}
         </button>
@@ -265,7 +272,9 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
         type="button"
         data-testid="workspace-launcher"
         aria-expanded={isOpen}
-        aria-label="Abrir Explorador de Arquivos do workspace"
+        aria-label={
+          isEn ? 'Open workspace File Explorer' : 'Abrir Explorador de Arquivos do workspace'
+        }
         onClick={() => setIsOpen((prev) => !prev)}
         className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-white/30 hover:bg-[var(--bg-elevated)] sm:min-h-[36px]"
       >
@@ -300,7 +309,11 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Explorador de Arquivos do Windows simulado"
+            aria-label={
+              isEn
+                ? 'Simulated Windows File Explorer'
+                : 'Explorador de Arquivos do Windows simulado'
+            }
             data-testid="windows-file-explorer"
             className="relative z-10 flex h-[min(78vh,560px)] w-[min(740px,calc(100vw-24px))] flex-col overflow-hidden rounded-lg border border-[#b8b8b8] bg-[var(--win-surface)] text-[var(--win-text)] shadow-[0_24px_64px_rgba(0,0,0,0.55)]"
             style={{
@@ -313,14 +326,14 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
               <div className="flex items-center gap-2">
                 <WinFolderIcon open className="h-4 w-4" />
                 <span className="text-xs font-medium text-[var(--win-text)]">
-                  Explorador de Arquivos — atelier-kova
+                  {isEn ? 'File Explorer — atelier-kova' : 'Explorador de Arquivos — atelier-kova'}
                 </span>
               </div>
 
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  aria-label="Minimizar Explorador"
+                  aria-label={isEn ? 'Minimize Explorer' : 'Minimizar Explorador'}
                   onClick={() => setIsOpen(false)}
                   className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded text-[var(--win-muted)] transition-colors hover:bg-black/5 hover:text-[var(--win-text)] sm:h-8 sm:w-8"
                 >
@@ -330,7 +343,7 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
                   ref={closeButtonRef}
                   type="button"
                   data-testid="explorer-close-button"
-                  aria-label="Fechar Explorador"
+                  aria-label={isEn ? 'Close Explorer' : 'Fechar Explorador'}
                   onClick={() => setIsOpen(false)}
                   className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded text-[var(--win-muted)] transition-colors hover:bg-[#c42b1c] hover:text-white sm:h-8 sm:w-8"
                 >
@@ -342,7 +355,9 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
             {/* Windows Address Breadcrumb Bar */}
             <div className="flex items-center justify-between gap-2 border-b border-[var(--win-border)] bg-[#fafafa] px-3 py-1.5 text-[11px] text-[var(--win-muted)]">
               <div className="flex min-w-0 items-center gap-1 truncate">
-                <span className="shrink-0 font-medium text-[var(--win-text)]">Este Computador</span>
+                <span className="shrink-0 font-medium text-[var(--win-text)]">
+                  {isEn ? 'This PC' : 'Este Computador'}
+                </span>
                 {breadcrumbParts.map((part, idx) => (
                   <span
                     key={breadcrumbParts.slice(0, idx + 1).join('/')}
@@ -362,7 +377,9 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
             <div className="flex min-h-0 flex-1 flex-col md:flex-row">
               {/* Directory Tree */}
               <nav
-                aria-label="Árvore de diretórios do projeto"
+                aria-label={
+                  isEn ? 'Project directory tree' : 'Árvore de diretórios do projeto'
+                }
                 className={`min-h-0 overflow-y-auto overscroll-contain border-b border-[var(--win-border)] bg-[var(--win-surface)] py-2 md:w-[260px] md:shrink-0 md:border-r md:border-b-0 ${
                   selectedFile ? 'hidden md:block' : 'block flex-1 md:flex-none'
                 }`}
@@ -389,7 +406,7 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
                           className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded border border-[#d0d0d0] bg-white px-3 py-1 text-[11px] font-medium text-[var(--win-text)] md:hidden"
                         >
                           <ArrowLeftIcon className="h-3 w-3" />
-                          <span>Arquivos</span>
+                          <span>{isEn ? 'Files' : 'Arquivos'}</span>
                         </button>
                         <span className="truncate font-mono text-[11px] font-medium text-[var(--win-text)]">
                           {selectedFile}
@@ -400,13 +417,13 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
                         <span
                           className={`shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium ${STATUS_BADGE[selectedStatus].cls}`}
                         >
-                          {STATUS_BADGE[selectedStatus].label}
+                          {STATUS_BADGE[selectedStatus].labels[locale]}
                         </span>
                       )}
 
                       <div
                         role="group"
-                        aria-label="Alternar modo Markdown"
+                        aria-label={isEn ? 'Switch Markdown mode' : 'Alternar modo Markdown'}
                         className="flex border border-[var(--win-border)] bg-white p-0.5"
                       >
                         <button
@@ -456,11 +473,14 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
                   <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
                     <WinMarkdownFileIcon className="mb-2 h-8 w-8 opacity-75" />
                     <p className="text-xs font-medium text-[var(--win-text)]">
-                      Selecione um arquivo Markdown na árvore
+                      {isEn
+                        ? 'Select a Markdown file from the tree'
+                        : 'Selecione um arquivo Markdown na árvore'}
                     </p>
                     <p className="mt-1 max-w-xs text-[11px] text-[var(--win-muted)]">
-                      Inspecione planos, decisões técnicas, relatórios de auditoria e logs gerados
-                      durante a execução simulada.
+                      {isEn
+                        ? 'Inspect plans, architecture decisions, audit reports, and logs generated during the simulated run.'
+                        : 'Inspecione planos, decisões técnicas, relatórios de auditoria e logs gerados durante a execução simulada.'}
                     </p>
                   </div>
                 )}

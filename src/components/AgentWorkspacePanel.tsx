@@ -1,4 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocale } from '../i18n/LocaleContext';
+import type { Locale } from '../i18n/locale';
+import { localizeStepLabel } from '../simulation/demoLocale';
 import type { FileNode, FileStatus, SimulationSnapshot } from '../simulation/types';
 import {
   DEFAULT_EXPANDED_FOLDERS,
@@ -23,21 +26,24 @@ interface AgentWorkspacePanelProps {
   className?: string;
 }
 
-const BADGE_MAP: Record<Exclude<FileStatus, 'hidden' | 'idle'>, { label: string; cls: string }> = {
+const BADGE_MAP: Record<
+  Exclude<FileStatus, 'hidden' | 'idle'>,
+  { labels: Record<Locale, string>; cls: string }
+> = {
   created: {
-    label: 'Novo',
+    labels: { pt: 'Novo', en: 'New' },
     cls: 'border-[var(--accent)]/40 bg-[var(--accent)]/15 text-[var(--accent)]',
   },
   active: {
-    label: 'Em uso',
+    labels: { pt: 'Em uso', en: 'Active' },
     cls: 'border-[var(--accent)]/40 bg-[var(--accent)]/15 text-[var(--accent)]',
   },
   modified: {
-    label: 'Alterado',
+    labels: { pt: 'Alterado', en: 'Modified' },
     cls: 'border-[#d4a359]/40 bg-[#d4a359]/15 text-[#e6c184]',
   },
   completed: {
-    label: 'Concluído',
+    labels: { pt: 'Concluído', en: 'Done' },
     cls: 'border-[#6faf84]/40 bg-[#6faf84]/15 text-[#98cfa8]',
   },
 };
@@ -128,6 +134,8 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
   snapshot,
   className = '',
 }: AgentWorkspacePanelProps) {
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
   const docsReady = useWorkspaceDocsReady();
   const [manualFile, setManualFile] = useState<string | null>(null);
   const [autoFollow, setAutoFollow] = useState(true);
@@ -183,7 +191,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
 
   // Recompute full Markdown only when the selected file, step state, or lazy docs catalog changes
   const fullContent = useMemo(
-    () => getFileContent(selectedFile, snapshot),
+    () => getFileContent(selectedFile, snapshot, locale),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       selectedFile,
@@ -196,6 +204,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
       snapshot.logEntries,
       snapshot.auditAlert,
       docsReady,
+      locale,
     ],
   );
 
@@ -211,7 +220,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
   );
 
   const diff = useMemo(
-    () => getFileDiff(selectedFile, snapshot),
+    () => getFileDiff(selectedFile, snapshot, locale),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       selectedFile,
@@ -220,14 +229,16 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
       snapshot.htmlStep,
       snapshot.cssStep,
       snapshot.mobileMenuFixed,
+      locale,
     ],
   );
   const fileStatus = snapshot.fileStatuses[selectedFile] ?? 'idle';
-  const owner = FILE_OWNERS[selectedFile] ?? 'Sistema';
+  const owner = FILE_OWNERS[selectedFile] ?? (isEn ? 'System' : 'Sistema');
   const updatedAt = snapshot.fileTimestamps[selectedFile];
   const isConsulted = snapshot.consultedFiles.includes(selectedFile);
   const isWritingActive =
     autoFollow && snapshot.phase !== 'completed' && !snapshot.isPaused && snapshot.writeRatio < 1;
+  const activeStepLabel = localizeStepLabel(snapshot.stepIndex, snapshot.activeStepLabel, locale);
 
   // Auto-scroll reader whenever the step changes or newly revealed text grows (including final tick to 100%)
   useEffect(() => {
@@ -319,12 +330,12 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
           <span className="flex shrink-0 items-center gap-1">
             {isConsultedNode && (
               <span className="rounded-sm border border-white/15 px-1 py-0.5 text-[9px] uppercase text-[var(--text-muted)]">
-                Lendo
+                {isEn ? 'Reading' : 'Lendo'}
               </span>
             )}
             {badge && (
               <span className={`rounded-sm border px-1 py-0.5 text-[9px] font-medium ${badge.cls}`}>
-                {badge.label}
+                {badge.labels[locale]}
               </span>
             )}
           </span>
@@ -335,7 +346,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
 
   return (
     <aside
-      aria-label="Agent Workspace e Memória do Projeto"
+      aria-label={isEn ? 'Agent Workspace and Project Memory' : 'Agent Workspace e Memória do Projeto'}
       data-testid="agent-workspace-panel"
       className={`flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] ${className}`.trim()}
     >
@@ -347,21 +358,21 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
               type="button"
               onClick={() => setShowTree((prev) => !prev)}
               aria-expanded={showTree}
-              aria-label="Alternar árvore de arquivos"
+              aria-label={isEn ? 'Toggle file tree' : 'Alternar árvore de arquivos'}
               className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-[10px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] sm:min-h-[32px]"
             >
               <SidebarIcon className="h-3.5 w-3.5" />
-              <span>Arquivos</span>
+              <span>{isEn ? 'Files' : 'Arquivos'}</span>
             </button>
             <span className="truncate text-xs font-semibold tracking-tight text-[var(--text-primary)]">
-              Leitor de Documentos
+              {isEn ? 'Document Reader' : 'Leitor de Documentos'}
             </span>
           </div>
           <p
             className="mt-1 truncate text-[11px] text-[var(--text-secondary)]"
-            title={snapshot.activeStepLabel}
+            title={activeStepLabel}
           >
-            {snapshot.activeStepLabel}
+            {activeStepLabel}
           </p>
         </div>
 
@@ -374,7 +385,13 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
               : 'border-[var(--border-strong)] bg-[var(--bg-recessed)] text-[var(--text-secondary)]'
           }`}
         >
-          {autoFollow ? 'Seguindo ativo' : 'Modo manual'}
+          {autoFollow
+            ? isEn
+              ? 'Auto-follow on'
+              : 'Seguindo ativo'
+            : isEn
+              ? 'Manual mode'
+              : 'Modo manual'}
         </button>
       </div>
 
@@ -382,7 +399,11 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {showTree && (
           <nav
-            aria-label="Arquivos Markdown gerados pelos agentes"
+            aria-label={
+              isEn
+                ? 'Markdown files generated by the agents'
+                : 'Arquivos Markdown gerados pelos agentes'
+            }
             className="max-h-[180px] shrink-0 overflow-y-auto border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1.5 md:max-h-none md:w-[215px] md:border-r md:border-b-0"
           >
             <ul className="m-0 list-none p-0">{WORKSPACE_TREE.map((node) => renderNode(node, 0))}</ul>
@@ -399,14 +420,20 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
                 </span>
                 {isWritingActive && (
                   <span className="shrink-0 rounded-sm border border-[var(--accent-active)]/40 bg-[var(--accent-active)]/15 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[var(--accent-active)]">
-                    Escrevendo
+                    {isEn ? 'Writing' : 'Escrevendo'}
                   </span>
                 )}
               </div>
               <div className="tabular-nums mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[var(--text-muted)]">
-                <span>Responsável: {owner}</span>
-                {updatedAt && <span>· Atualizado em {updatedAt}</span>}
-                {isConsulted && <span>· Lendo agora</span>}
+                <span>
+                  {isEn ? 'Owner:' : 'Responsável:'} {owner}
+                </span>
+                {updatedAt && (
+                  <span>
+                    · {isEn ? 'Updated at' : 'Atualizado em'} {updatedAt}
+                  </span>
+                )}
+                {isConsulted && <span>· {isEn ? 'Reading now' : 'Lendo agora'}</span>}
               </div>
             </div>
 
@@ -415,13 +442,13 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
                 <span
                   className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-medium ${BADGE_MAP[fileStatus].cls}`}
                 >
-                  {BADGE_MAP[fileStatus].label}
+                  {BADGE_MAP[fileStatus].labels[locale]}
                 </span>
               )}
 
               <div
                 role="group"
-                aria-label="Modo de visualização Markdown"
+                aria-label={isEn ? 'Markdown view mode' : 'Modo de visualização Markdown'}
                 className="flex border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5"
               >
                 <button
@@ -458,7 +485,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
           {!autoFollow && (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--accent-active)]/35 bg-[var(--accent-active)]/10 px-3 py-1.5 text-xs">
               <span className="truncate text-[11px] text-[var(--text-secondary)]">
-                Leitura manual · Ativo agora:{' '}
+                {isEn ? 'Manual reading · Active now:' : 'Leitura manual · Ativo agora:'}{' '}
                 <strong className="font-mono text-[var(--text-primary)]">
                   {snapshot.activeFileHint}
                 </strong>
@@ -469,7 +496,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
                 onClick={handleResumeAutoFollow}
                 className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center rounded border border-[var(--accent-active)]/60 bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--accent-active)]/20 sm:min-h-[32px]"
               >
-                Voltar a acompanhar
+                {isEn ? 'Resume auto-follow' : 'Voltar a acompanhar'}
               </button>
             </div>
           )}
@@ -481,7 +508,7 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
               className="border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3 py-1.5"
             >
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Diff recente · {diff.label}
+                {isEn ? 'Recent diff' : 'Diff recente'} · {diff.label}
               </div>
               <div className="space-y-0.5 font-mono text-[10.5px]">
                 {diff.lines.map((line, idx) => (
@@ -528,7 +555,9 @@ export const AgentWorkspacePanel = memo(function AgentWorkspacePanel({
               )}
               {isWritingActive && (
                 <div className="mt-3 border-l-2 border-[var(--accent-active)] bg-[var(--accent-active)]/10 px-3 py-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-                  Escrevendo trecho progressivo ({Math.round(snapshot.writeRatio * 100)}%)...
+                  {isEn
+                    ? `Writing progressive snippet (${Math.round(snapshot.writeRatio * 100)}%)...`
+                    : `Escrevendo trecho progressivo (${Math.round(snapshot.writeRatio * 100)}%)...`}
                 </div>
               )}
             </div>

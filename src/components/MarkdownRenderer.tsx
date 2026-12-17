@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import type { ReactNode } from 'react';
+import { useLocale } from '../i18n/LocaleContext';
 
 interface MarkdownRendererProps {
   content: string;
@@ -132,6 +133,7 @@ function renderBlocks(
   lines: string[],
   keyPrefix: string,
   t: ThemeClasses,
+  changedLabel: string,
   onSelectFile?: (path: string) => void,
 ): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -162,9 +164,9 @@ function renderBlocks(
           className={`my-3 border-l-2 border-[#d97706] px-3 py-2 ${t.changedBg}`}
         >
           <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[#f59e0b]">
-            Atualizado na simulação
+            {changedLabel}
           </div>
-          {renderBlocks(innerLines, `${keyPrefix}-chg-${i}`, t, onSelectFile)}
+          {renderBlocks(innerLines, `${keyPrefix}-chg-${i}`, t, changedLabel, onSelectFile)}
         </div>,
       );
       continue;
@@ -469,6 +471,9 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
   theme = 'light',
   onSelectFile,
 }: MarkdownRendererProps) {
+  const { locale } = useLocale();
+  const changedLabel =
+    locale === 'en' ? 'Updated during simulation' : 'Atualizado na simulação';
   const t = THEMES[theme];
   const rawLines = content.split(/\r?\n/);
   const { meta, bodyLines } = extractFrontmatter(rawLines);
@@ -493,7 +498,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
           )}
         </div>
       )}
-      {renderBlocks(bodyLines, 'md', t, onSelectFile)}
+      {renderBlocks(bodyLines, 'md', t, changedLabel, onSelectFile)}
     </div>
   );
 });

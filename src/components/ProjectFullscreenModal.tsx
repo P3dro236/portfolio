@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { RefObject } from 'react';
+import { useLocale } from '../i18n/LocaleContext';
+import type { Locale } from '../i18n/locale';
 import { CloseIcon } from './Icons';
 import { ChatbotDemoPanel } from './ChatbotDemoPanel';
 import { prefersReducedMotion } from '../utils/viewport';
@@ -46,6 +48,96 @@ interface ProjectFullscreenModalProps {
   onClose: () => void;
 }
 
+const MODAL_COPY: Record<
+  Locale,
+  {
+    archModalEyebrow: (status: string) => string;
+    archStageEyebrow: string;
+    stepPrefix: string;
+    viewGithub: string;
+    dialogAria: (title: string) => string;
+    openShort: string;
+    openNewTab: string;
+    viewRepo: string;
+    closeAria: string;
+    closeLabel: string;
+    offlineTitle: string;
+    offlineBody: (title: string) => string;
+    iframeFailedTitle: string;
+    iframeFailedBody: string;
+    expandingAlt: (title: string) => string;
+    connectingLive: string;
+    loadingLive: (url: string) => string;
+    liveIframeTitle: (title: string) => string;
+    desktopFailedTitle: string;
+    desktopFailedBody: (title: string) => string;
+    desktopIframeTitle: (title: string) => string;
+    desktopGuideAria: string;
+    desktopGuideEyebrow: string;
+    desktopGuideHeading: string;
+    desktopResetBtn: string;
+  }
+> = {
+  pt: {
+    archModalEyebrow: (status) => `Arquitetura Local · ${status}`,
+    archStageEyebrow: 'Arquitetura & Fluxo Local',
+    stepPrefix: 'Passo',
+    viewGithub: 'Ver código no GitHub ↗',
+    dialogAria: (title) => `Preview em tela cheia: ${title}`,
+    openShort: 'Abrir ↗',
+    openNewTab: 'Abrir em nova aba',
+    viewRepo: 'Ver repositório',
+    closeAria: 'Fechar preview em tela cheia',
+    closeLabel: 'Fechar',
+    offlineTitle: 'Sem conexão com a internet',
+    offlineBody: (title) => `Não foi possível carregar o preview interativo de ${title} offline.`,
+    iframeFailedTitle: 'Preview incorporado indisponível',
+    iframeFailedBody:
+      'O servidor externo bloqueou ou demorou para responder dentro da moldura. Você pode acessar o site publicado diretamente.',
+    expandingAlt: (title) => `Expandindo preview de ${title}`,
+    connectingLive: 'Conectando versão ao vivo...',
+    loadingLive: (url) => `Carregando aplicação ao vivo (${url})...`,
+    liveIframeTitle: (title) => `Preview interativo ao vivo de ${title}`,
+    desktopFailedTitle: 'Demonstração interativa indisponível',
+    desktopFailedBody: (title) =>
+      `Não foi possível carregar o aplicativo incorporado de ${title} neste navegador.`,
+    desktopIframeTitle: (title) => `Aplicativo desktop interativo: ${title}`,
+    desktopGuideAria: 'Guia interativo da demonstração',
+    desktopGuideEyebrow: 'App Desktop ao Vivo · Electron',
+    desktopGuideHeading: 'Teste o fluxo completo',
+    desktopResetBtn: 'Recarregar exemplo fictício',
+  },
+  en: {
+    archModalEyebrow: (status) => `Local Architecture · ${status}`,
+    archStageEyebrow: 'Local Architecture & Flow',
+    stepPrefix: 'Step',
+    viewGithub: 'View code on GitHub ↗',
+    dialogAria: (title) => `Fullscreen preview: ${title}`,
+    openShort: 'Open ↗',
+    openNewTab: 'Open in new tab',
+    viewRepo: 'View repository',
+    closeAria: 'Close fullscreen preview',
+    closeLabel: 'Close',
+    offlineTitle: 'No internet connection',
+    offlineBody: (title) => `Could not load the live interactive preview of ${title} while offline.`,
+    iframeFailedTitle: 'Embedded preview unavailable',
+    iframeFailedBody:
+      'The external server blocked or timed out inside the frame. You can open the live site directly in a new tab.',
+    expandingAlt: (title) => `Expanding preview of ${title}`,
+    connectingLive: 'Connecting live version...',
+    loadingLive: (url) => `Loading live application (${url})...`,
+    liveIframeTitle: (title) => `Live interactive preview of ${title}`,
+    desktopFailedTitle: 'Interactive demo unavailable',
+    desktopFailedBody: (title) =>
+      `Could not load the embedded ${title} application in this browser.`,
+    desktopIframeTitle: (title) => `Interactive desktop app: ${title}`,
+    desktopGuideAria: 'Interactive demo guide',
+    desktopGuideEyebrow: 'Live Desktop App · Electron',
+    desktopGuideHeading: 'Try the full workflow',
+    desktopResetBtn: 'Reload sample data',
+  },
+};
+
 export function ProjectArchitectureOverview({
   project,
   variant,
@@ -53,10 +145,12 @@ export function ProjectArchitectureOverview({
   project: RealProject;
   variant: 'stage' | 'modal';
 }) {
+  const { locale } = useLocale();
+  const copy = MODAL_COPY[locale];
   const isModal = variant === 'modal';
   const eyebrow =
     project.mediaSlot?.eyebrow ??
-    (isModal ? `Arquitetura Local · ${project.status}` : 'Arquitetura & Fluxo Local');
+    (isModal ? copy.archModalEyebrow(project.status) : copy.archStageEyebrow);
   const heading = project.mediaSlot?.heading ?? project.title;
 
   return (
@@ -91,7 +185,7 @@ export function ProjectArchitectureOverview({
                 }`}
               >
                 <span className="font-mono text-[11px] font-semibold text-[var(--accent)]">
-                  Passo {item.step}
+                  {copy.stepPrefix} {item.step}
                 </span>
                 <p className="mt-1 text-sm font-medium text-[var(--text-primary)]">{item.title}</p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -122,7 +216,7 @@ export function ProjectArchitectureOverview({
             rel="noopener noreferrer"
             className="inline-flex min-h-[44px] items-center rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e] transition-opacity hover:opacity-90"
           >
-            Ver código no GitHub ↗
+            {copy.viewGithub}
           </a>
         )}
       </div>
@@ -143,6 +237,8 @@ export function ProjectFullscreenModal({
   returnFocusRef,
   onClose,
 }: ProjectFullscreenModalProps) {
+  const { locale } = useLocale();
+  const copy = MODAL_COPY[locale];
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const desktopIframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -160,6 +256,11 @@ export function ProjectFullscreenModal({
 
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeFailed, setIframeFailed] = useState(false);
+  const [initialDesktopSrc] = useState(() =>
+    project?.previewType === 'desktop-app' ? project.embedUrl : undefined,
+  );
+  const projectId = project?.id ?? null;
+  const projectPreviewType = project?.previewType ?? null;
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
@@ -253,9 +354,18 @@ export function ProjectFullscreenModal({
     [finishClose, originRect],
   );
 
+  // Sync active locale to the embedded Bloco de Notas Vivo iframe once loaded
+  useEffect(() => {
+    if (!projectId || projectPreviewType !== 'desktop-app' || !iframeLoaded) return;
+    desktopIframeRef.current?.contentWindow?.postMessage(
+      { type: 'bloco-demo:set-lang', lang: locale },
+      window.location.origin,
+    );
+  }, [iframeLoaded, locale, projectId, projectPreviewType]);
+
   // Commit initial FLIP origin synchronously before paint, then expand to fullscreen
   useLayoutEffect(() => {
-    if (!project) return;
+    if (!projectId) return;
     closingRef.current = false;
 
     const prevBodyOverflow = document.body.style.overflow;
@@ -270,7 +380,7 @@ export function ProjectFullscreenModal({
     document.body.style.overscrollBehavior = 'none';
 
     try {
-      window.history.pushState({ projectPreview: project.id }, '');
+      window.history.pushState({ projectPreview: projectId }, '');
       pushedHistoryRef.current = true;
     } catch {
       pushedHistoryRef.current = false;
@@ -379,20 +489,20 @@ export function ProjectFullscreenModal({
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [originRect, project, requestClose]);
+  }, [originRect, projectId, requestClose]);
 
   // Timeout fallback if external iframe takes too long or blocks silently
   useEffect(() => {
-    if (!project || project.previewType !== 'iframe' || iframeLoaded || !isOnline) return;
+    if (!projectId || projectPreviewType !== 'iframe' || iframeLoaded || !isOnline) return;
     const timer = window.setTimeout(() => {
       setIframeFailed(true);
     }, 10000);
     return () => window.clearTimeout(timer);
-  }, [iframeLoaded, isOnline, project]);
+  }, [iframeLoaded, isOnline, projectId, projectPreviewType]);
 
   // Escape & Focus Trap
   useEffect(() => {
-    if (!project) return;
+    if (!projectId) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -436,7 +546,7 @@ export function ProjectFullscreenModal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [project, requestClose]);
+  }, [projectId, requestClose]);
 
   if (!project) {
     return null;
@@ -454,7 +564,7 @@ export function ProjectFullscreenModal({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`Preview em tela cheia: ${project.title}`}
+        aria-label={copy.dialogAria(project.title)}
         data-testid="project-fullscreen-dialog"
         style={flipStyle}
         className="relative z-10 flex h-full w-full flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-2xl"
@@ -481,8 +591,8 @@ export function ProjectFullscreenModal({
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[44px] shrink-0 items-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] sm:px-3.5"
               >
-                <span className="sm:hidden">Abrir ↗</span>
-                <span className="hidden sm:inline">Abrir em nova aba</span>
+                <span className="sm:hidden">{copy.openShort}</span>
+                <span className="hidden sm:inline">{copy.openNewTab}</span>
               </a>
             )}
             {project.repoUrl && (
@@ -492,19 +602,19 @@ export function ProjectFullscreenModal({
                 rel="noopener noreferrer"
                 className="hidden min-h-[44px] shrink-0 items-center rounded-md border border-[var(--border-hairline)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:inline-flex"
               >
-                Ver repositório
+                {copy.viewRepo}
               </a>
             )}
             <button
               ref={closeButtonRef}
               type="button"
               data-testid="project-fullscreen-close"
-              aria-label="Fechar preview em tela cheia"
+              aria-label={copy.closeAria}
               onClick={() => requestClose(false)}
               className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-2 text-xs font-semibold text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.97] sm:px-3.5"
             >
               <CloseIcon className="h-4 w-4" />
-              <span>Fechar</span>
+              <span>{copy.closeLabel}</span>
             </button>
           </div>
         </header>
@@ -518,10 +628,10 @@ export function ProjectFullscreenModal({
             !isOnline ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                 <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent-warn)]">
-                  Sem conexão com a internet
+                  {copy.offlineTitle}
                 </p>
                 <p className="mt-2 max-w-md text-sm text-[var(--text-secondary)]">
-                  Não foi possível carregar o preview interativo de {project.title} offline.
+                  {copy.offlineBody(project.title)}
                 </p>
                 {project.liveUrl && (
                   <a
@@ -530,18 +640,17 @@ export function ProjectFullscreenModal({
                     rel="noopener noreferrer"
                     className="mt-5 inline-flex min-h-[44px] items-center rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e]"
                   >
-                    Abrir em nova aba
+                    {copy.openNewTab}
                   </a>
                 )}
               </div>
             ) : iframeFailed ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                 <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent-warn)]">
-                  Preview incorporado indisponível
+                  {copy.iframeFailedTitle}
                 </p>
                 <p className="mt-2 max-w-md text-sm text-[var(--text-secondary)]">
-                  O servidor externo bloqueou ou demorou para responder dentro da moldura. Você pode
-                  acessar o site publicado diretamente.
+                  {copy.iframeFailedBody}
                 </p>
                 {project.liveUrl && (
                   <a
@@ -550,7 +659,7 @@ export function ProjectFullscreenModal({
                     rel="noopener noreferrer"
                     className="mt-5 inline-flex min-h-[44px] items-center rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[#0e0f0e]"
                   >
-                    Abrir em nova aba
+                    {copy.openNewTab}
                   </a>
                 )}
               </div>
@@ -561,14 +670,14 @@ export function ProjectFullscreenModal({
                   <div className="absolute inset-0 z-10 overflow-hidden bg-[var(--bg-recessed)]">
                     <img
                       src={project.posterUrl}
-                      alt={`Expandindo preview de ${project.title}`}
+                      alt={copy.expandingAlt(project.title)}
                       className="h-full w-full object-cover object-top"
                     />
                     <div
                       aria-live="polite"
                       className="absolute right-4 bottom-4 rounded-md border border-[var(--border-strong)] bg-[#0e0f0e]/94 px-3 py-1.5 font-mono text-[11px] text-[var(--text-primary)]"
                     >
-                      Conectando versão ao vivo...
+                      {copy.connectingLive}
                     </div>
                   </div>
                 )}
@@ -579,14 +688,14 @@ export function ProjectFullscreenModal({
                   >
                     <div className="h-3 w-48 animate-pulse rounded bg-[var(--bg-elevated)]" />
                     <p className="font-mono text-xs text-[var(--text-muted)]">
-                      Carregando aplicação ao vivo ({project.embedUrl})...
+                      {copy.loadingLive(project.embedUrl)}
                     </p>
                   </div>
                 )}
                 <iframe
                   data-testid="project-fullscreen-iframe"
                   src={project.embedUrl}
-                  title={`Preview interativo ao vivo de ${project.title}`}
+                  title={copy.liveIframeTitle(project.title)}
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   referrerPolicy="no-referrer"
                   onLoad={() => setIframeLoaded(true)}
@@ -602,10 +711,10 @@ export function ProjectFullscreenModal({
               {iframeFailed ? (
                 <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                   <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent-warn)]">
-                    Demonstração interativa indisponível
+                    {copy.desktopFailedTitle}
                   </p>
                   <p className="mt-2 max-w-md text-sm text-[var(--text-secondary)]">
-                    Não foi possível carregar o aplicativo incorporado de {project.title} neste navegador.
+                    {copy.desktopFailedBody(project.title)}
                   </p>
                 </div>
               ) : (
@@ -614,7 +723,7 @@ export function ProjectFullscreenModal({
                     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[var(--bg-recessed)]">
                       <img
                         src={project.posterUrl}
-                        alt={`Expandindo preview de ${project.title}`}
+                        alt={copy.expandingAlt(project.title)}
                         className="h-full w-full object-cover object-center"
                       />
                     </div>
@@ -644,8 +753,8 @@ export function ProjectFullscreenModal({
                     <iframe
                       ref={desktopIframeRef}
                       data-testid="project-fullscreen-iframe"
-                      src={project.embedUrl}
-                      title={`Aplicativo desktop interativo: ${project.title}`}
+                      src={initialDesktopSrc ?? project.embedUrl}
+                      title={copy.desktopIframeTitle(project.title)}
                       sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"
                       allow="clipboard-write"
                       referrerPolicy="no-referrer"
@@ -660,14 +769,14 @@ export function ProjectFullscreenModal({
                   {/* Compact Interactive Guide & Demo Controls */}
                   {project.desktopAppMeta && (
                     <aside
-                      aria-label="Guia interativo da demonstração"
+                      aria-label={copy.desktopGuideAria}
                       className="w-full max-w-[585px] shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 lg:w-[340px]"
                     >
                       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
-                        App Desktop ao Vivo · Electron
+                        {copy.desktopGuideEyebrow}
                       </p>
                       <h3 className="font-display mt-1.5 text-xl font-normal text-[var(--text-primary)]">
-                        Teste o fluxo completo
+                        {copy.desktopGuideHeading}
                       </h3>
 
                       <ol className="mt-3 space-y-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
@@ -692,7 +801,7 @@ export function ProjectFullscreenModal({
                         }}
                         className="mt-5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
                       >
-                        Recarregar exemplo fictício
+                        {copy.desktopResetBtn}
                       </button>
 
                       <p className="mt-4 rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-3 text-[11px] leading-relaxed text-[var(--text-muted)]">

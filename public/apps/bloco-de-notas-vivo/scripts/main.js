@@ -1,3 +1,9 @@
+import {
+  applyStaticTranslations,
+  getLocale,
+  getStrings,
+  setLocale,
+} from './i18n.js';
 import { createPage, constructPage, fields, populateDemoSample } from './pageCreator.js';
 import { MASK_PATTERNS, createMask } from './masks.js';
 
@@ -43,10 +49,36 @@ async function copyTextSafely(text) {
 }
 
 function buildAceiteScript({ vendedor, nome, cpf, endereco, numCasa, cep, numeroTelefone }) {
-  const logradouro = endereco.logradouro ? endereco.logradouro.toUpperCase() : 'RUA';
-  const bairro = endereco.bairro ? endereco.bairro.toUpperCase() : 'BAIRRO';
-  const localidade = endereco.localidade ? endereco.localidade.toUpperCase() : 'CIDADE';
-  const uf = endereco.uf ? endereco.uf.toUpperCase() : 'UF';
+  const isEn = getLocale() === 'en';
+  const logradouro = endereco.logradouro
+    ? endereco.logradouro.toUpperCase()
+    : isEn
+      ? 'STREET'
+      : 'RUA';
+  const bairro = endereco.bairro
+    ? endereco.bairro.toUpperCase()
+    : isEn
+      ? 'DISTRICT'
+      : 'BAIRRO';
+  const localidade = endereco.localidade
+    ? endereco.localidade.toUpperCase()
+    : isEn
+      ? 'CITY'
+      : 'CIDADE';
+  const uf = endereco.uf ? endereco.uf.toUpperCase() : isEn ? 'STATE' : 'UF';
+
+  if (isEn) {
+    return (
+      `Good afternoon, my name is ${vendedor.toUpperCase()}, authorized dealer sales representative (demo). How can I help you today? I will suggest the best plan for your needs.\n\n` +
+      `To proceed with your request, please reply confirming your agreement with the summary below:\n\n` +
+      `I, ${nome}, Tax ID (CPF): ${cpf}, residing at STREET: ${logradouro}, NO: ${numCasa}, DISTRICT: ${bairro}, ZIP: ${cep}, ${localidade}-${uf}\n\n` +
+      `Confirm and authorize:\n` +
+      `{PLAN DETAILS HERE}\n` +
+      `LINE NUMBER: ${numeroTelefone}.\n\n` +
+      `I declare that I am aware of and agree to the commercial terms and service contract clauses.\n\n` +
+      `Thank you — glad to assist you today!`
+    );
+  }
 
   return (
     `Boa Tarde, meu nome é ${vendedor.toUpperCase()}, sou representante de vendas de revendedor autorizado (demonstração). Em que posso ajudá-lo? Irei ofertar o melhor plano de acordo com a sua necessidade.\n\n` +
@@ -60,8 +92,35 @@ function buildAceiteScript({ vendedor, nome, cpf, endereco, numCasa, cep, numero
   );
 }
 
+const SANITIZE_FIELD_NAMES = new Set([
+  'CPF',
+  'TAX ID',
+  'NÚMERO',
+  'PHONE',
+  'DATA NASC',
+  'DOB',
+  'BIRTH DATE',
+  'CEP',
+  'ZIP',
+]);
+
+function readFieldValue(pane, canonicalKey, fallbackNames, defaultText) {
+  const byKey = pane.find(`[data-field-key="${canonicalKey}"] input`).first();
+  if (byKey.length && String(byKey.val() || '').trim()) {
+    return String(byKey.val()).trim();
+  }
+  for (const name of fallbackNames) {
+    const byName = pane.find(`input[name='${name}']`).first();
+    if (byName.length && String(byName.val() || '').trim()) {
+      return String(byName.val()).trim();
+    }
+  }
+  return defaultText;
+}
+
 $(document).ready(function () {
   constructPage($('#tabContainer'), ['#tabTwo', '#tabThree', '#tabFour', '#tabFive', '#tabSix']);
+  applyStaticTranslations();
 
   function validate() {
     const imeiInputs = $(".tab-pane.active input[name='IMEI']");
@@ -103,14 +162,22 @@ $(document).ready(function () {
     activateTab('tabTwo');
     createMask();
     validate();
-    showToast('Dados fictícios de demonstração carregados na Aba 2.');
+    showToast(getStrings().toastSampleLoaded);
   }
 
-  // Aceita comandos seguros da moldura do portfólio (mesma origem)
+  // Aceita comandos seguros da moldura do portfólio (mesma origem e janela pai)
   window.addEventListener('message', (event) => {
-    if (event.origin !== window.location.origin) return;
-    if (event.data && event.data.type === 'bloco-demo:reset-sample') {
+    if (window.location.origin === 'null' || event.origin !== window.location.origin) return;
+    if (event.source !== window.parent) return;
+    if (!event.data || typeof event.data !== 'object') return;
+    if (event.data.type === 'bloco-demo:reset-sample') {
       resetToSampleData();
+    } else if (event.data.type === 'bloco-demo:set-lang' && event.data.lang) {
+      if (setLocale(event.data.lang)) {
+        applyStaticTranslations();
+        createMask();
+        validate();
+      }
     }
   });
 
@@ -148,7 +215,7 @@ $(document).ready(function () {
         createMask();
         validate();
         $('#restorePageModal').modal('hide');
-        showToast('Campos padrão restaurados.');
+        showToast(getStrings().toastFieldsRestored);
       });
   });
 
@@ -165,12 +232,12 @@ $(document).ready(function () {
           });
         validate();
         $('#cleanInputs').modal('hide');
-        showToast('Aba atual limpa.');
+        showToast(getStrings().toastTabCleaned);
       });
   });
 
   $('#addFieldButton').on('click', function () {
-    $('div.tab-pane.active').append(createPage('CAMPO'));
+    $('div.tab-pane.active').append(createPage('CUSTOM'));
     createMask();
     validate();
   });
@@ -195,6 +262,7 @@ $(document).ready(function () {
       }
     })
     .on('click', '.btn-success', async function () {
+      const s = getStrings();
       const line = $(this).closest('.line');
       let input = line.find('input');
       if (input.length === 0) {
@@ -203,21 +271,16 @@ $(document).ready(function () {
       const fieldName = String(input.attr('name') || '');
       const inputValue = String(input.val() || '');
       let sanitizedValue = inputValue;
-      if (
-        fieldName === 'CPF' ||
-        fieldName === 'NÚMERO' ||
-        fieldName === 'DATA NASC' ||
-        fieldName === 'CEP'
-      ) {
+      if (SANITIZE_FIELD_NAMES.has(fieldName.toUpperCase())) {
         sanitizedValue = inputValue.replace(/[^a-zA-Z0-9]/g, '');
       }
       const copied = await copyTextSafely(sanitizedValue);
       showToast(
         copied
           ? sanitizedValue
-            ? `Copiado (${fieldName}): ${sanitizedValue.slice(0, 28)}${sanitizedValue.length > 28 ? '…' : ''}`
-            : `Campo ${fieldName} vazio.`
-          : 'Não foi possível copiar neste navegador.',
+            ? s.toastCopied(fieldName, sanitizedValue)
+            : s.toastEmptyField(fieldName)
+          : s.toastCopyFailed,
       );
     })
     .on('click', '.btn-warning', function () {
@@ -254,43 +317,64 @@ $(document).ready(function () {
     });
 
     changeCurrentLabel.off('click').on('click', async function () {
+      const s = getStrings();
+      const isEn = getLocale() === 'en';
       const newLabelName = String(inputLabelNewName.val() || '').trim().toUpperCase();
       if (!newLabelName) {
-        showToast('Digite um nome para o campo.');
+        showToast(s.toastEnterFieldName);
         return;
       }
 
       const oldName = String(inputField.attr('name') || '');
+      const $line = $label.closest('.line');
       $label.text(newLabelName);
+      $line.removeAttr('data-field-key');
+      $line.find('.btn-success').attr('aria-label', s.copyAria(newLabelName));
+      $line.find('.btn-warning').attr('aria-label', s.clearAria(newLabelName));
+      $line.find('.btn-danger').attr('aria-label', s.removeAria(newLabelName));
       modal.modal('hide');
 
-      if (newLabelName === 'NOTAS') {
+      if (newLabelName === 'NOTAS' || newLabelName === 'NOTES') {
         const textArea = $('<textarea>', {
           class: 'form-control me-2',
           name: newLabelName,
           'aria-label': newLabelName,
         }).val(String(inputField.val() || ''));
         inputField.replaceWith(textArea);
-      } else if (newLabelName === 'ACEITE') {
+      } else if (newLabelName === 'ACEITE' || newLabelName === 'ACCEPT') {
         const activePane = $('div.tab-pane.active');
-        const aceiteNome = String(activePane.find("input[name='NOME']").val() || 'NOME');
-        const nomeVendedor = String(
-          $('#tabOne').find("input[name='VENDEDOR']").val() || 'CONSULTOR DEMO',
+        const aceiteNome = readFieldValue(
+          activePane,
+          'NAME',
+          ['NOME', 'NAME'],
+          isEn ? 'CUSTOMER NAME' : 'NOME',
         );
-        const aceiteCpf = String(activePane.find("input[name='CPF']").val() || 'CPF');
-        const aceiteCep = String(activePane.find("input[name='CEP']").val() || '');
-        const aceiteNumCasa = String(
-          activePane.find("input[name='NUM CASA']").val() || 'NÚMERO CASA',
+        const nomeVendedor = readFieldValue(
+          $('#tabOne'),
+          'AGENT',
+          ['VENDEDOR', 'AGENT'],
+          isEn ? 'DEMO AGENT' : 'CONSULTOR DEMO',
         );
-        const aceiteNumeroTelefone = String(
-          activePane.find("input[name='NÚMERO']").val() || 'NÚMERO',
+        const aceiteCpf = readFieldValue(activePane, 'CPF', ['CPF', 'TAX ID'], 'CPF');
+        const aceiteCep = readFieldValue(activePane, 'ZIP', ['CEP', 'ZIP'], '');
+        const aceiteNumCasa = readFieldValue(
+          activePane,
+          'HOUSE_NO',
+          ['NUM CASA', 'HOUSE NO'],
+          isEn ? 'HOUSE NO' : 'NÚMERO CASA',
+        );
+        const aceiteNumeroTelefone = readFieldValue(
+          activePane,
+          'PHONE',
+          ['NÚMERO', 'PHONE'],
+          isEn ? 'PHONE' : 'NÚMERO',
         );
 
         let endereco = {
-          logradouro: 'RUA',
-          bairro: 'BAIRRO',
-          localidade: 'CIDADE',
-          uf: 'UF',
+          logradouro: isEn ? 'STREET' : 'RUA',
+          bairro: isEn ? 'DISTRICT' : 'BAIRRO',
+          localidade: isEn ? 'CITY' : 'CIDADE',
+          uf: isEn ? 'STATE' : 'UF',
         };
 
         try {
@@ -314,7 +398,7 @@ $(document).ready(function () {
           cpf: aceiteCpf,
           endereco,
           numCasa: aceiteNumCasa,
-          cep: aceiteCep || 'CEP',
+          cep: aceiteCep || (isEn ? 'ZIP' : 'CEP'),
           numeroTelefone: aceiteNumeroTelefone,
         });
 
@@ -324,7 +408,7 @@ $(document).ready(function () {
           'aria-label': newLabelName,
         }).val(scriptText);
         inputField.replaceWith(textArea);
-        showToast('Script ACEITE gerado automaticamente.');
+        showToast(s.toastAcceptGenerated);
       } else if (inputField.is('textarea')) {
         const inputElement = $('<input>', {
           type: 'text',
