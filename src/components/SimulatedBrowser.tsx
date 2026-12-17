@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import type { RefObject } from 'react';
+import { useLocale } from '../i18n/LocaleContext';
 import type { AuditAlert, SimulationPhase, ViewportMode } from '../simulation/types';
 import {
   AlertTriangleIcon,
@@ -36,27 +37,36 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
   onOpenFullscreen,
   fullscreenTriggerRef,
 }: SimulatedBrowserProps) {
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
   const [manualViewport, setManualViewport] = useState<ViewportMode | null>(null);
   const canToggleViewport = phase === 'completed';
   const activeViewport = canToggleViewport && manualViewport ? manualViewport : viewportMode;
   const isEmbeddedPreview = typeof onOpenFullscreen === 'function';
   const canOpenFullscreen = isEmbeddedPreview && phase === 'completed';
 
-  const currentUrl =
-    htmlStep === 0 ? 'about:blank' : 'https://atelier-kova.local';
+  const currentUrl = htmlStep === 0 ? 'about:blank' : 'https://atelier-kova.local';
 
   const stageBadge =
     htmlStep === 0
-      ? 'Em branco'
+      ? isEn
+        ? 'Blank'
+        : 'Em branco'
       : phase === 'html_building'
         ? `HTML ${htmlStep}/6`
         : phase === 'css_building'
           ? `CSS ${cssStep}/8`
           : phase === 'auditing'
-            ? 'Auditoria 375px'
+            ? isEn
+              ? '375px Audit'
+              : 'Auditoria 375px'
             : phase === 'correcting'
-              ? 'Correção aplicada'
-              : 'Build concluído';
+              ? isEn
+                ? 'Fix applied'
+                : 'Correção aplicada'
+              : isEn
+                ? 'Build complete'
+                : 'Build concluído';
 
   const tabDotClass =
     htmlStep === 0
@@ -69,7 +79,7 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
 
   return (
     <section
-      aria-label="Navegador simulado"
+      aria-label={isEn ? 'Simulated browser' : 'Navegador simulado'}
       className={`flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] ${className}`.trim()}
     >
       {/* Browser Tab Bar */}
@@ -83,7 +93,13 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
           <div className="-mb-px flex min-w-0 items-center gap-2 border-x border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)]">
             <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${tabDotClass}`} />
             <span className="truncate">
-              {htmlStep === 0 ? 'Nova aba' : 'Atelier Kova — Arquitetura'}
+              {htmlStep === 0
+                ? isEn
+                  ? 'New tab'
+                  : 'Nova aba'
+                : isEn
+                  ? 'Atelier Kova — Architecture'
+                  : 'Atelier Kova — Arquitetura'}
             </span>
           </div>
         </div>
@@ -114,7 +130,7 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
 
         <div
           role="group"
-          aria-label="Alternar largura da viewport"
+          aria-label={isEn ? 'Switch viewport width' : 'Alternar largura da viewport'}
           className="flex items-center gap-1 border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-0.5"
         >
           <button
@@ -127,7 +143,15 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
                 ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : 'text-[var(--text-muted)]'
             } ${!canToggleViewport ? 'cursor-default' : 'cursor-pointer hover:text-[var(--text-primary)]'}`}
-            title={canToggleViewport ? 'Visualizar Desktop' : 'Controlado pela linha do tempo'}
+            title={
+              canToggleViewport
+                ? isEn
+                  ? 'Desktop view'
+                  : 'Visualizar Desktop'
+                : isEn
+                  ? 'Controlled by timeline'
+                  : 'Controlado pela linha do tempo'
+            }
           >
             <MonitorIcon className="h-3.5 w-3.5" />
             <span>Desktop</span>
@@ -142,7 +166,15 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
                 ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : 'text-[var(--text-muted)]'
             } ${!canToggleViewport ? 'cursor-default' : 'cursor-pointer hover:text-[var(--text-primary)]'}`}
-            title={canToggleViewport ? 'Visualizar Mobile (375px)' : 'Controlado pela linha do tempo'}
+            title={
+              canToggleViewport
+                ? isEn
+                  ? 'Mobile view (375px)'
+                  : 'Visualizar Mobile (375px)'
+                : isEn
+                  ? 'Controlled by timeline'
+                  : 'Controlado pela linha do tempo'
+            }
           >
             <SmartphoneIcon className="h-3.5 w-3.5" />
             <span>375px</span>
@@ -157,7 +189,7 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
             onClick={() => onOpenFullscreen(activeViewport)}
             className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.98] lg:min-h-[32px]"
           >
-            <span>Ver em tela cheia</span>
+            <span>{isEn ? 'View fullscreen' : 'Ver em tela cheia'}</span>
             <span aria-hidden="true">↗</span>
           </button>
         )}
@@ -204,7 +236,7 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
           >
             <div className="audit-scanner-beam h-0.5 w-full bg-[#f59e0b]" />
             <div className="absolute top-2 right-2 rounded-sm border border-[#d4a359]/40 bg-[var(--bg-canvas)]/90 px-2 py-0.5 font-mono text-[10px] text-[#e6c184]">
-              Scanner de Auditoria · 375px
+              {isEn ? 'Audit Scanner · 375px' : 'Scanner de Auditoria · 375px'}
             </div>
           </div>
         )}
@@ -230,14 +262,22 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
             type="button"
             data-testid="demo-browser-stage-open"
             onClick={() => onOpenFullscreen(activeViewport)}
-            aria-label="Abrir site simulado Atelier Kova em tela cheia para navegar e rolar"
+            aria-label={
+              isEn
+                ? 'Open simulated Atelier Kova website fullscreen to browse and scroll'
+                : 'Abrir site simulado Atelier Kova em tela cheia para navegar e rolar'
+            }
             className="group absolute inset-0 z-20 flex cursor-zoom-in items-end text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
           >
             <span className="pointer-events-none flex w-full items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/88 px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors duration-150 group-hover:bg-[#0e0f0e]/95 group-hover:text-[var(--text-primary)]">
               <span>
-                Clique no site ou em &quot;Ver em tela cheia&quot; para explorar e rolar sem travar a página
+                {isEn
+                  ? 'Click the preview or "View fullscreen" to explore and scroll smoothly'
+                  : 'Clique no site ou em "Ver em tela cheia" para explorar e rolar sem travar a página'}
               </span>
-              <span className="hidden text-[var(--accent)] sm:inline">Tela cheia ↗</span>
+              <span className="hidden text-[var(--accent)] sm:inline">
+                {isEn ? 'Fullscreen ↗' : 'Tela cheia ↗'}
+              </span>
             </span>
           </button>
         )}

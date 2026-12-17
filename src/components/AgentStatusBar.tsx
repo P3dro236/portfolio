@@ -1,5 +1,8 @@
 import { memo } from 'react';
 import type { ReactNode } from 'react';
+import { useLocale } from '../i18n/LocaleContext';
+import type { Locale } from '../i18n/locale';
+import { localizeAgentTask } from '../simulation/demoLocale';
 import type { AgentId, AgentInfo, AgentStatus, SimulationPhase } from '../simulation/types';
 
 interface AgentStatusBarProps {
@@ -11,23 +14,23 @@ interface AgentStatusBarProps {
   actions?: ReactNode;
 }
 
-const PHASE_STEPS: { key: SimulationPhase; label: string }[] = [
-  { key: 'waiting', label: 'Aguardando' },
-  { key: 'prompt_ready', label: 'Pronto' },
-  { key: 'prompt_sending', label: 'Envio' },
-  { key: 'prompt_sent', label: 'Briefing' },
-  { key: 'html_building', label: 'HTML' },
-  { key: 'css_building', label: 'CSS' },
-  { key: 'auditing', label: 'Auditoria' },
-  { key: 'correcting', label: 'Correção' },
-  { key: 'completed', label: 'Concluído' },
+const PHASE_STEPS: { key: SimulationPhase; labels: Record<Locale, string> }[] = [
+  { key: 'waiting', labels: { pt: 'Aguardando', en: 'Waiting' } },
+  { key: 'prompt_ready', labels: { pt: 'Pronto', en: 'Ready' } },
+  { key: 'prompt_sending', labels: { pt: 'Envio', en: 'Sending' } },
+  { key: 'prompt_sent', labels: { pt: 'Briefing', en: 'Briefing' } },
+  { key: 'html_building', labels: { pt: 'HTML', en: 'HTML' } },
+  { key: 'css_building', labels: { pt: 'CSS', en: 'CSS' } },
+  { key: 'auditing', labels: { pt: 'Auditoria', en: 'Audit' } },
+  { key: 'correcting', labels: { pt: 'Correção', en: 'Fix' } },
+  { key: 'completed', labels: { pt: 'Concluído', en: 'Done' } },
 ];
 
-const AGENT_STATUS_STYLES: Record<AgentStatus, { dot: string; label: string }> = {
-  idle: { dot: 'bg-[var(--text-muted)]', label: 'Em espera' },
-  active: { dot: 'bg-[var(--accent-active)]', label: 'Ativo' },
-  reviewing: { dot: 'bg-[var(--accent-warn)]', label: 'Revisando' },
-  done: { dot: 'bg-[var(--accent-done)]', label: 'Concluído' },
+const AGENT_STATUS_STYLES: Record<AgentStatus, { dot: string; labels: Record<Locale, string> }> = {
+  idle: { dot: 'bg-[var(--text-muted)]', labels: { pt: 'Em espera', en: 'Idle' } },
+  active: { dot: 'bg-[var(--accent-active)]', labels: { pt: 'Ativo', en: 'Active' } },
+  reviewing: { dot: 'bg-[var(--accent-warn)]', labels: { pt: 'Revisando', en: 'Reviewing' } },
+  done: { dot: 'bg-[var(--accent-done)]', labels: { pt: 'Concluído', en: 'Done' } },
 };
 
 const AGENT_ACCENTS: Record<AgentId, { color: string }> = {
@@ -45,22 +48,28 @@ export const AgentStatusBar = memo(function AgentStatusBar({
   agents,
   actions,
 }: AgentStatusBarProps) {
+  const { locale } = useLocale();
+  const isEn = locale === 'en';
   const currentPhasePos = PHASE_STEPS.findIndex((item) => item.key === phase);
-  const currentPhaseLabel = PHASE_STEPS[currentPhasePos]?.label ?? phase;
+  const currentPhaseLabel = PHASE_STEPS[currentPhasePos]?.labels[locale] ?? phase;
   const elapsedFormatted = (elapsedMs / 1000).toFixed(1);
 
   return (
     <div className="mb-2 shrink-0 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        Fase atual da simulação: {currentPhaseLabel}
+        {isEn ? `Current simulation phase: ${currentPhaseLabel}` : `Fase atual da simulação: ${currentPhaseLabel}`}
       </div>
 
       {/* Compact phase stepper, clock, and workspace launcher */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3 py-1.5">
-        <div className="flex flex-wrap items-center gap-1" aria-label="Linha do tempo da simulação">
+        <div
+          className="flex flex-wrap items-center gap-1"
+          aria-label={isEn ? 'Simulation timeline' : 'Linha do tempo da simulação'}
+        >
           {PHASE_STEPS.map((item, idx) => {
             const isCurrent = item.key === phase;
-            const isDone = idx < currentPhasePos || (phase === 'completed' && idx === currentPhasePos);
+            const isDone =
+              idx < currentPhasePos || (phase === 'completed' && idx === currentPhasePos);
             return (
               <span
                 key={item.key}
@@ -72,7 +81,7 @@ export const AgentStatusBar = memo(function AgentStatusBar({
                       : 'hidden text-[var(--text-muted)] sm:inline-block'
                 }`}
               >
-                {item.label}
+                {item.labels[locale]}
               </span>
             );
           })}
@@ -81,7 +90,7 @@ export const AgentStatusBar = memo(function AgentStatusBar({
         <div className="flex items-center gap-3">
           <div className="tabular-nums flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <span>
-              Etapa {Math.max(0, stepIndex + 1)}/{totalSteps}
+              {isEn ? 'Step' : 'Etapa'} {Math.max(0, stepIndex + 1)}/{totalSteps}
             </span>
             <span className="text-[var(--border-strong)]">|</span>
             <span>{elapsedFormatted}s</span>
@@ -139,6 +148,7 @@ export const AgentStatusBar = memo(function AgentStatusBar({
           const style = AGENT_STATUS_STYLES[agent.status];
           const isLive = agent.status === 'active' || agent.status === 'reviewing';
           const accent = AGENT_ACCENTS[agent.id];
+          const taskText = localizeAgentTask(agent.id, phase, stepIndex, agent.task, locale);
           const cellBorderClass =
             idx === 0
               ? ''
@@ -166,14 +176,14 @@ export const AgentStatusBar = memo(function AgentStatusBar({
                   </span>
                 </div>
                 <span className="shrink-0 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                  {style.label}
+                  {style.labels[locale]}
                 </span>
               </div>
               <p
                 className="tabular-nums mt-0.5 truncate text-[11px] text-[var(--text-secondary)]"
-                title={agent.task}
+                title={taskText}
               >
-                {agent.task}
+                {taskText}
               </p>
             </div>
           );

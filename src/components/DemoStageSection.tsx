@@ -1,7 +1,11 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cancelSmoothScroll, smoothScrollTo } from '../hooks/useSmoothScroll';
+import { useLocale } from '../i18n/LocaleContext';
+import type { Locale } from '../i18n/locale';
+import { localizeAuditAlert } from '../simulation/demoLocale';
 import type { ViewportMode } from '../simulation/types';
 import { useSimulationTimeline } from '../simulation/useSimulationTimeline';
+import { getDemoPrompt } from '../simulation/workspaceData';
 import { AgentStatusBar } from './AgentStatusBar';
 import { AgentWorkspacePanel } from './AgentWorkspacePanel';
 import { DemoFullscreenModal } from './DemoFullscreenModal';
@@ -18,7 +22,105 @@ import {
 import { SimulatedBrowser } from './SimulatedBrowser';
 import { WindowsFileExplorer } from './WindowsFileExplorer';
 
+const DEMO_STAGE_COPY: Record<
+  Locale,
+  {
+    sectionAria: string;
+    eyebrow: string;
+    headingLead: string;
+    headingAccent: string;
+    headingTail: string;
+    intro: string;
+    statusSending: string;
+    statusIdle: string;
+    requestPrefix: string;
+    controlsAria: string;
+    prevAria: string;
+    prevLabel: string;
+    resumeAria: string;
+    pauseAria: string;
+    resumeLabel: string;
+    pauseLabel: string;
+    nextAria: string;
+    nextLabel: string;
+    skipAria: string;
+    skipLabel: string;
+    restartAria: string;
+    restartLabel: string;
+    mobileTabAria: string;
+    mobileTabSite: string;
+    mobileTabDocs: string;
+    dockSummary: (count: number) => string;
+    viewDocsBelow: string;
+  }
+> = {
+  pt: {
+    sectionAria: 'Experiência interativa de desenvolvimento assistido por IA',
+    eyebrow: '05 · Demonstração',
+    headingLead: 'Como eu uso ',
+    headingAccent: 'agentes de IA',
+    headingTail: ' para desenvolver.',
+    intro:
+      'Envie o pedido abaixo e veja quatro agentes simulados montarem um site e a documentação dele, revisarem a versão de celular e corrigirem um erro. É uma simulação: o resultado é o mesmo para qualquer texto.',
+    statusSending: 'Inicializando Orchestrator e preparando ambiente do navegador...',
+    statusIdle: 'Simulação pré-programada, sem IA real.',
+    requestPrefix: 'Solicitação: ',
+    controlsAria: 'Controles de reprodução da simulação',
+    prevAria: 'Etapa anterior',
+    prevLabel: 'Anterior',
+    resumeAria: 'Continuar simulação',
+    pauseAria: 'Pausar simulação',
+    resumeLabel: 'Continuar',
+    pauseLabel: 'Pausar',
+    nextAria: 'Próxima etapa',
+    nextLabel: 'Próxima',
+    skipAria: 'Pular para o resultado',
+    skipLabel: 'Pular para o resultado',
+    restartAria: 'Reiniciar simulação',
+    restartLabel: 'Reiniciar simulação',
+    mobileTabAria: 'Alternar entre Site e Documentos',
+    mobileTabSite: 'Site',
+    mobileTabDocs: 'Documentos',
+    dockSummary: (count) =>
+      `Entrega concluída · ${count} arquivos gerados em atelier-kova/ · resumo executivo abaixo`,
+    viewDocsBelow: 'Ver documentos abaixo',
+  },
+  en: {
+    sectionAria: 'Interactive AI-assisted development workflow demo',
+    eyebrow: '05 · Demo',
+    headingLead: 'How I use ',
+    headingAccent: 'AI agents',
+    headingTail: ' to build software.',
+    intro:
+      'Submit the prompt below to watch four simulated agents build a website and its documentation, audit the mobile layout, and fix an overflow bug. This is a deterministic local simulation — no live AI calls.',
+    statusSending: 'Starting Orchestrator and preparing the simulated browser...',
+    statusIdle: 'Pre-scripted local simulation, no real AI.',
+    requestPrefix: 'Request: ',
+    controlsAria: 'Simulation playback controls',
+    prevAria: 'Previous step',
+    prevLabel: 'Previous',
+    resumeAria: 'Resume simulation',
+    pauseAria: 'Pause simulation',
+    resumeLabel: 'Resume',
+    pauseLabel: 'Pause',
+    nextAria: 'Next step',
+    nextLabel: 'Next',
+    skipAria: 'Skip to result',
+    skipLabel: 'Skip to result',
+    restartAria: 'Restart simulation',
+    restartLabel: 'Restart simulation',
+    mobileTabAria: 'Switch between Site and Documents',
+    mobileTabSite: 'Site',
+    mobileTabDocs: 'Documents',
+    dockSummary: (count) =>
+      `Delivery complete · ${count} files generated in atelier-kova/ · executive summary below`,
+    viewDocsBelow: 'View documents below',
+  },
+};
+
 export function DemoStageSection() {
+  const { locale } = useLocale();
+  const copy = DEMO_STAGE_COPY[locale];
   const demoStageRef = useRef<HTMLElement | null>(null);
   const browserWrapRef = useRef<HTMLDivElement | null>(null);
   const docsWrapRef = useRef<HTMLDivElement | null>(null);
@@ -365,11 +467,22 @@ export function DemoStageSection() {
     ],
   );
 
+  const localizedAuditAlert = useMemo(
+    () => localizeAuditAlert(snapshot.auditAlert, snapshot.stepIndex, locale),
+    [locale, snapshot.auditAlert, snapshot.stepIndex],
+  );
+
+  const displayedPrompt =
+    snapshot.submittedPrompt === getDemoPrompt('pt') ||
+    snapshot.submittedPrompt === getDemoPrompt('en')
+      ? getDemoPrompt(locale)
+      : snapshot.submittedPrompt;
+
   return (
     <section
       id="demo-stage"
       ref={demoStageRef}
-      aria-label="Experiência interativa de desenvolvimento assistido por IA"
+      aria-label={copy.sectionAria}
       className="scroll-mt-16 overflow-x-clip border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)]"
     >
       <div
@@ -386,17 +499,15 @@ export function DemoStageSection() {
             {/* Cinematic Editorial Introduction */}
             <div className="mx-auto mb-12 max-w-3xl text-center">
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent-editorial)]">
-                05 · Demonstração
+                {copy.eyebrow}
               </p>
               <h2 className="font-display mt-4 text-3xl leading-[1.06] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
-                Como eu uso{' '}
-                <em className="text-[var(--accent-editorial)] italic">agentes de IA</em> para
-                desenvolver.
+                {copy.headingLead}
+                <em className="text-[var(--accent-editorial)] italic">{copy.headingAccent}</em>
+                {copy.headingTail}
               </h2>
               <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                Envie o pedido abaixo e veja quatro agentes simulados montarem um site e a
-                documentação dele, revisarem a versão de celular e corrigirem um erro. É uma
-                simulação: o resultado é o mesmo para qualquer texto.
+                {copy.intro}
               </p>
             </div>
 
@@ -404,9 +515,7 @@ export function DemoStageSection() {
 
             <div className="mx-auto mt-6 flex max-w-[880px] flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--text-muted)]">
               <span role="status" aria-live="polite">
-                {snapshot.phase === 'prompt_sending'
-                  ? 'Inicializando Orchestrator e preparando ambiente do navegador...'
-                  : 'Simulação pré-programada, sem IA real.'}
+                {snapshot.phase === 'prompt_sending' ? copy.statusSending : copy.statusIdle}
               </span>
               {explorerAction}
             </div>
@@ -429,38 +538,40 @@ export function DemoStageSection() {
                 </span>
                 <p
                   className="truncate text-xs text-[var(--text-secondary)]"
-                  title={snapshot.submittedPrompt}
+                  title={displayedPrompt}
                 >
-                  <span className="font-medium text-[var(--text-primary)]">Solicitação: </span>
-                  {snapshot.submittedPrompt}
+                  <span className="font-medium text-[var(--text-primary)]">
+                    {copy.requestPrefix}
+                  </span>
+                  {displayedPrompt}
                 </p>
               </div>
 
               <div
                 role="group"
-                aria-label="Controles de reprodução da simulação"
+                aria-label={copy.controlsAria}
                 className="flex flex-wrap items-center gap-1.5"
               >
                 <button
                   type="button"
                   data-testid="demo-prev-step"
-                  aria-label="Etapa anterior"
+                  aria-label={copy.prevAria}
                   disabled={snapshot.stepIndex <= 0}
                   onClick={() => {
                     setFullscreenState((prev) => (prev.open ? { ...prev, open: false } : prev));
                     prevStep();
                   }}
                   className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent-editorial)] disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-[34px] lg:min-w-[34px]"
-                  title="Etapa anterior"
+                  title={copy.prevAria}
                 >
                   <StepBackIcon className="h-3.5 w-3.5" />
-                  <span className="hidden xl:inline">Anterior</span>
+                  <span className="hidden xl:inline">{copy.prevLabel}</span>
                 </button>
 
                 <button
                   type="button"
                   data-testid="demo-play-pause"
-                  aria-label={snapshot.isPaused ? 'Continuar simulação' : 'Pausar simulação'}
+                  aria-label={snapshot.isPaused ? copy.resumeAria : copy.pauseAria}
                   disabled={isCompleted}
                   onClick={togglePause}
                   className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-editorial)] disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-[34px]"
@@ -468,12 +579,12 @@ export function DemoStageSection() {
                   {snapshot.isPaused ? (
                     <>
                       <PlayIcon className="h-3.5 w-3.5" />
-                      <span>Continuar</span>
+                      <span>{copy.resumeLabel}</span>
                     </>
                   ) : (
                     <>
                       <PauseIcon className="h-3.5 w-3.5" />
-                      <span>Pausar</span>
+                      <span>{copy.pauseLabel}</span>
                     </>
                   )}
                 </button>
@@ -481,34 +592,34 @@ export function DemoStageSection() {
                 <button
                   type="button"
                   data-testid="demo-next-step"
-                  aria-label="Próxima etapa"
+                  aria-label={copy.nextAria}
                   disabled={snapshot.stepIndex >= snapshot.totalSteps - 1}
                   onClick={nextStep}
                   className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent-editorial)] disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-[34px] lg:min-w-[34px]"
-                  title="Próxima etapa"
+                  title={copy.nextAria}
                 >
-                  <span className="hidden xl:inline">Próxima</span>
+                  <span className="hidden xl:inline">{copy.nextLabel}</span>
                   <StepForwardIcon className="h-3.5 w-3.5" />
                 </button>
 
                 <button
                   type="button"
                   data-testid="demo-skip-end"
-                  aria-label="Pular para o resultado"
-                  title="Pular para o resultado"
+                  aria-label={copy.skipAria}
+                  title={copy.skipAria}
                   disabled={isCompleted}
                   onClick={skipToEnd}
                   className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--accent-editorial)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-0 lg:min-h-[34px]"
                 >
                   <SkipEndIcon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Pular para o resultado</span>
+                  <span className="hidden sm:inline">{copy.skipLabel}</span>
                 </button>
 
                 <button
                   type="button"
                   data-testid="restart-simulation-button"
-                  aria-label="Reiniciar simulação"
-                  title="Reiniciar simulação"
+                  aria-label={copy.restartAria}
+                  title={copy.restartAria}
                   onClick={() => {
                     setFullscreenState((prev) => (prev.open ? { ...prev, open: false } : prev));
                     setMobileTab('site');
@@ -517,7 +628,7 @@ export function DemoStageSection() {
                   className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-editorial)] sm:min-w-0 lg:min-h-[34px]"
                 >
                   <ReloadIcon className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Reiniciar simulação</span>
+                  <span className="hidden sm:inline">{copy.restartLabel}</span>
                 </button>
               </div>
             </div>
@@ -535,7 +646,7 @@ export function DemoStageSection() {
             {!isCompleted && (
               <div
                 role="tablist"
-                aria-label="Alternar entre Site e Documentos"
+                aria-label={copy.mobileTabAria}
                 className="mb-2 grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1 lg:hidden"
               >
                 <button
@@ -550,7 +661,7 @@ export function DemoStageSection() {
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  Site
+                  {copy.mobileTabSite}
                 </button>
                 <button
                   type="button"
@@ -564,7 +675,7 @@ export function DemoStageSection() {
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  Documentos
+                  {copy.mobileTabDocs}
                 </button>
               </div>
             )}
@@ -594,7 +705,7 @@ export function DemoStageSection() {
                   cssStep={snapshot.cssStep}
                   viewportMode={snapshot.viewportMode}
                   mobileMenuFixed={snapshot.mobileMenuFixed}
-                  auditAlert={snapshot.auditAlert}
+                  auditAlert={localizedAuditAlert}
                   onOpenFullscreen={handleOpenFullscreen}
                   fullscreenTriggerRef={fullscreenTriggerRef}
                 />
@@ -611,8 +722,7 @@ export function DemoStageSection() {
                       className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent-done)]"
                     />
                     <span className="truncate font-mono text-[11px]">
-                      Entrega concluída · {Object.keys(snapshot.fileStatuses).length || 23} arquivos
-                      gerados em atelier-kova/ · resumo executivo abaixo
+                      {copy.dockSummary(Object.keys(snapshot.fileStatuses).length || 23)}
                     </span>
                   </div>
                   <button
@@ -620,7 +730,7 @@ export function DemoStageSection() {
                     onClick={handleScrollToDocs}
                     className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-recessed)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-[transform,border-color,color] duration-150 ease-out hover:border-[var(--accent-editorial)] hover:text-[var(--accent-editorial)] active:scale-[0.97] lg:min-h-[32px]"
                   >
-                    <span>Ver documentos abaixo</span>
+                    <span>{copy.viewDocsBelow}</span>
                     <span aria-hidden="true">↓</span>
                   </button>
                 </div>

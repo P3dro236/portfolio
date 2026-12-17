@@ -1,5 +1,7 @@
+import { useLocale } from '../i18n/LocaleContext';
+import type { Locale } from '../i18n/locale';
 import type { SimulationPhase } from '../simulation/types';
-import { DEMO_PROMPT } from '../simulation/workspaceData';
+import { getDemoPrompt } from '../simulation/workspaceData';
 import { ArrowUpIcon, CheckIcon } from './Icons';
 
 interface FloatingPromptBoxProps {
@@ -7,7 +9,51 @@ interface FloatingPromptBoxProps {
   onSend: (promptText: string) => void;
 }
 
+const PROMPT_BOX_COPY: Record<
+  Locale,
+  {
+    stripLeft: string;
+    stripRight: string;
+    inputLabel: string;
+    badgeTitle: string;
+    badgeLabel: string;
+    badgeSr: string;
+    sendingAria: string;
+    sendAria: string;
+    sendingLabel: string;
+  }
+> = {
+  pt: {
+    stripLeft: 'Prompt fixo da demonstração · Clique em Enviar para assistir',
+    stripRight: 'Contexto: 4 Agentes · Markdown',
+    inputLabel: 'Prompt de demonstração da plataforma',
+    badgeTitle:
+      'Simulação local determinística — executada inteiramente no navegador sem chamadas reais de IA',
+    badgeLabel: 'Simulação Local',
+    badgeSr: ' — demonstração determinística sem backend ou IA real',
+    sendingAria: 'Enviando prompt',
+    sendAria: 'Enviar prompt',
+    sendingLabel: 'Enviando',
+  },
+  en: {
+    stripLeft: 'Fixed demo prompt · Click Send to watch the workflow',
+    stripRight: 'Context: 4 Agents · Markdown',
+    inputLabel: 'Platform demo prompt',
+    badgeTitle:
+      'Deterministic local simulation — runs entirely in the browser with no live AI calls',
+    badgeLabel: 'Local Simulation',
+    badgeSr: ' — deterministic demo with no backend or live AI',
+    sendingAria: 'Sending prompt',
+    sendAria: 'Send prompt',
+    sendingLabel: 'Sending',
+  },
+};
+
 export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
+  const { locale } = useLocale();
+  const copy = PROMPT_BOX_COPY[locale];
+  const promptText = getDemoPrompt(locale);
+
   const isComposerPhase =
     phase === 'waiting' || phase === 'prompt_ready' || phase === 'prompt_sending';
 
@@ -29,19 +75,19 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
       >
         {/* Context indicator strip */}
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-[var(--text-muted)]">
-          <span>Prompt fixo da demonstração · Clique em Enviar para assistir</span>
-          <span className="tabular-nums">Contexto: 4 Agentes · Markdown</span>
+          <span>{copy.stripLeft}</span>
+          <span className="tabular-nums">{copy.stripRight}</span>
         </div>
 
         {/* Upper read-only multiline prompt preview */}
         <div className="px-1 pb-3">
           <label htmlFor="demo-prompt-input" className="sr-only">
-            Prompt de demonstração da plataforma
+            {copy.inputLabel}
           </label>
           <textarea
             id="demo-prompt-input"
             rows={7}
-            value={DEMO_PROMPT}
+            value={promptText}
             readOnly
             aria-readonly="true"
             disabled={isSending}
@@ -49,7 +95,7 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
               if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
                 event.preventDefault();
                 if (canSend) {
-                  onSend(DEMO_PROMPT);
+                  onSend(promptText);
                 }
               }
             }}
@@ -60,23 +106,20 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
         {/* Bottom action bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <span
-            title="Simulação local determinística — executada inteiramente no navegador sem chamadas reais de IA"
+            title={copy.badgeTitle}
             className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]"
           >
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-            <span>Simulação Local</span>
-            <span className="sr-only">
-              {' '}
-              — demonstração determinística sem backend ou IA real
-            </span>
+            <span>{copy.badgeLabel}</span>
+            <span className="sr-only">{copy.badgeSr}</span>
           </span>
 
           <button
             type="button"
             data-testid="prompt-send-button"
-            aria-label={isSending ? 'Enviando prompt' : 'Enviar prompt'}
+            aria-label={isSending ? copy.sendingAria : copy.sendAria}
             disabled={!canSend}
-            onClick={() => onSend(DEMO_PROMPT)}
+            onClick={() => onSend(promptText)}
             className={`inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 transition-[background-color,transform] duration-150 ease-out ${
               isSending
                 ? 'cursor-wait bg-[var(--accent-done)] text-[var(--ink-paper)]'
@@ -88,7 +131,7 @@ export function FloatingPromptBox({ phase, onSend }: FloatingPromptBoxProps) {
             {isSending ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
                 <CheckIcon className="h-4 w-4" />
-                <span>Enviando</span>
+                <span>{copy.sendingLabel}</span>
               </span>
             ) : (
               <ArrowUpIcon className="h-4 w-4" />
