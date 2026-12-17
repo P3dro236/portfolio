@@ -18,4 +18,6 @@
    - `SimulatedBrowser.tsx` + `DemoFullscreenModal.tsx` + `src/index.css`:
      - Cross-settle interno (`.demo-showcase-site-settle`) eliminando o salto seco de `375px → desktop` quando a auditoria encerra.
      - Brilho de borda terracota 100% GPU-composited (`.demo-showcase-browser-stage::after`) marcando a conclusão sem neon.
-     - **Zero armadilha de rolagem interna no mock inline:** em modo embutido no `#demo-stage`, a área de preview usa `overflow-hidden` (deixando a roda do mouse rolar a página do portfólio livremente) e clicar no site ou em **"Ver em tela cheia ↗"** abre `DemoFullscreenModal` (com zoom FLIP, trava de scroll da página, alternador `Desktop`/`375px`, `Escape`, botão Voltar `popstate` e rolagem livre do Atelier Kova em tela cheia).
+     - **Zero armadilha de rolagem interna no mock inline:** em modo embutido no `#demo-stage`, a área de preview usa `overflow-hidden` (deixando a roda do mouse rolar a página do portfólio sem travar) e clicar no site ou em **"Ver em tela cheia ↗"** abre `DemoFullscreenModal` (com zoom FLIP, trava de scroll da página, alternador `Desktop`/`375px`, `Escape`, botão Voltar `popstate` e rolagem livre do Atelier Kova em tela cheia).
+3. **Guia unificado de identidade e escrita (`docs/design/guia-de-identidade-e-escrita.md`):**
+   - Consolida paleta (dark/light), tipografia, tom de voz em 1ª pessoa, fatos reais verificados e diretrizes práticas para replicar o estilo do portfólio no README de perfil do GitHub (`P3dro236`).
