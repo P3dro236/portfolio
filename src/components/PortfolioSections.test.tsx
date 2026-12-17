@@ -160,7 +160,7 @@ describe('Portfolio editorial sections', () => {
     });
     expect(desktopDialog).toBeInTheDocument();
     const desktopIframe = screen.getByTestId('project-fullscreen-iframe') as HTMLIFrameElement;
-    expect(desktopIframe).toHaveAttribute('src', '/apps/bloco-de-notas-vivo/index.html');
+    expect(desktopIframe).toHaveAttribute('src', '/apps/bloco-de-notas-vivo/index.html?lang=pt');
     expect(desktopIframe.getAttribute('sandbox')).toContain('allow-downloads');
 
     const postMessageSpy = vi.fn();

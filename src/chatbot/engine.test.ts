@@ -211,4 +211,75 @@ describe('Chatbot de Tarefas local demo engine', () => {
       true,
     );
   });
+
+  it('supports full English workflow: extraction, multi-turn memory, commands, all, delete, and /test guard', () => {
+    const engine = createChatbotDemoEngine({
+      now: fixedNow,
+      seedInitialTasks: true,
+      locale: 'en',
+    });
+
+    // Seeded task is localized in English
+    expect(engine.getTasks()[0].titulo).toBe('Software Engineering Summary');
+
+    // Single-turn English extraction
+    const saved = engine.processMessage('Calculus exam tomorrow worth 15 points');
+    expect(saved.trace.route).toBe('ai_saved');
+    expect(saved.replies[0]).toBe('Task Saved!');
+    expect(saved.replies[1]).toContain('*Title*: Calculus Exam');
+    expect(saved.replies[1]).toContain('*Course*: Calculus');
+    expect(saved.replies[1]).toContain('*Points*: 15');
+    expect(saved.replies[1]).toContain('*Due date*: Dec 17');
+
+    // Multi-turn English memory
+    const turn1 = engine.processMessage('Databases assignment');
+    expect(turn1.trace.route).toBe('ai_needs_info');
+    expect(turn1.replies[0]).toMatch(/When is "Databases Assignment" due/i);
+
+    const turn2 = engine.processMessage('Due Friday in a group of 3');
+    expect(turn2.trace.route).toBe('ai_saved');
+    expect(turn2.tasks[2]).toMatchObject({
+      titulo: 'Databases Assignment',
+      materia: 'Databases',
+      data_entrega: '2026-12-18',
+      observacoes: 'In a group of 3',
+    });
+
+    // English direct commands
+    const allRes = engine.processMessage('all');
+    expect(allRes.trace.route).toBe('list_all');
+    expect(allRes.replies[0]).toContain('*ID*: 1');
+    expect(allRes.replies[0]).toContain('*ID*: 3');
+
+    const cmdRes = engine.processMessage('commands');
+    expect(cmdRes.trace.route).toBe('commands');
+    expect(cmdRes.replies[0]).toContain('*All*');
+    expect(cmdRes.replies[0]).toContain('*Delete*');
+
+    const delRes = engine.processMessage('delete 1');
+    expect(delRes.trace.route).toBe('delete');
+    expect(delRes.replies[0]).toContain('Task #1 deleted!');
+    expect(delRes.tasks).toHaveLength(2);
+
+    const guardRes = engine.processMessage('/test');
+    expect(guardRes.trace.route).toBe('admin_blocked');
+    expect(guardRes.replies[0]).toContain('restricted to the authorized administrator');
+
+    // English subject extraction edge cases: "on <Month> <Day>" & conversational leading phrases
+    const monthPrep = engine.processMessage('Exam of Chemistry on Dec 20');
+    expect(monthPrep.trace.route).toBe('ai_saved');
+    expect(monthPrep.tasks[monthPrep.tasks.length - 1]).toMatchObject({
+      titulo: 'Chemistry Exam',
+      materia: 'Chemistry',
+      data_entrega: '2026-12-20',
+    });
+
+    const conversational = engine.processMessage('I have a Chemistry exam tomorrow');
+    expect(conversational.trace.route).toBe('ai_saved');
+    expect(conversational.tasks[conversational.tasks.length - 1]).toMatchObject({
+      titulo: 'Chemistry Exam',
+      materia: 'Chemistry',
+      data_entrega: '2026-12-17',
+    });
+  });
 });
