@@ -172,7 +172,7 @@ export function DemoStageSection() {
     prevStep,
     nextStep,
     skipToEnd,
-  } = useSimulationTimeline(demoStageRef, capturePreCompleteRects);
+  } = useSimulationTimeline(demoStageRef, capturePreCompleteRects, locale);
   const [mobileTab, setMobileTab] = useState<'site' | 'docs'>('site');
 
   const isCompleted = snapshot.phase === 'completed';

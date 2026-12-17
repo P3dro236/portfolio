@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import type { Locale } from '../i18n/locale';
 import {
   DEFAULT_SIMULATION_SPEED,
   SEND_ANIMATION_MS,
@@ -10,7 +11,7 @@ import {
   createSendingSnapshot,
 } from './timeline';
 import type { SimulationSnapshot } from './types';
-import { DEMO_PROMPT, preloadWorkspaceDocs } from './workspaceData';
+import { getDemoPrompt, preloadWorkspaceDocs } from './workspaceData';
 
 const WRITE_TICK_MS = 90;
 
@@ -27,6 +28,7 @@ export interface UseSimulationTimelineResult {
 export function useSimulationTimeline(
   sectionRef: RefObject<HTMLElement | null>,
   onBeforeComplete?: () => void,
+  locale: Locale = 'pt',
 ): UseSimulationTimelineResult {
   const [snapshot, setSnapshot] = useState<SimulationSnapshot>(() => createInitialSnapshot());
 
@@ -38,7 +40,12 @@ export function useSimulationTimeline(
   const stepIndexRef = useRef<number>(snapshot.stepIndex);
   const stepElapsedRef = useRef<number>(snapshot.stepElapsedMs);
   const onBeforeCompleteRef = useRef(onBeforeComplete);
+  const localeRef = useRef<Locale>(locale);
   const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
 
   useEffect(() => {
     onBeforeCompleteRef.current = onBeforeComplete;
@@ -90,7 +97,7 @@ export function useSimulationTimeline(
         if (!entry || hasSubmittedRef.current) return;
 
         if (entry.isIntersecting) {
-          void preloadWorkspaceDocs();
+          void preloadWorkspaceDocs(localeRef.current).catch(() => {});
           setSnapshot((prev) =>
             prev.phase === 'waiting' ? { ...prev, phase: 'prompt_ready' } : prev,
           );
@@ -222,9 +229,10 @@ export function useSimulationTimeline(
 
       hasSubmittedRef.current = true;
       clearAllTimers();
-      void preloadWorkspaceDocs();
+      void preloadWorkspaceDocs(localeRef.current).catch(() => {});
       const trimmed = promptText?.trim();
-      const effectivePrompt = trimmed && trimmed.length > 0 ? trimmed : DEMO_PROMPT;
+      const effectivePrompt =
+        trimmed && trimmed.length > 0 ? trimmed : getDemoPrompt(localeRef.current);
       setSnapshot(createSendingSnapshot(effectivePrompt));
 
       sendTimerRef.current = window.setTimeout(() => {

@@ -7,7 +7,7 @@ import {
   WORKSPACE_TREE,
   getFileContent,
   hasVisibleDescendant,
-  useWorkspaceDocsReady,
+  useWorkspaceDocsStatus,
 } from '../simulation/workspaceData';
 import {
   ArrowLeftIcon,
@@ -82,8 +82,8 @@ export const WindowsFileExplorer = memo(function WindowsFileExplorer({
 }: WindowsFileExplorerProps) {
   const { locale } = useLocale();
   const isEn = locale === 'en';
-  useWorkspaceDocsReady();
   const [isOpen, setIsOpen] = useState(false);
+  useWorkspaceDocsStatus(locale, isOpen);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'preview' | 'source'>('preview');
   const [collapsedByUser, setCollapsedByUser] = useState<Record<string, boolean>>({});
