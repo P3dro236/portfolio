@@ -323,9 +323,9 @@ describe('Portfolio editorial sections', () => {
     expect(screen.getByText(/Estou aberto a oportunidades de estágio/i)).toBeInTheDocument();
     expect(screen.queryByText(/Desenvolveu o app/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('footer-brand-mark')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'pedrohq236@gmail.com' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'contato@p3dro236.dev' })).toHaveAttribute(
       'href',
-      'mailto:pedrohq236@gmail.com',
+      'mailto:contato@p3dro236.dev',
     );
     expect(screen.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
       'href',
@@ -339,7 +339,7 @@ describe('Portfolio editorial sections', () => {
     const copyBtn = screen.getByRole('button', { name: /Copiar e-mail/i });
     fireEvent.click(copyBtn);
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith('pedrohq236@gmail.com');
+      expect(writeText).toHaveBeenCalledWith('contato@p3dro236.dev');
       expect(copyBtn).toHaveTextContent('E-mail copiado!');
     });
   });
@@ -367,7 +367,7 @@ describe('Portfolio editorial sections', () => {
     fireEvent.click(copyBtn);
 
     await waitFor(() => {
-      expect(failingWrite).toHaveBeenCalledWith('pedrohq236@gmail.com');
+      expect(failingWrite).toHaveBeenCalledWith('contato@p3dro236.dev');
       expect(copyBtn).toHaveTextContent('Copiar e-mail');
     });
   });

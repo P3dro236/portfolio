@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMagneticButton, useScrollReveal } from '../hooks/useInteractiveEffects';
 import { BrandMark } from './Icons';
 
-const CONTACT_EMAIL = 'pedrohq236@gmail.com';
+const CONTACT_EMAIL = 'contato@p3dro236.dev';
 
 export function ContactSection() {
   const { ref, isVisible } = useScrollReveal<HTMLElement>();

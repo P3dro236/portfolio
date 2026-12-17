@@ -105,6 +105,7 @@ A linguagem visual do portfólio é **editorial-arquitetônica e instrumental**:
 - **Atuação atual:** Jovem Aprendiz em Suporte de TI / Help Desk (Uniube).
 - **Localização:** Uberaba, MG (Brasil).
 - **Portfólio no ar:** `https://p3dro236.dev`
+- **E-mail profissional:** `contato@p3dro236.dev`
 - **GitHub:** `https://github.com/P3dro236`
 - **Idiomas:** Português (nativo) e Inglês (técnico / leitura de documentação).
 
