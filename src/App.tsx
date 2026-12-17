@@ -8,38 +8,41 @@ import { ProjectsSection } from './components/ProjectsSection';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { TechConstellationSection } from './components/TechConstellationSection';
 import { useSmoothScroll } from './hooks/useSmoothScroll';
+import { LocaleProvider } from './i18n/LocaleContext';
 
 export function App() {
   useSmoothScroll();
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <ScrollProgressBar />
-      <PlatformHeader />
+    <LocaleProvider>
+      <div className="min-h-screen overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        <ScrollProgressBar />
+        <PlatformHeader />
 
-      <main>
-        {/* 01 · Hero / Apresentação do profissional */}
-        <HeroSection />
+        <main>
+          {/* 01 · Hero / Apresentação do profissional */}
+          <HeroSection />
 
-        {/* 02 · Sobre mim */}
-        <AboutSection />
+          {/* 02 · Sobre mim */}
+          <AboutSection />
 
-        {/* 03 · Competências e tecnologias */}
-        <TechConstellationSection />
+          {/* 03 · Competências e tecnologias */}
+          <TechConstellationSection />
 
-        {/* 04 · Projetos reais */}
-        <ProjectsSection />
+          {/* 04 · Projetos reais */}
+          <ProjectsSection />
 
-        {/* 05 · Desenvolvimento assistido por IA (meio da jornada narrativa) */}
-        <DemoStageSection />
+          {/* 05 · Desenvolvimento assistido por IA (meio da jornada narrativa) */}
+          <DemoStageSection />
 
-        {/* 06 · Experiência profissional e formação */}
-        <ExperienceSection />
+          {/* 06 · Experiência profissional e formação */}
+          <ExperienceSection />
 
-        {/* 07 · Contato (inversão de polaridade editorial) */}
-        <ContactSection />
-      </main>
-    </div>
+          {/* 07 · Contato (inversão de polaridade editorial) */}
+          <ContactSection />
+        </main>
+      </div>
+    </LocaleProvider>
   );
 }
 
