@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { ViewportMode } from '../../simulation/types';
 import { CloseIcon, MenuIcon } from '../Icons';
@@ -169,6 +169,8 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
   mobileMenuFixed,
 }: AtelierKovaSiteProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const uid = useId();
+  const scopedId = (base: string) => `${uid}-${base}`;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('todos');
   const [selectedProjectId, setSelectedProjectId] = useState<string>(PROJECTS[0].id);
@@ -194,7 +196,7 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
     setMobileMenuOpen(false);
     const root = rootRef.current;
     if (!root) return;
-    const target = root.querySelector<HTMLElement>(`#${targetId}`);
+    const target = root.querySelector<HTMLElement>(`[data-kova-section="${targetId}"]`);
     if (!target) return;
 
     // Scroll only the nearest scrollable ancestor inside SimulatedBrowser so the outer portfolio page stays put.
@@ -298,7 +300,7 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
                     {NAV_ITEMS.map((item) => (
                       <li key={item.id}>
                         <a
-                          href={`#${item.id}`}
+                          href={`#${scopedId(item.id)}`}
                           className="kova-nav-link"
                           onClick={(event) => {
                             event.preventDefault();
@@ -321,7 +323,7 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
                 {NAV_ITEMS.map((item) => (
                   <li key={item.id}>
                     <a
-                      href={`#${item.id}`}
+                      href={`#${scopedId(item.id)}`}
                       className="kova-mobile-drawer-link"
                       onClick={(event) => {
                         event.preventDefault();
@@ -340,7 +342,7 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
 
       {/* HTML 4/6: Hero Section */}
       {htmlStep >= 4 && (
-        <section className="kova-section kova-hero" aria-labelledby="kova-hero-title">
+        <section className="kova-section kova-hero" aria-labelledby={scopedId('kova-hero-title')}>
           <div className="kova-container">
             <div className="kova-hero-media">
               <KovaPhotoFrame photoId="hero" eager />
@@ -351,7 +353,7 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
                 <p className="kova-eyebrow">
                   Arquitetura Contemporânea · São Paulo · Estudo Conceitual Fictício
                 </p>
-                <h1 id="kova-hero-title">
+                <h1 id={scopedId('kova-hero-title')}>
                   Espaços desenhados pela luz natural, matéria bruta e rigor construtivo.
                 </h1>
               </div>
@@ -387,7 +389,11 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
       {htmlStep >= 5 && (
         <>
           {/* Projetos Selecionados (Asymmetric Editorial Grid + Functional Filters) */}
-          <section id="kova-projetos" className="kova-section kova-band-alt">
+          <section
+            id={scopedId('kova-projetos')}
+            data-kova-section="kova-projetos"
+            className="kova-section kova-band-alt"
+          >
             <div className="kova-container">
               <div className="kova-section-head">
                 <div>
@@ -459,7 +465,7 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
           </section>
 
           {/* Ficha Técnica Monográfica */}
-          <section id="kova-ficha" className="kova-section">
+          <section id={scopedId('kova-ficha')} data-kova-section="kova-ficha" className="kova-section">
             <div className="kova-container">
               <div className="kova-section-head">
                 <div>
@@ -525,7 +531,11 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
           </section>
 
           {/* O Estúdio */}
-          <section id="kova-estudio" className="kova-section kova-band-alt">
+          <section
+            id={scopedId('kova-estudio')}
+            data-kova-section="kova-estudio"
+            className="kova-section kova-band-alt"
+          >
             <div className="kova-container kova-studio-grid">
               <div>
                 <KovaPhotoFrame photoId="estudio" />
@@ -549,7 +559,11 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
           </section>
 
           {/* Processo em Etapas */}
-          <section id="kova-processo" className="kova-section">
+          <section
+            id={scopedId('kova-processo')}
+            data-kova-section="kova-processo"
+            className="kova-section"
+          >
             <div className="kova-container">
               <p className="kova-eyebrow">Processo</p>
               <h2>Quatro etapas do estudo preliminar ao canteiro</h2>
@@ -567,7 +581,11 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
           </section>
 
           {/* Serviços */}
-          <section id="kova-servicos" className="kova-section kova-band-alt">
+          <section
+            id={scopedId('kova-servicos')}
+            data-kova-section="kova-servicos"
+            className="kova-section kova-band-alt"
+          >
             <div className="kova-container">
               <p className="kova-eyebrow">Serviços</p>
               <h2>Escopo técnico de atuação</h2>
@@ -585,7 +603,11 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
           </section>
 
           {/* Contato com Formulário Demonstrativo */}
-          <section id="kova-contato" className="kova-section">
+          <section
+            id={scopedId('kova-contato')}
+            data-kova-section="kova-contato"
+            className="kova-section"
+          >
             <div className="kova-container kova-contact-grid">
               <div>
                 <p className="kova-eyebrow">Contato</p>
@@ -602,9 +624,9 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
 
               <form className="kova-contact-form" onSubmit={handleContactSubmit} noValidate>
                 <div className="kova-field">
-                  <label htmlFor="kova-name">Nome completo</label>
+                  <label htmlFor={scopedId('kova-name')}>Nome completo</label>
                   <input
-                    id="kova-name"
+                    id={scopedId('kova-name')}
                     name="name"
                     type="text"
                     value={contactName}
@@ -614,9 +636,9 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
                 </div>
 
                 <div className="kova-field">
-                  <label htmlFor="kova-email">E-mail para retorno</label>
+                  <label htmlFor={scopedId('kova-email')}>E-mail para retorno</label>
                   <input
-                    id="kova-email"
+                    id={scopedId('kova-email')}
                     name="email"
                     type="email"
                     value={contactEmail}
@@ -626,9 +648,9 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
                 </div>
 
                 <div className="kova-field">
-                  <label htmlFor="kova-typology">Tipologia de interesse</label>
+                  <label htmlFor={scopedId('kova-typology')}>Tipologia de interesse</label>
                   <select
-                    id="kova-typology"
+                    id={scopedId('kova-typology')}
                     name="typology"
                     value={contactTypology}
                     onChange={(event) => setContactTypology(event.target.value)}
@@ -644,9 +666,9 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
                 </div>
 
                 <div className="kova-field">
-                  <label htmlFor="kova-message">Resumo do terreno ou programa</label>
+                  <label htmlFor={scopedId('kova-message')}>Resumo do terreno ou programa</label>
                   <textarea
-                    id="kova-message"
+                    id={scopedId('kova-message')}
                     name="message"
                     rows={3}
                     value={contactMessage}
@@ -687,7 +709,7 @@ export const AtelierKovaSite = memo(function AtelierKovaSite({
                 {NAV_ITEMS.map((item) => (
                   <li key={item.id}>
                     <a
-                      href={`#${item.id}`}
+                      href={`#${scopedId(item.id)}`}
                       onClick={(event) => {
                         event.preventDefault();
                         scrollToLocalSection(item.id);

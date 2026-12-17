@@ -10,6 +10,7 @@ Documentação técnica e de produto do portfólio de **Pedro Henrique Gonçalve
 - [Integração dos Projetos Reais](./arquitetura/integracoes-projetos.md) — Estratégia de exibição dos 4 projetos (`iframe`, app desktop interativo `Bloco de Notas Vivo` via `postMessage` e visão do `Chatbot de Tarefas`).
 
 ### Design e Experiência (`docs/design/`)
+- [Guia de Identidade Visual, Tipografia e Estilo de Escrita](./design/guia-de-identidade-e-escrita.md) — Referência autocontida (paleta Obsidiana/Papel/Terracota, fontes, tom de voz em 1ª pessoa, fatos verificados e guia de adaptação para README de perfil do GitHub).
 - [Design System e Movimento](./design/design-system.md) — Paleta Obsidiana, Papel e Terracota, tipografia self-hosted (`@fontsource`), espaçamento, curvas de animação e otimizações de fluidez.
 - [Responsividade e Mobile](./design/responsividade-mobile.md) — Barras horizontais `position: sticky` abaixo de `640px` e em paisagem curta (`<= 30%` da altura útil) e modal fullscreen `100dvh` com áreas seguras.
 

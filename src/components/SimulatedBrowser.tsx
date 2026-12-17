@@ -1,4 +1,5 @@
 import { memo, useState } from 'react';
+import type { RefObject } from 'react';
 import type { AuditAlert, SimulationPhase, ViewportMode } from '../simulation/types';
 import {
   AlertTriangleIcon,
@@ -20,6 +21,8 @@ interface SimulatedBrowserProps {
   mobileMenuFixed: boolean;
   auditAlert: AuditAlert | null;
   className?: string;
+  onOpenFullscreen?: (viewport: ViewportMode) => void;
+  fullscreenTriggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
 export const SimulatedBrowser = memo(function SimulatedBrowser({
@@ -30,10 +33,14 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
   mobileMenuFixed,
   auditAlert,
   className = '',
+  onOpenFullscreen,
+  fullscreenTriggerRef,
 }: SimulatedBrowserProps) {
   const [manualViewport, setManualViewport] = useState<ViewportMode | null>(null);
   const canToggleViewport = phase === 'completed';
   const activeViewport = canToggleViewport && manualViewport ? manualViewport : viewportMode;
+  const isEmbeddedPreview = typeof onOpenFullscreen === 'function';
+  const canOpenFullscreen = isEmbeddedPreview && phase === 'completed';
 
   const currentUrl =
     htmlStep === 0 ? 'about:blank' : 'https://atelier-kova.local';
@@ -115,7 +122,7 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
             disabled={!canToggleViewport}
             aria-pressed={activeViewport === 'desktop'}
             onClick={() => setManualViewport('desktop')}
-            className={`inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-[11px] transition-colors sm:min-h-[32px] ${
+            className={`inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-[11px] transition-colors lg:min-h-[32px] ${
               activeViewport === 'desktop'
                 ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : 'text-[var(--text-muted)]'
@@ -130,7 +137,7 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
             disabled={!canToggleViewport}
             aria-pressed={activeViewport === 'mobile'}
             onClick={() => setManualViewport('mobile')}
-            className={`tabular-nums inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-[11px] transition-colors sm:min-h-[32px] ${
+            className={`tabular-nums inline-flex min-h-[44px] items-center gap-1 px-3 py-1 text-[11px] transition-colors lg:min-h-[32px] ${
               activeViewport === 'mobile'
                 ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
                 : 'text-[var(--text-muted)]'
@@ -141,6 +148,19 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
             <span>375px</span>
           </button>
         </div>
+
+        {canOpenFullscreen && (
+          <button
+            ref={fullscreenTriggerRef}
+            type="button"
+            data-testid="demo-browser-fullscreen-trigger"
+            onClick={() => onOpenFullscreen(activeViewport)}
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[#0e0f0e] transition-[transform,opacity] duration-150 ease-out hover:opacity-90 active:scale-[0.98] lg:min-h-[32px]"
+          >
+            <span>Ver em tela cheia</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        )}
       </div>
 
       {/* Inline Audit / Correction Banner */}
@@ -170,8 +190,12 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
         )}
       </div>
 
-      {/* Viewport Render Area */}
-      <div className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[var(--bg-recessed)] p-2 sm:p-3">
+      {/* Viewport Render Area — overflow-hidden when embedded so wheel scrolling never traps the user */}
+      <div
+        className={`relative min-h-0 flex-1 bg-[var(--bg-recessed)] p-2 sm:p-3 ${
+          isEmbeddedPreview ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'
+        }`}
+      >
         {phase === 'auditing' && (
           <div
             data-testid="audit-scanner-overlay"
@@ -185,8 +209,11 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
           </div>
         )}
         <div
-          className={`[container-type:inline-size] mx-auto min-h-full overflow-hidden border border-[var(--border-hairline)] bg-white transition-[max-width] duration-150 ease-out ${
+          inert={isEmbeddedPreview || undefined}
+          className={`[container-type:inline-size] mx-auto min-h-full overflow-hidden border border-[var(--border-hairline)] bg-white transition-[max-width] duration-300 ease-out ${
             activeViewport === 'mobile' ? 'max-w-[375px]' : 'max-w-full'
+          } ${phase === 'completed' ? 'demo-showcase-site-settle' : ''} ${
+            isEmbeddedPreview ? 'pointer-events-none select-none' : ''
           }`}
         >
           <AtelierKovaSite
@@ -196,6 +223,24 @@ export const SimulatedBrowser = memo(function SimulatedBrowser({
             mobileMenuFixed={mobileMenuFixed}
           />
         </div>
+
+        {/* Click-to-open-fullscreen surface (matches #projetos UX — zero nested scroll trap) */}
+        {canOpenFullscreen && (
+          <button
+            type="button"
+            data-testid="demo-browser-stage-open"
+            onClick={() => onOpenFullscreen(activeViewport)}
+            aria-label="Abrir site simulado Atelier Kova em tela cheia para navegar e rolar"
+            className="group absolute inset-0 z-20 flex cursor-zoom-in items-end text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
+          >
+            <span className="pointer-events-none flex w-full items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/88 px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)] transition-colors duration-150 group-hover:bg-[#0e0f0e]/95 group-hover:text-[var(--text-primary)]">
+              <span>
+                Clique no site ou em &quot;Ver em tela cheia&quot; para explorar e rolar sem travar a página
+              </span>
+              <span className="hidden text-[var(--accent)] sm:inline">Tela cheia ↗</span>
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );

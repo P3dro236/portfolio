@@ -12,6 +12,7 @@ describe('App integration flow', () => {
       unobserve() {}
     }
     vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+    vi.stubGlobal('scrollTo', vi.fn());
   });
 
   afterEach(() => {
@@ -121,48 +122,90 @@ describe('App integration flow', () => {
       const docsStage = screen.getByTestId('demo-docs-stage');
 
       // Mock split-mode rects before completion, then full-vw stacked showcase rects after completion
-      let isShowcase = false;
+      const workbench = screen.getByTestId('expanded-workbench');
+      const isShowcaseLayout = () => workbench.getAttribute('data-layout-mode') === 'showcase';
       vi.spyOn(browserStage, 'getBoundingClientRect').mockImplementation(
         () =>
-          (isShowcase
+          (isShowcaseLayout()
             ? { left: 32, top: 180, width: 1376, height: 816, right: 1408, bottom: 996, x: 32, y: 180, toJSON: () => {} }
             : { left: 24, top: 180, width: 690, height: 616, right: 714, bottom: 796, x: 24, y: 180, toJSON: () => {} }) as DOMRect,
       );
       vi.spyOn(docsStage, 'getBoundingClientRect').mockImplementation(
         () =>
-          (isShowcase
+          (isShowcaseLayout()
             ? { left: 32, top: 1012, width: 1376, height: 648, right: 1408, bottom: 1660, x: 32, y: 1012, toJSON: () => {} }
             : { left: 726, top: 180, width: 666, height: 616, right: 1392, bottom: 796, x: 726, y: 180, toJSON: () => {} }) as DOMRect,
       );
 
       // Trigger skipToEnd: capturePreCompleteRects reads split rects, then layout flips to showcase
-      const origSkipClick = () => {
-        // Flip mock rects immediately after synchronous capture on skip click
-        const origBrowserRect = browserStage.getBoundingClientRect;
-        let browserReads = 0;
-        vi.spyOn(browserStage, 'getBoundingClientRect').mockImplementation(() => {
-          browserReads += 1;
-          isShowcase = browserReads > 1;
-          return origBrowserRect.call(browserStage);
-        });
-        fireEvent.click(screen.getByTestId('demo-skip-end'));
-      };
-      origSkipClick();
+      fireEvent.click(screen.getByTestId('demo-skip-end'));
 
       expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'showcase');
       expect(animateSpy).toHaveBeenCalledTimes(2);
+      expect(browserStage.className).toContain('origin-top-left');
+      expect(docsStage.className).toContain('origin-top-left');
+      expect(screen.getByTestId('demo-docs-dock-cue')).toBeInTheDocument();
 
-      // Verify both browser and docs animations include clipPath with right & bottom insets
+      // Verify both browser and docs animations anchor cleanly at frame 0 (scale(1) + exact clipPath insets)
       const [browserFrames] = animateSpy.mock.calls[0] as unknown as [Keyframe[]];
       const [docsFrames] = animateSpy.mock.calls[1] as unknown as [Keyframe[]];
       expect(String(browserFrames[0].clipPath)).toContain('inset(0px 686.0px 200.0px 0px round 0.75rem)');
+      expect(String(browserFrames[0].transform)).toContain('scale(1)');
       expect(String(docsFrames[0].clipPath)).toContain('inset(0px 710.0px 32.0px 0px round 0.75rem)');
+      expect(String(docsFrames[0].transform)).toContain('scale(1)');
 
-      // Clicking prevStep cancels active animations and restores split layout + mobile tabs
+      // Clicking prevStep cancels active animations, clears will-change, and restores split layout + mobile tabs
       fireEvent.click(screen.getByTestId('demo-prev-step'));
       expect(cancelSpy).toHaveBeenCalled();
+      expect(browserStage.style.willChange).toBe('');
+      expect(docsStage.style.willChange).toBe('');
       expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'split');
       expect(screen.getByTestId('demo-mobile-tab-site')).toBeInTheDocument();
+
+      // Re-entering showcase and clicking "Ver documentos abaixo" independently cancels in-flight FLIP transforms
+      cancelSpy.mockClear();
+      fireEvent.click(screen.getByTestId('demo-next-step'));
+      expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'showcase');
+      fireEvent.click(screen.getByRole('button', { name: /Ver documentos abaixo/i }));
+      expect(cancelSpy).toHaveBeenCalled();
+      expect(browserStage.style.willChange).toBe('');
+      expect(docsStage.style.willChange).toBe('');
+
+      // Inline embedded preview stays inert so keyboard focus never enters hidden overflow
+      const inlineSiteContent = browserStage.querySelector('[data-testid="simulated-site-content"]');
+      expect(inlineSiteContent?.parentElement?.hasAttribute('inert')).toBe(true);
+
+      // Clicking the inline mock opens the fullscreen Atelier Kova modal without duplicate DOM IDs
+      fireEvent.click(screen.getByTestId('demo-browser-stage-open'));
+      const dialog = screen.getByTestId('demo-fullscreen-dialog');
+      expect(dialog).toBeInTheDocument();
+      expect(screen.getByTestId('demo-fullscreen-scroll-area')).toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('hidden');
+
+      const allIds = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
+      expect(new Set(allIds).size).toBe(allIds.length);
+      const modalNameLabel = dialog.querySelector('label[for]');
+      expect(modalNameLabel).not.toBeNull();
+      const targetInput = document.getElementById(modalNameLabel!.getAttribute('for')!);
+      expect(dialog.contains(targetInput)).toBe(true);
+
+      // Pressing Escape closes the modal cleanly and restores page scroll lock
+      fireEvent.keyDown(document, { key: 'Escape' });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.queryByTestId('demo-fullscreen-dialog')).not.toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('');
+
+      // Opening via toolbar button and triggering browser Back (popstate) also closes cleanly
+      fireEvent.click(screen.getByTestId('demo-browser-fullscreen-trigger'));
+      expect(screen.getByTestId('demo-fullscreen-dialog')).toBeInTheDocument();
+      fireEvent(window, new PopStateEvent('popstate'));
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.queryByTestId('demo-fullscreen-dialog')).not.toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('');
 
       unmount();
 
