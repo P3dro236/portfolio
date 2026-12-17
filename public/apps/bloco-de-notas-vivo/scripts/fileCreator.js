@@ -1,15 +1,4 @@
-const abaNomes = {
-  tabOne: 'Primeira Aba',
-  tabTwo: 'Segunda Aba',
-  tabThree: 'Terceira Aba',
-  tabFour: 'Quarta Aba',
-  tabFive: 'Quinta Aba',
-  tabSix: 'Sexta Aba',
-};
-
-function obterNomeAba(abaId) {
-  return abaNomes[abaId] || abaId;
-}
+import { getStrings, getTabExportName } from './i18n.js';
 
 function notifyToast(message) {
   if (typeof window.__blocoShowToast === 'function') {
@@ -71,15 +60,16 @@ function dispararDownloadTxt(conteudoTxt, nomeArquivo) {
   document.body.appendChild(elemento);
   elemento.click();
   document.body.removeChild(elemento);
-  notifyToast(`Arquivo "${nomeArquivo}" exportado!`);
+  notifyToast(getStrings().toastExported(nomeArquivo));
 }
 
 function exportarDadosParaTxt() {
+  const s = getStrings();
   const dados = coletarTodosOsValores();
-  let conteudoTxt = 'DADOS COLETADOS (DEMONSTRAÇÃO):\n\n';
+  let conteudoTxt = s.exportAllHeader;
 
   Object.keys(dados).forEach((aba) => {
-    const nomeAba = obterNomeAba(aba);
+    const nomeAba = getTabExportName(aba);
     conteudoTxt += `=== ${nomeAba} ===\n`;
     dados[aba].forEach((item) => {
       conteudoTxt += `${item.campo}: ${item.valor}\n`;
@@ -87,28 +77,29 @@ function exportarDadosParaTxt() {
     conteudoTxt += '\n';
   });
 
-  dispararDownloadTxt(conteudoTxt, 'dados_coletados.txt');
+  dispararDownloadTxt(conteudoTxt, s.exportAllFilename);
 }
 
 function exportarAbaAtivaParaTxt() {
+  const s = getStrings();
   const dados = coletarValoresAbaAtiva();
   if (Object.keys(dados).length === 0) {
-    notifyToast('Selecione uma aba de atendimento (2 a 6) para exportar.');
+    notifyToast(s.toastSelectTabToExport);
     return;
   }
 
-  let conteudoTxt = 'DADOS DA ABA ATUAL (DEMONSTRAÇÃO):\n\n';
+  let conteudoTxt = s.exportActiveHeader;
   Object.keys(dados).forEach((aba) => {
-    const nomeAba = obterNomeAba(aba);
+    const nomeAba = getTabExportName(aba);
     conteudoTxt += `=== ${nomeAba} ===\n`;
     dados[aba].forEach((item) => {
       conteudoTxt += `${item.campo}: ${item.valor}\n`;
     });
   });
 
-  const abaId = $('.tab-pane.active').attr('id') || 'aba';
-  const nomeAba = obterNomeAba(abaId).replace(/\s+/g, '_').toLowerCase();
-  dispararDownloadTxt(conteudoTxt, `dados_${nomeAba}.txt`);
+  const abaId = $('.tab-pane.active').attr('id') || 'tab';
+  const nomeAba = getTabExportName(abaId).replace(/\s+/g, '_').toLowerCase();
+  dispararDownloadTxt(conteudoTxt, s.exportActiveFilename(nomeAba));
 }
 
 $(document).ready(function () {
