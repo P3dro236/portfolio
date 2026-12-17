@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloseIcon, MenuIcon } from './Icons';
+import { BrandMark, CloseIcon, MenuIcon } from './Icons';
 
 const NAV_ITEMS = [
   { id: 'sobre', label: 'Sobre' },
@@ -79,10 +79,7 @@ export function PlatformHeader() {
           onClick={() => setMobileMenuOpen(false)}
           className="inline-flex min-h-[44px] min-w-0 items-center gap-2.5 transition-transform duration-150 active:scale-[0.98] sm:min-h-[36px]"
         >
-          <span
-            aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent-editorial)]"
-          />
+          <BrandMark data-testid="header-brand-mark" className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
           <span className="truncate text-sm font-medium tracking-tight text-[var(--text-primary)]">
             Pedro Henrique Gonçalves
           </span>

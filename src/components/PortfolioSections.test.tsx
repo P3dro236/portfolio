@@ -63,6 +63,7 @@ describe('Portfolio editorial sections', () => {
     render(<PlatformHeader />);
 
     const toggle = screen.getByTestId('mobile-menu-toggle');
+    expect(screen.getByTestId('header-brand-mark')).toBeInTheDocument();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('mobile-nav-menu')).not.toBeInTheDocument();
 
@@ -321,6 +322,7 @@ describe('Portfolio editorial sections', () => {
     expect(screen.getByText(/Desenvolvi o app desktop Bloco de Notas Vivo/i)).toBeInTheDocument();
     expect(screen.getByText(/Estou aberto a oportunidades de estágio/i)).toBeInTheDocument();
     expect(screen.queryByText(/Desenvolveu o app/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('footer-brand-mark')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'pedrohq236@gmail.com' })).toHaveAttribute(
       'href',
       'mailto:pedrohq236@gmail.com',

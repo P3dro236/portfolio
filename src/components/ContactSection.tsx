@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMagneticButton, useScrollReveal } from '../hooks/useInteractiveEffects';
+import { BrandMark } from './Icons';
 
 const CONTACT_EMAIL = 'pedrohq236@gmail.com';
 
@@ -115,7 +116,10 @@ export function ContactSection() {
         </div>
 
         <div className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-[#161614]/15 pt-6 text-xs text-[#5c5950]">
-          <span>Pedro Henrique Gonçalves · Uberaba, MG</span>
+          <span className="inline-flex items-center gap-2.5">
+            <BrandMark tone="light" data-testid="footer-brand-mark" className="h-5 w-5 shrink-0" />
+            <span>Pedro Henrique Gonçalves · Uberaba, MG</span>
+          </span>
           <span>React 19 · TypeScript · Tailwind CSS v4 · Simulação local sem IA real</span>
         </div>
       </div>
