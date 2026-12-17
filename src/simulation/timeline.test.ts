@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { localizeLogEntry } from './demoLocale';
+import { RAW_DOCS_CATALOG } from './rawDocsCatalog';
+import { RAW_DOCS_CATALOG_EN } from './rawDocsCatalogEn';
 import {
   TIMELINE_STEPS,
   buildSnapshotAtStep,
   createInitialSnapshot,
 } from './timeline';
-import { getFileContent, getFileDiff } from './workspaceData';
+import { INITIAL_FILE_STATUSES, getFileContent, getFileDiff } from './workspaceData';
 
 describe('timeline state machine', () => {
   it('starts in waiting phase with only agent definitions visible and project docs hidden', () => {
@@ -129,5 +132,139 @@ describe('timeline state machine', () => {
       expect(plan).toContain(navLabel);
       expect(arch).toContain(navLabel);
     }
+  });
+
+  it('provides complete English parity across all 23 Markdown docs, 6 skills, dynamic tokens, logs, and diffs', () => {
+    const ptKeys = Object.keys(RAW_DOCS_CATALOG).sort();
+    const enKeys = Object.keys(RAW_DOCS_CATALOG_EN).sort();
+    const expectedKeys = Object.keys(INITIAL_FILE_STATUSES).sort();
+
+    expect(ptKeys).toEqual(expectedKeys);
+    expect(enKeys).toEqual(expectedKeys);
+    expect(enKeys).toHaveLength(23);
+
+    const completed = buildSnapshotAtStep(TIMELINE_STEPS.length - 1);
+    const skillNames = [
+      'planejamento',
+      'direcao-de-arte',
+      'html-semantico',
+      'css-responsivo',
+      'acessibilidade',
+      'auditoria-qa',
+    ];
+
+    for (const skill of skillNames) {
+      const content = getFileContent(`atelier-kova/skills/${skill}/SKILL.md`, completed, 'en');
+      expect(content.startsWith('---\n')).toBe(true);
+      expect(content).toContain(`name: ${skill}`);
+      expect(content).toContain('description:');
+      expect(content).toContain('## When to Use');
+      expect(content).toContain('## Verification Checklist');
+      expect(content).toContain('## Common Pitfalls');
+    }
+
+    const planEn = getFileContent('atelier-kova/PLAN.md', completed, 'en');
+    const archEn = getFileContent('atelier-kova/ARCHITECTURE.md', completed, 'en');
+    for (const navLabel of ['Projects', 'Studio', 'Process', 'Services', 'Contact']) {
+      expect(planEn).toContain(navLabel);
+      expect(archEn).toContain(navLabel);
+    }
+
+    // Verify all 23 rendered EN docs have zero unresolved tokens and zero Portuguese leaks
+    const forbiddenPtPatterns = [
+      /\{\{[A-Z0-9_]+\}\}/,
+      /authored in Portuguese/i,
+      /APROVADO PÓS-CORREÇÃO/,
+      /AGUARDANDO CORREÇÃO/,
+      /Menu Mobile Colapsável/,
+      /Overflow Horizontal em Mobile/,
+      /Consolidação final da entrega/,
+      /Leitura de skills\//,
+    ];
+
+    for (const filePath of enKeys) {
+      const rendered = getFileContent(filePath, completed, 'en');
+      for (const pattern of forbiddenPtPatterns) {
+        expect(rendered, `${filePath} matched forbidden pattern ${pattern}`).not.toMatch(pattern);
+      }
+    }
+
+    // Verify ALL 24 timeline steps have translated EN log entries (zero silent PT fallback)
+    for (const step of TIMELINE_STEPS) {
+      const enEntry = localizeLogEntry(step.logEntry, 'en');
+      expect(enEntry.action, `step ${step.logEntry.timestamp} action`).not.toBe(step.logEntry.action);
+      expect(enEntry.result, `step ${step.logEntry.timestamp} result`).not.toBe(step.logEntry.result);
+      expect(enEntry.nextStep, `step ${step.logEntry.timestamp} nextStep`).not.toBe(
+        step.logEntry.nextStep,
+      );
+    }
+
+    // Verify EN intermediate phases: waiting, html_building, css_building, auditing, correcting
+    const waiting = createInitialSnapshot();
+    const waitingHistoryEn = getFileContent('atelier-kova/logs/execution-history.md', waiting, 'en');
+    expect(waitingHistoryEn).toContain('Waiting for submit');
+    expect(waitingHistoryEn).not.toContain('Aguardando envio');
+
+    const waitingProjectEn = getFileContent('atelier-kova/PROJECT.md', waiting, 'en');
+    expect(waitingProjectEn).toContain('Awaiting audit/remediation');
+
+    const htmlIdx = TIMELINE_STEPS.findIndex((s) => s.phase === 'html_building');
+    const htmlSnap = buildSnapshotAtStep(htmlIdx);
+    const htmlTasksDiffEn = getFileDiff('atelier-kova/TASKS.md', htmlSnap, 'en');
+    expect(htmlTasksDiffEn?.lines.some((l) => l.text.includes('Build HTML'))).toBe(true);
+
+    const cssIdx = TIMELINE_STEPS.findIndex((s) => s.phase === 'css_building');
+    const cssSnap = buildSnapshotAtStep(cssIdx);
+    const cssTasksDiffEn = getFileDiff('atelier-kova/TASKS.md', cssSnap, 'en');
+    expect(cssTasksDiffEn?.lines.some((l) => l.text.includes('Apply CSS'))).toBe(true);
+
+    const auditIdx = TIMELINE_STEPS.findIndex(
+      (s) =>
+        s.phase === 'auditing' &&
+        s.createdFiles.includes('atelier-kova/artifacts/reports/audit-report.md'),
+    );
+    const auditSnap = buildSnapshotAtStep(auditIdx);
+    const auditReportEn = getFileContent('atelier-kova/artifacts/reports/audit-report.md', auditSnap, 'en');
+    expect(auditReportEn).toContain('AWAITING FIX (T06)');
+    expect(auditReportEn).toContain('Release blocked pending Developer remediation.');
+    const auditorAgentEn = getFileContent('atelier-kova/agents/auditor.md', auditSnap, 'en');
+    expect(auditorAgentEn).toContain('Defect `AUD-001` detected at `375px`');
+    const discoveriesAuditEn = getFileContent('atelier-kova/memory/discoveries.md', auditSnap, 'en');
+    expect(discoveriesAuditEn).toContain('DISC-002 — Horizontal Overflow on Mobile (375px)');
+    const auditTasksDiffEn = getFileDiff('atelier-kova/TASKS.md', auditSnap, 'en');
+    expect(auditTasksDiffEn?.lines.some((l) => l.text.includes('Audit 375px responsiveness'))).toBe(
+      true,
+    );
+    const auditReportDiffEn = getFileDiff(
+      'atelier-kova/artifacts/reports/audit-report.md',
+      auditSnap,
+      'en',
+    );
+    expect(auditReportDiffEn?.lines.some((l) => l.text.includes('Severity: HIGH'))).toBe(true);
+
+    const fixIdx = TIMELINE_STEPS.findIndex(
+      (s) => s.phase === 'correcting' && s.mobileMenuFixed,
+    );
+    const fixSnap = buildSnapshotAtStep(fixIdx);
+    const fixTasksDiffEn = getFileDiff('atelier-kova/TASKS.md', fixSnap, 'en');
+    expect(fixTasksDiffEn?.lines.some((l) => l.text.includes('Fix 5-link header overflow'))).toBe(
+      true,
+    );
+    const fixProjectEn = getFileContent('atelier-kova/PROJECT.md', fixSnap, 'en');
+    expect(fixProjectEn).toContain('Fixed (44×44px)');
+
+    // Verify EN execution log contains English rows across all 24 steps
+    const historyEn = getFileContent('atelier-kova/logs/execution-history.md', completed, 'en');
+    expect(historyEn).toContain('Read skills/planejamento/SKILL.md');
+    expect(historyEn).toContain('APPROVED POST-FIX (0 defects)');
+    expect(historyEn).toContain('Consolidated final delivery (T08)');
+
+    // Verify EN diffs use English text
+    const tasksDiffEn = getFileDiff('atelier-kova/TASKS.md', completed, 'en');
+    expect(tasksDiffEn?.lines.some((l) => l.text.includes('Consolidate delivery'))).toBe(true);
+    const auditDiffEn = getFileDiff('atelier-kova/artifacts/reports/audit-report.md', completed, 'en');
+    expect(auditDiffEn?.lines.some((l) => l.text.includes('APPROVED POST-FIX'))).toBe(true);
+    const decDiffEn = getFileDiff('atelier-kova/memory/decisions.md', completed, 'en');
+    expect(decDiffEn?.lines.some((l) => l.text.includes('Collapsible Mobile Menu'))).toBe(true);
   });
 });

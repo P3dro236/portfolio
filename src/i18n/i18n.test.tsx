@@ -4,7 +4,7 @@ import { App } from '../App';
 import { DemoStageSection } from '../components/DemoStageSection';
 import { SEND_ANIMATION_MS } from '../simulation/timeline';
 import { preloadWorkspaceDocs } from '../simulation/workspaceData';
-import { LocaleProvider } from './LocaleContext';
+import { LocaleProvider, useLocale } from './LocaleContext';
 import {
   LOCALE_STORAGE_KEY,
   detectBrowserLocale,
@@ -215,39 +215,79 @@ describe('Portfolio i18n (PT / EN)', () => {
     );
   });
 
-  it('renders English AI Demo with intact YAML frontmatter, zero literal asterisks, and English changed badge', async () => {
-    await preloadWorkspaceDocs();
+  it('renders English AI Demo with full English Markdown docs, pre-sim Explorer, intact YAML frontmatter, and live EN -> PT switch', async () => {
+    await preloadWorkspaceDocs('en');
+    await preloadWorkspaceDocs('pt');
     vi.useFakeTimers();
+
+    function LocaleToggleHelper() {
+      const { setLocale } = useLocale();
+      return (
+        <button type="button" data-testid="test-switch-pt" onClick={() => setLocale('pt')}>
+          Switch PT
+        </button>
+      );
+    }
 
     try {
       render(
         <LocaleProvider initialLocale="en">
+          <LocaleToggleHelper />
           <DemoStageSection />
         </LocaleProvider>,
       );
+
+      // Before submitting, WindowsFileExplorer exposes pre-existing agents & skills in English
+      fireEvent.click(screen.getByTestId('workspace-launcher'));
+      const explorer = screen.getByTestId('windows-file-explorer');
+      fireEvent.click(within(explorer).getByRole('button', { name: 'agents' }));
+      fireEvent.click(within(explorer).getByTestId('explorer-file-orchestrator.md'));
+      expect(within(explorer).getByTestId('markdown-viewer-content').textContent).toContain(
+        'Agent: Orchestrator',
+      );
+      expect(within(explorer).getByTestId('markdown-viewer-content').textContent).not.toContain(
+        'Agente: Orchestrator',
+      );
+      fireEvent.click(within(explorer).getByTestId('explorer-close-button'));
 
       fireEvent.click(screen.getByTestId('prompt-send-button'));
       act(() => {
         vi.advanceTimersByTime(SEND_ANIMATION_MS);
       });
 
-      // Step 0 opens skills/planejamento/SKILL.md — YAML frontmatter must stay parsed and clean
+      // Step 0 opens skills/planejamento/SKILL.md — must render full English skill with YAML frontmatter
       const panel = screen.getByTestId('agent-workspace-panel');
       expect(within(panel).getByTestId('markdown-frontmatter')).toBeInTheDocument();
-      expect(panel.textContent).not.toContain('*Simulated workspace artifact');
+      expect(panel.textContent).toContain('Guides requirements gathering');
+      expect(panel.textContent).not.toContain('authored in Portuguese');
+      expect(panel.textContent).not.toContain('Quando Usar');
 
-      // Skip to completion and inspect DELIVERY_SUMMARY.md + Atelier Kova EN site
+      // Skip to completion and inspect English DELIVERY_SUMMARY.md + Atelier Kova EN site
       fireEvent.click(screen.getByTestId('demo-skip-end'));
       expect(panel.textContent).toContain('Executive Delivery Summary — Atelier Kova');
-      expect(panel.textContent).not.toContain('*Note:');
+      expect(panel.textContent).toContain('What Was Built');
+      expect(panel.textContent).not.toContain('remain in Portuguese');
       expect(screen.getByTestId('demo-browser-stage').textContent).toContain(
         'Spaces shaped by natural light, raw materials, and structural clarity.',
       );
 
-      // Open decisions.md via internal link (contains [[CHANGED]] block for DEC-004) and verify English badge
+      // Open decisions.md via internal link and verify full English ADR + English changed badge
       fireEvent.click(within(panel).getAllByRole('button', { name: 'decisions.md' })[0]);
+      expect(panel.textContent).toContain('Architecture Decision Records (ADRs)');
+      expect(panel.textContent).toContain('DEC-004 — Collapsible Mobile Menu (44×44px)');
       expect(panel.textContent).toContain('Updated during simulation');
       expect(panel.textContent).not.toContain('Atualizado na simulação');
+
+      // Open execution-history.md from file tree and verify English log rows
+      fireEvent.click(within(panel).getByTestId('workspace-node-execution-history.md'));
+      expect(panel.textContent).toContain('Chronological Execution Log');
+      expect(panel.textContent).toContain('Consolidated final delivery (T08)');
+      expect(panel.textContent).not.toContain('Consolidação final da entrega');
+
+      // Live EN -> PT switch updates the currently open document immediately
+      fireEvent.click(screen.getByTestId('test-switch-pt'));
+      expect(panel.textContent).toContain('Histórico Cronológico de Execução');
+      expect(panel.textContent).toContain('Consolidação final da entrega (T08)');
     } finally {
       vi.useRealTimers();
     }
