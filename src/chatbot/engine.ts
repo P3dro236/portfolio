@@ -1,14 +1,10 @@
+import type { Locale } from '../i18n/locale';
 import {
-  COMMANDS_MESSAGE,
-  DEFAULT_FALLBACK_REPLY,
-  INVALID_DELETE_COMMAND_MESSAGE,
-  MESSAGE_TOO_LONG_MESSAGE,
-  TASK_SAVED_MESSAGE,
-  UNAUTHORIZED_ADMIN_COMMAND_MESSAGE,
   formatSuccessTaskMessage,
   formatTaskDeletedMessage,
   formatTaskNotFoundMessage,
   formatTasksListMessage,
+  getFormatterMessages,
 } from './formatter';
 import { extractTaskLocally } from './localExtractor';
 import type {
@@ -29,11 +25,12 @@ const MAX_POSTGRES_INT = 2147483647;
 export interface ChatbotDemoEngineOptions {
   now?: () => Date;
   seedInitialTasks?: boolean;
+  locale?: Locale;
 }
 
 function parseDeleteTaskId(messageBody: string): { isDeleteCommand: boolean; taskId: number | null } {
   const trimmed = messageBody.trim();
-  const match = /^apagar(?:\s+(.*))?$/i.exec(trimmed);
+  const match = /^(?:apagar|delete|remove)(?:\s+(.*))?$/i.exec(trimmed);
   if (!match) {
     return { isDeleteCommand: false, taskId: null };
   }
@@ -62,10 +59,14 @@ function formatIsoOffset(baseDate: Date, offsetDays: number): string {
 
 export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) {
   const resolveNow = options.now ?? (() => new Date());
+  let locale: Locale = options.locale ?? 'pt';
   let traceCounter = 0;
   let simulate503 = false;
   let tasks: TaskRecord[] = [];
   let memory: ConversationTurn[] = [];
+
+  const isEn = () => locale === 'en';
+  const msg = () => getFormatterMessages(locale);
 
   const reindexTasks = () => {
     tasks = tasks.map((task, idx) => ({
@@ -91,17 +92,29 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
     const now = resolveNow();
     memory = [];
     tasks = [
-      {
-        id: 1,
-        user_task_id: 1,
-        titulo: 'Resumo de Engenharia de Software',
-        materia: 'Engenharia de Software',
-        tipo: 'leitura',
-        data_entrega: formatIsoOffset(now, 3),
-        observacoes: 'Capítulos 2 a 4',
-        nota: 5,
-        created_at: now.toISOString(),
-      },
+      isEn()
+        ? {
+            id: 1,
+            user_task_id: 1,
+            titulo: 'Software Engineering Summary',
+            materia: 'Software Engineering',
+            tipo: 'leitura',
+            data_entrega: formatIsoOffset(now, 3),
+            observacoes: 'Chapters 2 to 4',
+            nota: 5,
+            created_at: now.toISOString(),
+          }
+        : {
+            id: 1,
+            user_task_id: 1,
+            titulo: 'Resumo de Engenharia de Software',
+            materia: 'Engenharia de Software',
+            tipo: 'leitura',
+            data_entrega: formatIsoOffset(now, 3),
+            observacoes: 'Capítulos 2 a 4',
+            nota: 5,
+            created_at: now.toISOString(),
+          },
     ];
   };
 
@@ -122,6 +135,10 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
   const getSimulate503 = () => simulate503;
   const setSimulate503 = (enabled: boolean) => {
     simulate503 = enabled;
+  };
+  const getLocale = () => locale;
+  const setLocale = (next: Locale) => {
+    locale = next;
   };
 
   const reset = () => {
@@ -158,101 +175,121 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
     memory: getMemory(),
   });
 
-  const handleTooLong = (input: string, baseSteps: TraceStep[]): ProcessMessageResult =>
-    buildResult({
+  const handleTooLong = (input: string, baseSteps: TraceStep[]): ProcessMessageResult => {
+    const reply = msg().messageTooLong;
+    return buildResult({
       input,
       route: 'too_long',
-      replies: [MESSAGE_TOO_LONG_MESSAGE],
+      replies: [reply],
       steps: [
         ...baseSteps,
         {
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
           status: 'warn',
-          summary: 'Limite de 4000 caracteres excedido',
-          detail:
-            'Controller bloqueia mensagens acima de MAX_MESSAGE_LENGTH antes de acionar IA ou banco.',
+          summary: isEn()
+            ? '4000-character limit exceeded'
+            : 'Limite de 4000 caracteres excedido',
+          detail: isEn()
+            ? 'Controller blocks messages above MAX_MESSAGE_LENGTH before invoking AI or the database.'
+            : 'Controller bloqueia mensagens acima de MAX_MESSAGE_LENGTH antes de acionar IA ou banco.',
           payload: { length: input.length, max: MAX_MESSAGE_LENGTH },
         },
         {
           nodeId: 'formatter',
           edgeFrom: 'controller',
           status: 'done',
-          summary: 'Resposta de validação enviada',
-          detail: MESSAGE_TOO_LONG_MESSAGE,
+          summary: isEn() ? 'Validation reply sent' : 'Resposta de validação enviada',
+          detail: reply,
         },
       ],
     });
+  };
 
-  const handleCommands = (input: string, baseSteps: TraceStep[]): ProcessMessageResult =>
-    buildResult({
+  const handleCommands = (input: string, baseSteps: TraceStep[]): ProcessMessageResult => {
+    const reply = msg().commands;
+    return buildResult({
       input,
       route: 'commands',
-      replies: [COMMANDS_MESSAGE],
+      replies: [reply],
       steps: [
         ...baseSteps,
         {
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
           status: 'done',
-          summary: 'Comando direto: "comandos"',
-          detail: 'Rota curta no Controller.js — retorna ajuda sem tocar na Gemini API nem no PostgreSQL.',
-          payload: { command: 'comandos', skippedAi: true, skippedDb: true },
+          summary: isEn() ? `Direct command: "${input.toLowerCase()}"` : 'Comando direto: "comandos"',
+          detail: isEn()
+            ? 'Short path inside Controller.js — returns help text without touching the Gemini API or PostgreSQL.'
+            : 'Rota curta no Controller.js — retorna ajuda sem tocar na Gemini API nem no PostgreSQL.',
+          payload: { command: input.toLowerCase(), skippedAi: true, skippedDb: true },
         },
         {
           nodeId: 'formatter',
           edgeFrom: 'controller',
           status: 'done',
-          summary: 'Lista de comandos formatada',
-          detail: 'Constante commands de Messages_Repository.js enviada ao chat.',
-          payload: { reply: COMMANDS_MESSAGE },
+          summary: isEn() ? 'Command list formatted' : 'Lista de comandos formatada',
+          detail: isEn()
+            ? 'Static help template from Messages_Repository.js sent back to chat.'
+            : 'Constante commands de Messages_Repository.js enviada ao chat.',
+          payload: { reply },
         },
       ],
     });
+  };
 
   const handleAdminGuard = (
     input: string,
     command: string,
     baseSteps: TraceStep[],
-  ): ProcessMessageResult =>
-    buildResult({
+  ): ProcessMessageResult => {
+    const reply = msg().unauthorizedAdmin;
+    return buildResult({
       input,
       route: 'admin_blocked',
-      replies: [UNAUTHORIZED_ADMIN_COMMAND_MESSAGE],
+      replies: [reply],
       steps: [
         ...baseSteps,
         {
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
           status: 'done',
-          summary: `Comando administrativo detectado (${command})`,
-          detail: 'Encaminhado para verificação de permissão isAuthorizedTestAdmin().',
-          payload: { command, sender: 'visitante@c.us' },
+          summary: isEn()
+            ? `Admin command detected (${command})`
+            : `Comando administrativo detectado (${command})`,
+          detail: isEn()
+            ? 'Forwarded to permission check isAuthorizedTestAdmin().'
+            : 'Encaminhado para verificação de permissão isAuthorizedTestAdmin().',
+          payload: { command, sender: isEn() ? 'visitor@c.us' : 'visitante@c.us' },
         },
         {
           nodeId: 'auth_guard',
           edgeFrom: 'controller',
           status: 'blocked',
-          summary: 'Acesso negado (não é ADMIN_TEST_NUMBER)',
-          detail:
-            'Bloqueia remetentes fora da whitelist ADMIN_TEST_NUMBER e grupos (@g.us), protegendo cota da API.',
+          summary: isEn()
+            ? 'Access denied (not ADMIN_TEST_NUMBER)'
+            : 'Acesso negado (não é ADMIN_TEST_NUMBER)',
+          detail: isEn()
+            ? 'Blocks senders outside the ADMIN_TEST_NUMBER whitelist and group chats (@g.us), protecting API quota.'
+            : 'Bloqueia remetentes fora da whitelist ADMIN_TEST_NUMBER e grupos (@g.us), protegendo cota da API.',
           payload: { authorized: false, reason: 'sender !== ADMIN_TEST_NUMBER' },
         },
         {
           nodeId: 'formatter',
           edgeFrom: 'auth_guard',
           status: 'warn',
-          summary: 'Resposta de bloqueio enviada',
-          detail: UNAUTHORIZED_ADMIN_COMMAND_MESSAGE,
+          summary: isEn() ? 'Blocked response sent' : 'Resposta de bloqueio enviada',
+          detail: reply,
         },
       ],
     });
+  };
 
   const handleListAll = (input: string, baseSteps: TraceStep[]): ProcessMessageResult => {
     const currentTasks = getTasks();
     const sql =
       'SELECT t.*, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS user_task_id FROM task t INNER JOIN users u ON u.id = t.user_id WHERE u.whatsapp_id = $1 ORDER BY t.created_at ASC, t.id ASC;';
-    const reply = formatTasksListMessage(currentTasks);
+    const reply = formatTasksListMessage(currentTasks, locale);
 
     return buildResult({
       input,
@@ -265,24 +302,32 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
           status: 'done',
-          summary: 'Comando direto: "todas"',
-          detail: 'Desvia direto para Task_Db_Repository.listTasks() sem consumir cota de IA.',
-          payload: { command: 'todas', skippedAi: true },
+          summary: isEn() ? `Direct command: "${input.toLowerCase()}"` : 'Comando direto: "todas"',
+          detail: isEn()
+            ? 'Routes straight to Task_Db_Repository.listTasks() without spending AI quota.'
+            : 'Desvia direto para Task_Db_Repository.listTasks() sem consumir cota de IA.',
+          payload: { command: input.toLowerCase(), skippedAi: true },
         },
         {
           nodeId: 'postgres',
           edgeFrom: 'controller',
           status: 'done',
-          summary: `SELECT parametrizado (${currentTasks.length} ${currentTasks.length === 1 ? 'tarefa' : 'tarefas'})`,
-          detail: 'Consulta isolada por whatsapp_id com numeração densa ROW_NUMBER() 1..N.',
+          summary: isEn()
+            ? `Parameterized SELECT (${currentTasks.length} ${currentTasks.length === 1 ? 'task' : 'tasks'})`
+            : `SELECT parametrizado (${currentTasks.length} ${currentTasks.length === 1 ? 'tarefa' : 'tarefas'})`,
+          detail: isEn()
+            ? 'Query scoped by whatsapp_id with dense 1..N ROW_NUMBER() ranking.'
+            : 'Consulta isolada por whatsapp_id com numeração densa ROW_NUMBER() 1..N.',
           payload: { sql, rows: currentTasks },
         },
         {
           nodeId: 'formatter',
           edgeFrom: 'postgres',
           status: 'done',
-          summary: 'Lista consolidada em 1 mensagem',
-          detail: 'formatTasksListMessage() omite campos nulos e preserva nota: 0.',
+          summary: isEn() ? 'List consolidated into 1 message' : 'Lista consolidada em 1 mensagem',
+          detail: isEn()
+            ? 'formatTasksListMessage() omits null fields while preserving score: 0.'
+            : 'formatTasksListMessage() omite campos nulos e preserva nota: 0.',
           payload: { reply },
         },
       ],
@@ -295,26 +340,31 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
     baseSteps: TraceStep[],
   ): ProcessMessageResult => {
     if (taskId === null) {
+      const invalidMsg = msg().invalidDelete;
       return buildResult({
         input,
         route: 'delete_invalid',
-        replies: [INVALID_DELETE_COMMAND_MESSAGE],
+        replies: [invalidMsg],
         steps: [
           ...baseSteps,
           {
             nodeId: 'controller',
             edgeFrom: 'whatsapp_in',
             status: 'warn',
-            summary: 'Argumento inválido em "apagar"',
-            detail: 'parseDeleteTaskId() exige inteiro positivo válido dentro do range PostgreSQL INT.',
+            summary: isEn()
+              ? 'Invalid argument for delete command'
+              : 'Argumento inválido em "apagar"',
+            detail: isEn()
+              ? 'parseDeleteTaskId() requires a positive integer within PostgreSQL INT range.'
+              : 'parseDeleteTaskId() exige inteiro positivo válido dentro do range PostgreSQL INT.',
             payload: { input, taskId: null },
           },
           {
             nodeId: 'formatter',
             edgeFrom: 'controller',
             status: 'warn',
-            summary: 'Instrução de uso enviada',
-            detail: INVALID_DELETE_COMMAND_MESSAGE,
+            summary: isEn() ? 'Usage hint sent' : 'Instrução de uso enviada',
+            detail: invalidMsg,
           },
         ],
       });
@@ -331,8 +381,8 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
     const sql =
       'WITH ranked AS (SELECT t.id, ROW_NUMBER() OVER (ORDER BY t.created_at ASC, t.id ASC) AS seq_id FROM task t INNER JOIN users u ON u.id = t.user_id WHERE u.whatsapp_id = $1) DELETE FROM task WHERE id IN (SELECT id FROM ranked WHERE seq_id = $2);';
     const reply = deleted
-      ? formatTaskDeletedMessage(taskId, remaining.length)
-      : formatTaskNotFoundMessage(taskId);
+      ? formatTaskDeletedMessage(taskId, remaining.length, locale)
+      : formatTaskNotFoundMessage(taskId, locale);
 
     return buildResult({
       input,
@@ -345,27 +395,45 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           nodeId: 'controller',
           edgeFrom: 'whatsapp_in',
           status: 'done',
-          summary: `Comando direto: "apagar ${taskId}"`,
-          detail: 'Valida inteiro positivo e chama deleteUserTask() sem acionar a Gemini API.',
-          payload: { command: 'apagar', userTaskId: taskId, skippedAi: true },
+          summary: isEn()
+            ? `Direct command: "delete ${taskId}"`
+            : `Comando direto: "apagar ${taskId}"`,
+          detail: isEn()
+            ? 'Validates positive integer and calls deleteUserTask() without hitting the Gemini API.'
+            : 'Valida inteiro positivo e chama deleteUserTask() sem acionar a Gemini API.',
+          payload: { command: isEn() ? 'delete' : 'apagar', userTaskId: taskId, skippedAi: true },
         },
         {
           nodeId: 'postgres',
           edgeFrom: 'controller',
           status: deleted ? 'done' : 'warn',
           summary: deleted
-            ? `DELETE #${taskId} + reindexação 1..${remaining.length}`
-            : `ID #${taskId} não encontrado`,
+            ? isEn()
+              ? `DELETE #${taskId} + reindex 1..${remaining.length}`
+              : `DELETE #${taskId} + reindexação 1..${remaining.length}`
+            : isEn()
+              ? `ID #${taskId} not found`
+              : `ID #${taskId} não encontrado`,
           detail: deleted
-            ? 'Remove o registro pelo seq_id (ROW_NUMBER) e reorganiza automaticamente os IDs restantes sem lacunas.'
-            : 'Nenhuma linha afetada (rowCount = 0).',
+            ? isEn()
+              ? 'Deletes the record by seq_id (ROW_NUMBER) and reindexes remaining IDs with no gaps.'
+              : 'Remove o registro pelo seq_id (ROW_NUMBER) e reorganiza automaticamente os IDs restantes sem lacunas.'
+            : isEn()
+              ? 'No rows affected (rowCount = 0).'
+              : 'Nenhuma linha afetada (rowCount = 0).',
           payload: { sql, deleted, remainingCount: remaining.length, rows: remaining },
         },
         {
           nodeId: 'formatter',
           edgeFrom: 'postgres',
           status: deleted ? 'done' : 'warn',
-          summary: deleted ? 'Confirmação de exclusão enviada' : 'Aviso de ID inexistente',
+          summary: deleted
+            ? isEn()
+              ? 'Deletion confirmation sent'
+              : 'Confirmação de exclusão enviada'
+            : isEn()
+              ? 'Missing ID notice sent'
+              : 'Aviso de ID inexistente',
           detail: reply,
           payload: { reply },
         },
@@ -378,6 +446,7 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
     const aiResponse = extractTaskLocally(input, {
       now: resolveNow(),
       history: historySnapshot,
+      locale,
     });
 
     const steps: TraceStep[] = [
@@ -386,8 +455,12 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
         nodeId: 'controller',
         edgeFrom: 'whatsapp_in',
         status: 'done',
-        summary: 'Mensagem livre → fluxo de extração',
-        detail: 'Nenhum comando fixo detectado; encaminhando para handleCreateTaskFromMessage().',
+        summary: isEn()
+          ? 'Free text → extraction pipeline'
+          : 'Mensagem livre → fluxo de extração',
+        detail: isEn()
+          ? 'No fixed command matched; routing to handleCreateTaskFromMessage().'
+          : 'Nenhum comando fixo detectado; encaminhando para handleCreateTaskFromMessage().',
         payload: { messageBody: input },
       },
       {
@@ -396,10 +469,15 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
         status: 'done',
         summary:
           historySnapshot.length > 0
-            ? `Contexto recuperado (${historySnapshot.length} turnos)`
-            : 'Memória vazia (1º turno)',
-        detail:
-          'conversationMemory.getHistory() injeta até 6 turnos recentes (TTL 15 min) no prompt do Service.js.',
+            ? isEn()
+              ? `Context restored (${historySnapshot.length} turns)`
+              : `Contexto recuperado (${historySnapshot.length} turnos)`
+            : isEn()
+              ? 'Empty memory (1st turn)'
+              : 'Memória vazia (1º turno)',
+        detail: isEn()
+          ? 'conversationMemory.getHistory() injects up to 6 recent turns (15-min TTL) into the Service.js prompt.'
+          : 'conversationMemory.getHistory() injeta até 6 turnos recentes (TTL 15 min) no prompt do Service.js.',
         payload: { turns: historySnapshot, maxTurns: MAX_MEMORY_TURNS, ttlMinutes: 15 },
       },
     ];
@@ -412,8 +490,9 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           edgeFrom: 'memory',
           status: 'warn',
           summary: 'gemini-3.1-flash-lite → 503 UNAVAILABLE',
-          detail:
-            'shouldFallbackToNextModel() detecta sobrecarga (503/429) e redireciona automaticamente para o modelo de fallback.',
+          detail: isEn()
+            ? 'shouldFallbackToNextModel() detects overload (503/429) and automatically retries on the fallback model.'
+            : 'shouldFallbackToNextModel() detecta sobrecarga (503/429) e redireciona automaticamente para o modelo de fallback.',
           payload: {
             model: 'gemini-3.1-flash-lite',
             error: '503 UNAVAILABLE',
@@ -424,9 +503,12 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           nodeId: 'fallback_model',
           edgeFrom: 'gemini_service',
           status: 'done',
-          summary: 'Fallback concluiu extração JSON',
-          detail:
-            'Modelo de reserva respondeu com JSON estruturado (nesta demo, processado pelo extrator local PT-BR).',
+          summary: isEn()
+            ? 'Fallback completed JSON extraction'
+            : 'Fallback concluiu extração JSON',
+          detail: isEn()
+            ? 'Backup model returned structured JSON (processed here by the deterministic local extractor).'
+            : 'Modelo de reserva respondeu com JSON estruturado (nesta demo, processado pelo extrator local PT-BR).',
           payload: {
             model: 'gemini-2.5-flash (fallback)',
             mode: 'local-deterministic-extractor',
@@ -439,9 +521,10 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
         nodeId: 'gemini_service',
         edgeFrom: 'memory',
         status: 'done',
-        summary: 'Structured Output JSON gerado',
-        detail:
-          'Service.js envia prompt com data local + histórico exigindo JSON no formato atividade_schema (aqui executado pelo extrator local).',
+        summary: isEn() ? 'Structured Output JSON generated' : 'Structured Output JSON gerado',
+        detail: isEn()
+          ? 'Service.js sends local date + history requesting JSON matching atividade_schema (emulated locally in this demo).'
+          : 'Service.js envia prompt com data local + histórico exigindo JSON no formato atividade_schema (aqui executado pelo extrator local).',
         payload: {
           model: 'gemini-3.1-flash-lite',
           mode: 'local-deterministic-extractor',
@@ -453,7 +536,7 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
     const zodOrigin = usedFallback ? 'fallback_model' : 'gemini_service';
 
     if (!aiResponse.sucesso) {
-      const replyText = aiResponse.retorno.trim() || DEFAULT_FALLBACK_REPLY;
+      const replyText = aiResponse.retorno.trim() || msg().defaultFallback;
       appendMemoryTurn('user', input);
       appendMemoryTurn('assistant', replyText);
       const updatedMemory = getMemory();
@@ -463,25 +546,31 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
           nodeId: 'zod_schema',
           edgeFrom: zodOrigin,
           status: 'warn',
-          summary: 'Zod validou sucesso: false (dado faltando)',
-          detail:
-            'aiTaskResponseSchema (discriminatedUnion) aceitou retorno conversacional sem gravar tarefa incompleta no banco.',
+          summary: isEn()
+            ? 'Zod validated sucesso: false (missing field)'
+            : 'Zod validou sucesso: false (dado faltando)',
+          detail: isEn()
+            ? 'aiTaskResponseSchema (discriminatedUnion) accepted the follow-up question without writing an incomplete task.'
+            : 'aiTaskResponseSchema (discriminatedUnion) aceitou retorno conversacional sem gravar tarefa incompleta no banco.',
           payload: aiResponse,
         },
         {
           nodeId: 'memory',
           edgeFrom: 'zod_schema',
           status: 'warn',
-          summary: `Turno salvo na memória (${updatedMemory.length}/${MAX_MEMORY_TURNS})`,
-          detail:
-            'Guarda a pergunta e a entrada do usuário para combinar automaticamente com a próxima mensagem.',
+          summary: isEn()
+            ? `Turn stored in memory (${updatedMemory.length}/${MAX_MEMORY_TURNS})`
+            : `Turno salvo na memória (${updatedMemory.length}/${MAX_MEMORY_TURNS})`,
+          detail: isEn()
+            ? 'Stores both the user message and follow-up question to merge automatically on the next turn.'
+            : 'Guarda a pergunta e a entrada do usuário para combinar automaticamente com a próxima mensagem.',
           payload: { turns: updatedMemory },
         },
         {
           nodeId: 'formatter',
           edgeFrom: 'memory',
           status: 'done',
-          summary: 'Pergunta de complemento enviada',
+          summary: isEn() ? 'Follow-up question sent' : 'Pergunta de complemento enviada',
           detail: replyText,
           payload: { reply: replyText },
         },
@@ -515,41 +604,50 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
 
     const sql =
       'INSERT INTO task (user_id, titulo, materia, tipo, data_entrega, observacoes, nota) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, titulo, materia, tipo, data_entrega, observacoes, nota;';
-    const formattedCard = formatSuccessTaskMessage(savedTask);
+    const formattedCard = formatSuccessTaskMessage(savedTask, locale);
+    const savedBanner = msg().taskSaved;
 
     steps.push(
       {
         nodeId: 'zod_schema',
         edgeFrom: zodOrigin,
         status: 'done',
-        summary: 'Zod validou sucesso: true',
-        detail:
-          'aiTaskResponseSchema confirmou tipo enum, data YYYY-MM-DD válida e nota finita >= 0.',
+        summary: isEn() ? 'Zod validated sucesso: true' : 'Zod validou sucesso: true',
+        detail: isEn()
+          ? 'aiTaskResponseSchema confirmed enum type, valid YYYY-MM-DD date, and finite score >= 0.'
+          : 'aiTaskResponseSchema confirmou tipo enum, data YYYY-MM-DD válida e nota finita >= 0.',
         payload: aiResponse,
       },
       {
         nodeId: 'postgres',
         edgeFrom: 'zod_schema',
         status: 'done',
-        summary: `INSERT task #${savedTask.user_task_id} + memória limpa`,
-        detail:
-          'Query parametrizada persiste a tarefa na tabela task e conversationMemory.clearHistory() limpa o contexto.',
+        summary: isEn()
+          ? `INSERT task #${savedTask.user_task_id} + memory cleared`
+          : `INSERT task #${savedTask.user_task_id} + memória limpa`,
+        detail: isEn()
+          ? 'Parameterized query persists the task to PostgreSQL and conversationMemory.clearHistory() resets context.'
+          : 'Query parametrizada persiste a tarefa na tabela task e conversationMemory.clearHistory() limpa o contexto.',
         payload: { sql, savedTask, memoryCleared: true },
       },
       {
         nodeId: 'formatter',
         edgeFrom: 'postgres',
         status: 'done',
-        summary: 'Confirmação e resumo formatados',
-        detail: 'Envia TASK_SAVED_MESSAGE seguida do card formatado por sucess_task_msg().',
-        payload: { replies: [TASK_SAVED_MESSAGE, formattedCard] },
+        summary: isEn()
+          ? 'Confirmation & summary formatted'
+          : 'Confirmação e resumo formatados',
+        detail: isEn()
+          ? 'Sends TASK_SAVED_MESSAGE followed by the formatted summary card from sucess_task_msg().'
+          : 'Envia TASK_SAVED_MESSAGE seguida do card formatado por sucess_task_msg().',
+        payload: { replies: [savedBanner, formattedCard] },
       },
     );
 
     return buildResult({
       input,
       route: usedFallback ? 'ai_fallback_saved' : 'ai_saved',
-      replies: [TASK_SAVED_MESSAGE, formattedCard],
+      replies: [savedBanner, formattedCard],
       steps,
       usedFallback,
       aiResponse,
@@ -564,22 +662,33 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
       {
         nodeId: 'whatsapp_in',
         status: 'done',
-        summary: 'Mensagem recebida do WhatsApp',
-        detail: `Payload de entrada (${messageBody.length} caracteres) entregue ao listener message.`,
-        payload: { from: 'visitante@c.us', body: messageBody },
+        summary: isEn() ? 'Message received from WhatsApp' : 'Mensagem recebida do WhatsApp',
+        detail: isEn()
+          ? `Incoming payload (${messageBody.length} chars) delivered to the message listener.`
+          : `Payload de entrada (${messageBody.length} caracteres) entregue ao listener message.`,
+        payload: { from: isEn() ? 'visitor@c.us' : 'visitante@c.us', body: messageBody },
       },
     ];
 
     if (messageBody.length > MAX_MESSAGE_LENGTH) {
       return handleTooLong(messageBody, baseSteps);
     }
-    if (normalizedCommand === 'comandos') {
+    if (
+      normalizedCommand === 'comandos' ||
+      normalizedCommand === 'commands' ||
+      normalizedCommand === 'help'
+    ) {
       return handleCommands(messageBody, baseSteps);
     }
-    if (normalizedCommand === '/teste' || normalizedCommand === '/teste-limpar') {
+    if (
+      normalizedCommand === '/teste' ||
+      normalizedCommand === '/teste-limpar' ||
+      normalizedCommand === '/test' ||
+      normalizedCommand === '/test-clear'
+    ) {
       return handleAdminGuard(messageBody, normalizedCommand, baseSteps);
     }
-    if (normalizedCommand === 'todas') {
+    if (normalizedCommand === 'todas' || normalizedCommand === 'all') {
       return handleListAll(messageBody, baseSteps);
     }
 
@@ -597,6 +706,8 @@ export function createChatbotDemoEngine(options: ChatbotDemoEngineOptions = {}) 
     getMemory,
     getSimulate503,
     setSimulate503,
+    getLocale,
+    setLocale,
     reset,
   };
 }
