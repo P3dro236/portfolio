@@ -120,8 +120,12 @@ describe('Portfolio i18n (PT / EN)', () => {
       screen.getByText(/Responsive editorial portfolio for a real fashion client \(site in Portuguese\)/i),
     ).toBeInTheDocument();
 
-    // Bloco de Notas Vivo embeds ?lang=en in EN mode
+    // Bloco de Notas Vivo embeds ?lang=en in EN mode and exposes public repository link
     fireEvent.click(screen.getByRole('button', { name: /Bloco de Notas Vivo/i }));
+    expect(screen.getByRole('link', { name: 'View repository' })).toHaveAttribute(
+      'href',
+      'https://github.com/P3dro236/blocoDeNotasVivo',
+    );
     fireEvent.click(screen.getByTestId('project-fullscreen-trigger'));
     expect(screen.getByTestId('project-fullscreen-iframe')).toHaveAttribute(
       'src',

@@ -150,7 +150,11 @@ describe('Portfolio editorial sections', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Bloco de Notas Vivo/i }));
     expect(screen.getByRole('heading', { name: 'Bloco de Notas Vivo' })).toBeInTheDocument();
-    expect(screen.getByText('Código privado / uso interno')).toBeInTheDocument();
+    expect(screen.queryByText('Código privado / uso interno')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver repositório' })).toHaveAttribute(
+      'href',
+      'https://github.com/P3dro236/blocoDeNotasVivo',
+    );
     expect(screen.queryByTestId('project-media-slot')).not.toBeInTheDocument();
 
     // Open interactive desktop-app modal for Bloco de Notas Vivo

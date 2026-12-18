@@ -81,6 +81,7 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
         'Criar um fluxo ágil para uso contínuo em atendimento real sem depender de infraestrutura externa complexa.',
       results:
         'Adotado por cerca de 5 colegas de equipe na Vivo (CenterCell) e mantido em uso mesmo após minha saída.',
+      repoUrl: 'https://github.com/P3dro236/blocoDeNotasVivo',
       previewType: 'desktop-app',
       embedUrl: '/apps/bloco-de-notas-vivo/index.html?lang=pt',
       posterUrl: '/previews/bloco-de-notas-vivo-poster.png',
@@ -184,6 +185,7 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
         'Delivering a fast workflow for continuous counter use without depending on heavy external infrastructure.',
       results:
         'Adopted by around 5 coworkers at Vivo (CenterCell) and kept in daily use even after I left the store.',
+      repoUrl: 'https://github.com/P3dro236/blocoDeNotasVivo',
       previewType: 'desktop-app',
       embedUrl: '/apps/bloco-de-notas-vivo/index.html?lang=en',
       posterUrl: '/previews/bloco-de-notas-vivo-poster-en.png',
