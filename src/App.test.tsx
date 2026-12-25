@@ -209,7 +209,7 @@ describe('App integration flow', () => {
 
       unmount();
 
-      // Even when OS prefers-reduced-motion: reduce is active, showcase animations still run
+      // With OS prefers-reduced-motion: reduce, the showcase opens without the camera animation
       animateSpy.mockClear();
       vi.stubGlobal('matchMedia', (query: string) => ({
         matches: query === '(prefers-reduced-motion: reduce)',
@@ -229,7 +229,7 @@ describe('App integration flow', () => {
       });
       fireEvent.click(screen.getByTestId('demo-skip-end'));
       expect(screen.getByTestId('expanded-workbench')).toHaveAttribute('data-layout-mode', 'showcase');
-      expect(animateSpy).toHaveBeenCalled();
+      expect(animateSpy).not.toHaveBeenCalled();
     } finally {
       Object.defineProperty(Element.prototype, 'animate', {
         configurable: true,

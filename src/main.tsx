@@ -1,8 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/newsreader/300.css';
+import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/newsreader/400.css';
-import '@fontsource/newsreader/400-italic.css';
 import '@fontsource/plus-jakarta-sans/400.css';
 import '@fontsource/plus-jakarta-sans/500.css';
 import '@fontsource/plus-jakarta-sans/600.css';

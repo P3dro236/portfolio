@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useScrollReveal } from '../hooks/useInteractiveEffects';
 import { useLocale } from '../i18n/LocaleContext';
 import type { Locale } from '../i18n/locale';
 import {
@@ -11,7 +10,6 @@ import {
 
 interface DomainSpec {
   id: string;
-  index: string;
   label: string;
   headline: string;
   plainSummary: string;
@@ -23,7 +21,6 @@ const SKILLS_COPY: Record<
   Locale,
   {
     sectionAria: string;
-    eyebrow: string;
     heading: string;
     subtitle: string;
     tablistAria: string;
@@ -33,7 +30,6 @@ const SKILLS_COPY: Record<
 > = {
   pt: {
     sectionAria: 'Competências e tecnologias',
-    eyebrow: '03 · Competências e Tecnologias',
     heading: 'O que eu uso e onde usei.',
     subtitle: 'Cada tecnologia aparece com o uso que fiz dela.',
     tablistAria: 'Áreas de competência',
@@ -41,7 +37,6 @@ const SKILLS_COPY: Record<
     domains: [
       {
         id: 'frontend',
-        index: '01',
         label: 'Frontend',
         headline: 'Sites e interfaces que funcionam no computador e no celular.',
         plainSummary:
@@ -57,7 +52,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'backend',
-        index: '02',
         label: 'Backend',
         headline: 'APIs REST em Node.js, com validação das entradas.',
         plainSummary:
@@ -72,7 +66,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'banco',
-        index: '03',
         label: 'Banco de Dados',
         headline: 'Dados em PostgreSQL.',
         plainSummary:
@@ -85,7 +78,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'infraestrutura',
-        index: '04',
         label: 'Infraestrutura',
         headline: 'Servidores Linux e suporte de TI.',
         plainSummary:
@@ -99,7 +91,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'devops',
-        index: '05',
         label: 'DevOps',
         headline: 'Git e publicação dos projetos.',
         plainSummary:
@@ -113,7 +104,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'automacao',
-        index: '06',
         label: 'Automação',
         headline: 'Testes automatizados.',
         plainSummary:
@@ -127,7 +117,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'ia',
-        index: '07',
         label: 'Inteligência Artificial',
         headline: 'Agentes de IA e a API do Gemini.',
         plainSummary:
@@ -142,7 +131,6 @@ const SKILLS_COPY: Record<
   },
   en: {
     sectionAria: 'Skills and technologies',
-    eyebrow: '03 · Skills & Technologies',
     heading: 'What I use and where I used it.',
     subtitle: 'Each technology is listed alongside how I actually used it.',
     tablistAria: 'Skill areas',
@@ -150,7 +138,6 @@ const SKILLS_COPY: Record<
     domains: [
       {
         id: 'frontend',
-        index: '01',
         label: 'Frontend',
         headline: 'Websites and interfaces built for both desktop and mobile.',
         plainSummary:
@@ -166,7 +153,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'backend',
-        index: '02',
         label: 'Backend',
         headline: 'REST APIs in Node.js with input validation.',
         plainSummary:
@@ -181,7 +167,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'banco',
-        index: '03',
         label: 'Databases',
         headline: 'Relational data in PostgreSQL.',
         plainSummary:
@@ -194,7 +179,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'infraestrutura',
-        index: '04',
         label: 'Infrastructure',
         headline: 'Linux servers and hands-on IT support.',
         plainSummary:
@@ -208,7 +192,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'devops',
-        index: '05',
         label: 'DevOps',
         headline: 'Git workflows and deployment pipelines.',
         plainSummary:
@@ -222,7 +205,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'automacao',
-        index: '06',
         label: 'Automation',
         headline: 'Automated testing before shipping.',
         plainSummary:
@@ -236,7 +218,6 @@ const SKILLS_COPY: Record<
       },
       {
         id: 'ia',
-        index: '07',
         label: 'Artificial Intelligence',
         headline: 'AI agents and the Gemini API.',
         plainSummary:
@@ -255,7 +236,6 @@ export function TechConstellationSection() {
   const { locale } = useLocale();
   const copy = SKILLS_COPY[locale];
   const domains = copy.domains;
-  const { ref, isVisible } = useScrollReveal<HTMLElement>();
   const [activeId, setActiveId] = useState<string>('frontend');
   const [isCompactBar, setIsCompactBar] = useState(isMobileCompactBar);
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -285,19 +265,13 @@ export function TechConstellationSection() {
   return (
     <section
       id="competencias"
-      ref={ref}
       aria-label={copy.sectionAria}
-      className={`reveal-section scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
-        isVisible ? 'is-visible' : ''
-      }`}
+      className="scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
     >
       <div className="mx-auto max-w-[1320px] px-4 py-20 sm:px-8 sm:py-32">
         <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              {copy.eyebrow}
-            </p>
-            <h2 className="font-display mt-3 text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
+            <h2 className="font-display text-3xl leading-[1.1] text-[var(--text-primary)] sm:text-5xl">
               {copy.heading}
             </h2>
           </div>
@@ -360,16 +334,9 @@ export function TechConstellationSection() {
                       }`}
                     />
                     <span className="flex items-baseline gap-2 sm:gap-3">
-                      <span
-                        className={`tabular-nums font-mono text-xs ${
-                          isSelected ? 'text-[var(--accent-editorial)]' : 'text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {domain.index}
-                      </span>
                       <span className="text-xs font-medium sm:text-sm">{domain.label}</span>
                     </span>
-                    <span className="mobile-only-hide tabular-nums font-mono text-[11px] text-[var(--text-muted)]">
+                    <span className="mobile-only-hide tabular-nums text-xs text-[var(--text-muted)]">
                       {domain.items.length}
                     </span>
                   </button>
@@ -388,24 +355,7 @@ export function TechConstellationSection() {
             className="panel-glide-enter flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-10 lg:col-span-8"
           >
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="tabular-nums font-mono text-xs uppercase tracking-wider text-[var(--accent-editorial)]">
-                  {active.index} · {active.label}
-                </span>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
-                  <span>{copy.connectsWith}</span>
-                  {active.related.map((rel) => (
-                    <span
-                      key={rel}
-                      className="rounded-full border border-[var(--border-hairline)] px-2.5 py-0.5 text-[var(--text-secondary)]"
-                    >
-                      {rel}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <h3 className="font-display mt-4 text-2xl font-normal text-[var(--text-primary)] sm:text-3xl">
+              <h3 className="font-display text-2xl text-[var(--text-primary)] sm:text-3xl">
                 {active.headline}
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -434,6 +384,11 @@ export function TechConstellationSection() {
                   </li>
                 ))}
               </ul>
+
+              <p className="mt-2 border-t border-[var(--border-hairline)] pt-5 text-xs text-[var(--text-muted)]">
+                {copy.connectsWith}{' '}
+                <span className="text-[var(--text-secondary)]">{active.related.join(', ')}</span>
+              </p>
             </div>
           </div>
         </div>

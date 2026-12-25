@@ -20,25 +20,25 @@ export function App() {
         <PlatformHeader />
 
         <main>
-          {/* 01 · Hero / Apresentação do profissional */}
+          {/* Hero / Apresentação do profissional */}
           <HeroSection />
 
-          {/* 02 · Sobre mim */}
+          {/* Sobre mim */}
           <AboutSection />
 
-          {/* 03 · Competências e tecnologias */}
+          {/* Competências e tecnologias */}
           <TechConstellationSection />
 
-          {/* 04 · Projetos reais */}
+          {/* Projetos reais */}
           <ProjectsSection />
 
-          {/* 05 · Desenvolvimento assistido por IA (meio da jornada narrativa) */}
+          {/* Desenvolvimento assistido por IA (meio da jornada narrativa) */}
           <DemoStageSection />
 
-          {/* 06 · Experiência profissional e formação */}
+          {/* Experiência profissional e formação */}
           <ExperienceSection />
 
-          {/* 07 · Contato (inversão de polaridade editorial) */}
+          {/* Contato */}
           <ContactSection />
         </main>
       </div>

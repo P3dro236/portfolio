@@ -33,9 +33,7 @@ Voltar para [Índice da Documentação](../README.md).
     ├── index.css                         # Tokens :root, estilos .kova-*, mobile sticky, modal 100dvh
     ├── utils/viewport.ts                 # Media query mobile compacta, scroll de chips e alinhamento sticky
     ├── hooks/
-    │   ├── useSmoothScroll.ts            # Rolagem inercial desktop (pointer: fine) e âncoras suaves
-    │   ├── useInteractiveEffects.ts      # Revelação via IntersectionObserver e botões magnéticos (rAF)
-    │   └── useMagneticDwell.ts           # Seletor tátil 0.4s + clique direto + som Web Audio opcional
+    │   └── useSmoothScroll.ts            # Rolagem inercial desktop (pointer: fine) e âncoras suaves
     ├── components/                       # Seções editoriais, modal fullscreen e workbench da simulação
     └── simulation/                       # Timeline (24 etapas), hooks de estado e 23 Markdowns (?raw)
 ```
@@ -57,11 +55,6 @@ Voltar para [Índice da Documentação](../README.md).
   - Em dispositivos desktop (`pointer: fine`), suaviza a roda do mouse em `requestAnimationFrame` com `maxScroll` em cache (atualizado por `ResizeObserver`), evitando leituras de layout durante o scroll.
   - Ignora elementos com rolagem própria (`<textarea>`, `<select>`, `<iframe>`, ancestrais `overflow-y: auto|scroll`) e cancela imediatamente quando o usuário usa scrollbar ou teclas de navegação.
   - Para links internos `#secao`, aplica rolagem interrompível com curva *quintic ease-out* respeitando o offset do cabeçalho (`64px`).
-- **`useScrollReveal` (`src/hooks/useInteractiveEffects.ts`):**
-  - Usa `IntersectionObserver` (`threshold: 0.02`, `rootMargin: '0px 0px -3% 0px'`) para revelar cada seção uma única vez, tratando também seções já ultrapassadas no carregamento/âncora.
-- **`useMagneticButton` (`src/hooks/useInteractiveEffects.ts`):**
-  - Aplica deslocamento sutil em `translate3d` dentro de `rAF` com `DOMRect` em cache (invalidado em `scroll`/`resize`) e é desabilitado automaticamente em telas de toque (`pointer: coarse`).
-- **`useMagneticDwell` (`src/hooks/useMagneticDwell.ts`):**
-  - Gerencia a retícula magnética, linha *tether* SVG, anel de progresso de `0.4s` e som tátil opcional via Web Audio API no seletor de projetos, mantendo **clique direto imediato** e navegação completa por teclado.
+  - Com `prefers-reduced-motion: reduce`, não intercepta a roda e salta direto para a âncora.
 
 Ver também: [Simulação Multiagente](./simulacao-ia.md) · [Design System](../design/design-system.md).

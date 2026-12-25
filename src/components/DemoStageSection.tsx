@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cancelSmoothScroll, smoothScrollTo } from '../hooks/useSmoothScroll';
 import { useLocale } from '../i18n/LocaleContext';
+import { prefersReducedMotion } from '../utils/viewport';
 import type { Locale } from '../i18n/locale';
 import { localizeAuditAlert } from '../simulation/demoLocale';
 import type { ViewportMode } from '../simulation/types';
@@ -26,10 +27,7 @@ const DEMO_STAGE_COPY: Record<
   Locale,
   {
     sectionAria: string;
-    eyebrow: string;
-    headingLead: string;
-    headingAccent: string;
-    headingTail: string;
+    heading: string;
     intro: string;
     statusSending: string;
     statusIdle: string;
@@ -56,10 +54,7 @@ const DEMO_STAGE_COPY: Record<
 > = {
   pt: {
     sectionAria: 'Experiência interativa de desenvolvimento assistido por IA',
-    eyebrow: '05 · Demonstração',
-    headingLead: 'Como eu uso ',
-    headingAccent: 'agentes de IA',
-    headingTail: ' para desenvolver.',
+    heading: 'Como eu uso agentes de IA para desenvolver.',
     intro:
       'Envie o pedido abaixo e veja quatro agentes simulados montarem um site e a documentação dele, revisarem a versão de celular e corrigirem um erro. É uma simulação: o resultado é o mesmo para qualquer texto.',
     statusSending: 'Inicializando Orchestrator e preparando ambiente do navegador...',
@@ -87,10 +82,7 @@ const DEMO_STAGE_COPY: Record<
   },
   en: {
     sectionAria: 'Interactive AI-assisted development workflow demo',
-    eyebrow: '05 · Demo',
-    headingLead: 'How I use ',
-    headingAccent: 'AI agents',
-    headingTail: ' to build software.',
+    heading: 'How I use AI agents to build software.',
     intro:
       'Submit the prompt below to watch four simulated agents build a website and its documentation, audit the mobile layout, and fix an overflow bug. This is a deterministic local simulation — no live AI calls.',
     statusSending: 'Starting Orchestrator and preparing the simulated browser...',
@@ -245,9 +237,10 @@ export function DemoStageSection() {
 
     const browserEl = browserWrapRef.current;
     const docsEl = docsWrapRef.current;
+    const reduceMotion = prefersReducedMotion();
     const silkyExpo = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
-    if (browserEl && typeof browserEl.animate === 'function') {
+    if (!reduceMotion && browserEl && typeof browserEl.animate === 'function') {
       if (captured?.browser && captured.browser.width > 0 && captured.browser.height > 0) {
         const lastBrowser = browserEl.getBoundingClientRect();
         const dx = captured.browser.left - lastBrowser.left;
@@ -309,7 +302,7 @@ export function DemoStageSection() {
       }
     }
 
-    if (docsEl && typeof docsEl.animate === 'function') {
+    if (!reduceMotion && docsEl && typeof docsEl.animate === 'function') {
       const lastDocs = docsEl.getBoundingClientRect();
       if (captured?.docs && captured.docs.width > 0 && captured.docs.height > 0) {
         const dx = captured.docs.left - lastDocs.left;
@@ -498,13 +491,8 @@ export function DemoStageSection() {
           <div>
             {/* Cinematic Editorial Introduction */}
             <div className="mx-auto mb-12 max-w-3xl text-center">
-              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--accent-editorial)]">
-                {copy.eyebrow}
-              </p>
-              <h2 className="font-display mt-4 text-3xl leading-[1.06] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
-                {copy.headingLead}
-                <em className="text-[var(--accent-editorial)] italic">{copy.headingAccent}</em>
-                {copy.headingTail}
+              <h2 className="font-display text-3xl leading-[1.1] text-[var(--text-primary)] sm:text-5xl">
+                {copy.heading}
               </h2>
               <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
                 {copy.intro}

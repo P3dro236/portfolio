@@ -24,8 +24,8 @@ const PROMPT_BOX_COPY: Record<
   }
 > = {
   pt: {
-    stripLeft: 'Prompt fixo da demonstração · Clique em Enviar para assistir',
-    stripRight: 'Contexto: 4 Agentes · Markdown',
+    stripLeft: 'Prompt fixo da demonstração. Clique em Enviar para assistir.',
+    stripRight: 'Contexto: 4 agentes e arquivos Markdown',
     inputLabel: 'Prompt de demonstração da plataforma',
     badgeTitle:
       'Simulação local determinística — executada inteiramente no navegador sem chamadas reais de IA',
@@ -36,8 +36,8 @@ const PROMPT_BOX_COPY: Record<
     sendingLabel: 'Enviando',
   },
   en: {
-    stripLeft: 'Fixed demo prompt · Click Send to watch the workflow',
-    stripRight: 'Context: 4 Agents · Markdown',
+    stripLeft: 'Fixed demo prompt. Click Send to watch the workflow.',
+    stripRight: 'Context: 4 agents and Markdown files',
     inputLabel: 'Platform demo prompt',
     badgeTitle:
       'Deterministic local simulation — runs entirely in the browser with no live AI calls',

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { prefersReducedMotion } from '../utils/viewport';
 
 const STICKY_HEADER_OFFSET = 64;
 const SCROLL_KEYS = new Set([
@@ -81,7 +82,8 @@ export function cancelSmoothScroll(): void {
 /**
  * Provides silky inertial wheel scrolling on fine-pointer desktops (zero layout reads
  * during wheel frames via cached maxScroll) and interruptible quintic ease-out
- * scrolling for in-page hash anchors, always active regardless of OS reduced-motion.
+ * scrolling for in-page hash anchors. With prefers-reduced-motion the wheel stays native
+ * and anchors jump straight to their target.
  */
 export function useSmoothScroll(): void {
   useEffect(() => {
@@ -161,6 +163,7 @@ export function useSmoothScroll(): void {
         event.defaultPrevented ||
         event.ctrlKey ||
         !isFinePointer() ||
+        prefersReducedMotion() ||
         Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
         document.body.style.overflow === 'hidden'
       ) {
@@ -202,7 +205,7 @@ export function useSmoothScroll(): void {
       const destY = Math.min(cachedMaxScroll, Math.max(0, rawDestY));
       const distance = destY - startY;
 
-      if (Math.abs(distance) < 1) {
+      if (Math.abs(distance) < 1 || prefersReducedMotion()) {
         window.scrollTo(0, destY);
         currentY = destY;
         targetY = destY;

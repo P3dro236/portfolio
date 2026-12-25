@@ -8,16 +8,25 @@ Voltar para [Índice da Documentação](../README.md).
 
 ## 1. Essência Visual (O Que Define o Estilo)
 
-A linguagem visual do portfólio é **editorial-arquitetônica e instrumental**: calma estrutural, precisão técnica e contenção cromática.
+A linguagem visual do portfólio é **direta e ancorada no produto real**: títulos em sans larga, telas de verdade dos projetos e um único acento de cor. Nada na página existe só para decorar.
 
 ### O que SEMPRE usar
 - **Superfícies minerais escuras (Obsidiana)** com hierarquia sutil entre fundo, card e área recuada.
 - **Inversão de polaridade pontual em Papel mineral (`#ecece7`)** quando houver bloco de encerramento/contato ou versão light mode.
-- **Um único acento quente (Terracota `#d96b43` no escuro / `#9a3412` no claro)** usado com parcimônia para chamar atenção no lugar certo (índice, status ativo, CTA principal ou uma única palavra-chave).
+- **Um único acento quente (Terracota `#d96b43` no escuro / `#9a3412` no claro)** usado com parcimônia para chamar atenção no lugar certo (seleção ativa, datas e CTA principal).
 - **Linhas finas estruturais (`1px` hairline)** separando blocos com clareza, em vez de cards brilhantes ou sombras pesadas.
-- **Indexação monoespaçada tabular** (`01`, `02`, `03`...) com rótulos curtos em caixa alta e espaçamento entre letras (`letter-spacing: 0.14em`).
+- **Tela real de um projeto no hero** (hoje, o MG Control). Se a imagem mudar, continua sendo captura de um produto meu, nunca ilustração genérica.
+- **Títulos que se explicam sozinhos**, sem rótulo acima.
 
 ### O que NUNCA usar (Anti-Slop)
+- Numeração decorativa (`01`, `02`, `01 / 07`) em seções, pilares, abas ou projetos. Número só quando a ordem importa (passos de um tutorial).
+- Rótulo pequeno em caixa alta acima de título (*eyebrow*), com ou sem `letter-spacing`.
+- Fonte serifada, itálico ou cor em uma palavra isolada do título, e tracking negativo.
+- Pontinhos (`·`) para juntar informações. Use vírgula, "na", "com" ou quebre a linha.
+- Fonte mono em texto comum. Ela é só para código, URL e datas.
+- Fade-in ou deslize de seções ao rolar e na abertura da página. Movimento só responde a uma ação do visitante.
+- Seta (`→`, `↗`) decorando botão ou link, pílula de status e card dentro de card.
+- Interação que precisa de instrução para ser entendida (seleção por tempo de hover, cursor magnético, som).
 - Gradientes decorativos, brilho neon, glassmorphism/`backdrop-blur` exagerado ou fundos roxos/azuis genéricos de "template dev".
 - Barras artificiais de porcentagem de domínio (`React 85%`, `Node 70%`) ou nuvens gigantes de dezenas de badges coloridos sem contexto.
 - Cards genéricos de estatísticas de GitHub com cores desalinhadas da paleta (ex.: temas padrão azul/roxo/rosa).
@@ -36,10 +45,10 @@ A linguagem visual do portfólio é **editorial-arquitetônica e instrumental**:
 | Superfície elevada | `--bg-elevated` | `#1e211e` | Hover, estados ativos sutis, divisórias de destaque |
 | Texto principal | `--text-primary` | `#ecece7` | Títulos, nomes de projetos, texto principal |
 | Texto secundário | `--text-secondary` | `#a8aba5` | Parágrafos, descrições de projetos e experiência |
-| Texto discreto / meta | `--text-muted` | `#868a83` | Índices, datas, subtítulos técnicos, eyebrows |
+| Texto discreto / meta | `--text-muted` | `#868a83` | Datas e informações secundárias |
 | Borda fina (`1px`) | `--border-hairline` | `rgba(236, 236, 231, 0.10)` (sólido aprox.: `#242624`) | Linhas divisórias, contornos de cards |
 | Borda forte (`1px`) | `--border-strong` | `rgba(236, 236, 231, 0.22)` (sólido aprox.: `#3d3f3c`) | Contorno de botões e badges interativos |
-| **Acento único (Terracota)** | `--accent` | **`#d96b43`** | Destaque principal, ponto/índice, CTA, palavra-chave |
+| **Acento único (Terracota)** | `--accent` | **`#d96b43`** | Seleção ativa, datas e CTA |
 | Estado concluído | `--accent-done` | `#6faf84` | Status online / no ar / concluído |
 | Estado de alerta / nota | `--accent-warn` | `#d4a359` | Avisos discretos ou status em construção |
 
@@ -50,7 +59,7 @@ A linguagem visual do portfólio é **editorial-arquitetônica e instrumental**:
 | Superfície clara sutil | — | `#e2e2dc` | Card secundário sobre Papel |
 | Texto principal | `--ink-paper` | `#0e0f0e` | Títulos e texto principal sobre claro |
 | Texto secundário | — | `#464843` | Descrições sobre Papel (alto contraste) |
-| Texto discreto / meta | — | `#63665f` | Metadados e eyebrows sobre Papel |
+| Texto discreto / meta | — | `#63665f` | Metadados sobre Papel |
 | Borda fina (`1px`) | — | `rgba(14, 15, 14, 0.14)` (sólido aprox.: `#cccdc7`) | Divisórias sobre claro |
 | **Acento sobre Papel** | `--accent-editorial-on-paper` | **`#9a3412`** | Terracota escurecido para contraste WCAG AA/AAA no claro |
 
@@ -60,13 +69,12 @@ A linguagem visual do portfólio é **editorial-arquitetônica e instrumental**:
 
 | Papel | Família Oficial | Pesos | Características |
 | :--- | :--- | :--- | :--- |
-| **Display / Títulos** | `Newsreader` (serifa editorial) | `300`, `400`, `400-italic` | Entrelinha fechada (`1.02`–`1.08`), tracking negativo (`-0.02em`), peso leve/regular (nunca bold pesado). |
+| **Display / Títulos** | `Archivo Variable` (sans larga) | `600` | `font-stretch: 110%`, tracking `0`, entrelinha `1.05`–`1.1`. Já vem na classe `.font-display`. |
 | **Interface / Corpo** | `Plus Jakarta Sans` (sans geométrica limpa) | `400`, `500`, `600` | Leitura limpa e moderna para parágrafos, listas e botões. |
-| **Metadados / Técnico** | `JetBrains Mono` (monoespaçada) | `400`, `500` | Caixa alta com `letter-spacing: 0.14em` em eyebrows (`01 · SOBRE`) e `tabular-nums` em números/datas. |
+| **Código, URL e datas** | `JetBrains Mono` (monoespaçada) | `400`, `500` | Só nesses três usos. Nunca em rótulos, botões, status ou frases. |
 
-### Regra do Itálico Terracota
-- O destaque em *itálico* com cor Terracota é usado com extrema economia — no portfólio inteiro aparece em apenas **duas palavras** de título (*"agentes de IA"* e *"conversar"*).
-- Ao gerar banners SVG para o GitHub, reproduza essa mesma contenção: título em serif regular (`Newsreader`, fallback `Georgia, 'Times New Roman', serif`), no máximo 1 expressão curta em *itálico* Terracota (`#d96b43` no escuro / `#9a3412` no claro), e metadados em monoespaçada (`JetBrains Mono`, fallback `ui-monospace, monospace`).
+### Exceção: Atelier Kova
+O site fictício da demonstração usa `Newsreader` via `--font-kova`. Essa serifada pertence só a ele e não volta para o portfólio.
 
 ---
 
@@ -107,16 +115,16 @@ A linguagem visual do portfólio é **editorial-arquitetônica e instrumental**:
 - **Portfólio no ar:** `https://p3dro236.dev`
 - **E-mail profissional:** `contato@p3dro236.dev`
 - **GitHub:** `https://github.com/P3dro236`
-- **Idiomas:** Português (nativo) e Inglês (técnico / leitura de documentação).
+- **Idiomas:** Português (nativo) e Inglês avançado (C1).
 
 ### Os 4 Projetos Reais (Ordem Oficial do Portfólio)
 1. **Tonebase (MG Control)** — *No ar desde 12/2026*
    - Site publicado em `https://tonebase.tech/pt/` com painel administrativo restrito separado da área pública. Código privado.
 2. **Portfólio Paula Miotto** — *No ar (Vercel)*
    - Site publicado em `https://paulamiotto.vercel.app/` para cliente real, validado com testes E2E automatizados. Repositório público (`P3dro236/PaulaM_Portifolio`).
-3. **Bloco de Notas Vivo** — *App desktop Electron · ~5 colegas*
-   - Aplicativo desktop de validação pré-SAP criado na operação e adotado por cerca de 5 colegas para conferir dados antes de lançar no sistema. Código privado (possui demonstração interativa com dados 100% fictícios no portfólio).
-4. **Chatbot de Tarefas** — *Ambiente local · Demo interativa no portfólio*
+3. **Bloco de Notas Vivo** — *App desktop usado por cerca de 5 colegas*
+   - Aplicativo desktop de validação pré-SAP criado na operação e adotado por cerca de 5 colegas para conferir dados antes de lançar no sistema. Repositório público (`P3dro236/blocoDeNotasVivo`), com demonstração interativa de dados 100% fictícios no portfólio.
+4. **Chatbot de Tarefas** — *Roda localmente, com demo interativa no portfólio*
    - Chatbot WhatsApp e API REST em Node.js (ESM), Express v5, Zod, API do Gemini e PostgreSQL para organização acadêmica. Repositório público (`P3dro236/ChatBot-Tarefas`).
 
 ### Competências por Contexto (Resumo Oficial)
@@ -140,9 +148,9 @@ Como o Markdown do GitHub restringe CSS arbitrário, a fidelidade ao portfólio 
 
 1. **Cabeçalho / Banner em SVG com suporte Dark & Light (`<picture>`):**
    - Crie dois SVGs leves no repositório `P3dro236` (`assets/header-dark.svg` com fundo `#0e0f0e`, borda `#242624`, texto `#ecece7`, acento `#d96b43`; e `assets/header-light.svg` com fundo `#ecece7`, borda `#cccdc7`, texto `#0e0f0e`, acento `#9a3412`) alternados via `<source media="(prefers-color-scheme: dark)">`.
-   - Use tipografia limpa no SVG: eyebrow monoespaçado (`01 · PERFIL · UBERABA, MG`), título curto em serif (`Pedro Henrique Gonçalves` ou `Desenvolvedor front-end júnior.`), 1 detalhe terracota (ex.: ponto `•` ou palavra em itálico) e link direto `p3dro236.dev`.
-2. **Estrutura numerada e escaneável:**
-   - Organize o README em poucas seções diretas com prefixo tabular em código inline (ex.: `` `01` Sobre ``, `` `02` Projetos ``, `` `03` O que eu uso ``, `` `04` Contato ``), separadas por linhas horizontais sutis (`---`).
+   - Use tipografia limpa no SVG: título curto em sans larga (`Archivo`, fallback `Helvetica Neue, Arial, sans-serif`), sem rótulo acima, e link direto `p3dro236.dev`.
+2. **Estrutura escaneável:**
+   - Organize o README em poucas seções diretas (Sobre, Projetos, O que eu uso, Contato), sem numeração, separadas por linhas horizontais sutis (`---`).
    - Mantenha a versão em Português alinhada ao portfólio (e, se mantiver versão em Inglês, preserve exatamente o mesmo tom seco, direto e em 1ª pessoa).
 3. **Badges minimalistas (se usar):**
    - Preferir estilo `flat-square` com fundo `#161816`, label `#0e0f0e` e acento único `#d96b43` (ou links limpos em texto/tabela), evitando arco-íris de cores conflitantes.

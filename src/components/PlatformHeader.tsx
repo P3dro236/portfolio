@@ -135,7 +135,7 @@ export function PlatformHeader() {
           className="inline-flex min-h-[44px] min-w-0 items-center gap-2 transition-transform duration-150 active:scale-[0.98] sm:min-h-[36px] sm:gap-2.5"
         >
           <BrandMark data-testid="header-brand-mark" className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
-          <span className="truncate text-[13px] font-medium tracking-tight text-[var(--text-primary)] sm:text-sm">
+          <span className="truncate text-[13px] font-medium text-[var(--text-primary)] sm:text-sm">
             Pedro Henrique Gonçalves
           </span>
         </a>
@@ -176,7 +176,7 @@ export function PlatformHeader() {
             role="group"
             data-testid="language-switcher"
             aria-label={copy.langGroupAria}
-            className="inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-0.5 font-mono text-[11px]"
+            className="inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-0.5 text-[11px]"
           >
             <button
               type="button"
@@ -218,7 +218,7 @@ export function PlatformHeader() {
             data-testid="mobile-lang-toggle"
             aria-label={copy.toggleToOtherAria}
             onClick={toggleLocale}
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 font-mono text-[11px] font-medium transition-colors hover:border-[var(--border-strong)] active:scale-[0.97]"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 text-[11px] font-medium transition-colors hover:border-[var(--border-strong)] active:scale-[0.97]"
           >
             <span className={locale === 'pt' ? 'font-semibold text-[var(--accent)]' : 'text-[var(--text-muted)]'}>
               PT
@@ -304,13 +304,13 @@ export function PlatformHeader() {
           </ul>
 
           <div className="mt-3 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
               {copy.drawerLangHeading}
             </span>
             <div
               role="group"
               aria-label={copy.langGroupAria}
-              className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-1 font-mono text-xs"
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] p-1 text-xs"
             >
               <button
                 type="button"

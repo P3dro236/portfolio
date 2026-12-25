@@ -3,9 +3,9 @@
 Voltar para [Índice da Documentação](../README.md).
 
 ## Direção Estética
-O portfólio adota uma linguagem **editorial-arquitetônica e instrumental**:
+O portfólio usa uma linguagem **direta e ancorada no produto real** (as proibições estão no [Guia de Identidade](./guia-de-identidade-e-escrita.md)):
 - Contenção cromática baseada em superfícies escuras minerais (**Obsidiana**), inversão de polaridade em **Papel** na seção de contato e um único acento quente (**Terracota**).
-- Divisórias estruturais `1px` hairline, grids assimétricos de 12 colunas, indexação monoespaçada tabular (`01 / 07` a `07`) e ausência deliberada de gradientes decorativos, neon ou `backdrop-blur` pesado.
+- Tela real do MG Control no hero, divisórias `1px` hairline e grids de 12 colunas, sem numeração, rótulos acima de títulos ou gradientes decorativos.
 
 ## Paleta Oficial (`src/index.css`)
 
@@ -19,7 +19,7 @@ O portfólio adota uma linguagem **editorial-arquitetônica e instrumental**:
 | `--ink-paper` | `#0e0f0e` | Texto principal sobre `--bg-paper` |
 | `--text-primary` | `#ecece7` | Texto principal sobre escuro |
 | `--text-secondary` | `#a8aba5` | Texto de corpo e descrições |
-| `--text-muted` | `#868a83` | Metadados, eyebrows e rótulos secundários |
+| `--text-muted` | `#868a83` | Informações secundárias |
 | `--border-hairline` | `rgba(236, 236, 231, 0.1)` | Divisórias finas `1px` |
 | `--border-strong` | `rgba(236, 236, 231, 0.22)` | Bordas de controles interativos e foco estrutural |
 | `--accent` / `--accent-editorial` / `--accent-active` | `#d96b43` | Acento único sobre escuro (**Terracota**) |
@@ -29,12 +29,12 @@ O portfólio adota uma linguagem **editorial-arquitetônica e instrumental**:
 
 ## Tipografia Self-Hosted (`src/main.tsx`)
 Todas as famílias são empacotadas localmente via `@fontsource/*` (zero dependência de CDN):
-- **Display (`--font-display`):** `Newsreader` (pesos `300`, `400`, `400-italic`).
-  - Hero `h1`: `clamp(2.65rem, 6.1vw, 5.25rem)`, `line-height: 1.02`, `letter-spacing: -0.025em`.
-  - Títulos de seção `h2`: `text-3xl sm:text-5xl`, `line-height: 1.08`, `letter-spacing: -0.02em`.
-  - O itálico terracota é reservado exclusivamente a dois títulos: *"agentes de IA"* (`#demo-stage`) e *"conversar"* (`#contato`).
+- **Display (`--font-display`):** `Archivo Variable` (peso `600`, `font-stretch: 110%`, tracking `0`), aplicado pela classe `.font-display`.
+  - Hero `h1`: `clamp(2.25rem, 4.7vw, 4.25rem)`, `line-height: 1.06`.
+  - Títulos de seção `h2`: `text-3xl sm:text-5xl`, `line-height: 1.1`.
+- **Atelier Kova (`--font-kova`):** `Newsreader` `400`, só dentro do site fictício da demonstração.
 - **Interface (`--font-sans`):** `Plus Jakarta Sans` (pesos `400`, `500`, `600`).
-- **Técnica/Tabular (`--font-mono`):** `JetBrains Mono` (pesos `400`, `500`), combinada com `.tabular-nums` (`font-variant-numeric: tabular-nums`).
+- **Técnica (`--font-mono`):** `JetBrains Mono` (pesos `400`, `500`), só para código, URL e datas.
 
 ## Layout, Espaçamento e Acessibilidade Visual
 - **Container padrão:** `max-w-[1320px] mx-auto px-4 sm:px-8`.
@@ -46,6 +46,8 @@ Todas as famílias são empacotadas localmente via `@fontsource/*` (zero depend�
   - `#competencias`, `#projetos`: `contain: style` (sem `layout`, preservando `position: sticky`).
 
 ## Curvas de Movimento e Otimizações de Fluidez
+- **Sem animação de entrada:** as seções aparecem prontas. Movimento só em resposta a uma ação (trocar projeto, abrir modal, rodar a demo).
+- **`prefers-reduced-motion: reduce`:** o CSS zera animações e transições, `useSmoothScroll` deixa a roda nativa e salta direto nas âncoras, e a demo abre o resultado sem animação de câmera.
 - `--ease-editorial: cubic-bezier(0.16, 1, 0.3, 1)`
 - `--ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1)`
 - `--ease-spring-snappy: cubic-bezier(0.34, 1.35, 0.64, 1)`

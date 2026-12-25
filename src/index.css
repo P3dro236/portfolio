@@ -19,7 +19,9 @@
   --accent-done: #6faf84;
   --accent-warn: #d4a359;
 
-  --font-display: "Newsreader", Georgia, serif;
+  --font-display: "Archivo Variable", "Archivo", "Helvetica Neue", Arial, sans-serif;
+  /* Used only by the fictional Atelier Kova site inside the demo */
+  --font-kova: "Newsreader", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
   --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
@@ -213,7 +215,7 @@
 .raw-html-preview.css-typography h1,
 .raw-html-preview.css-typography h2,
 .raw-html-preview.css-typography h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-kova);
   font-weight: 400;
   letter-spacing: -0.02em;
 }
@@ -869,11 +871,14 @@
 }
 
 /* ==========================================================================
-   Editorial Motion, Typography, Scroll Reveal & Showcase Depth
+   Typography, Interaction Motion & Showcase Depth
    ========================================================================== */
 
 .font-display {
   font-family: var(--font-display);
+  font-stretch: 110%;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 @keyframes scroll-progress-grow {
@@ -1040,17 +1045,6 @@
   }
 }
 
-@keyframes editorial-reveal {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 @keyframes project-crossfade {
   from {
     opacity: 0;
@@ -1070,32 +1064,6 @@
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes magnetic-commit-ripple {
-  0% {
-    opacity: 0.75;
-    transform: translate(-50%, -50%) scale(0.75);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(2.15);
-  }
-}
-
-@keyframes magnetic-card-commit {
-  0% {
-    transform: scale(1);
-  }
-  32% {
-    transform: scale(0.982);
-  }
-  68% {
-    transform: scale(1.006);
-  }
-  100% {
-    transform: scale(1);
   }
 }
 
@@ -1123,18 +1091,6 @@
   }
 }
 
-.editorial-enter {
-  animation: editorial-reveal 500ms var(--ease-out-quint) both;
-}
-
-.editorial-enter-delay-1 {
-  animation: editorial-reveal 500ms var(--ease-out-quint) 70ms both;
-}
-
-.editorial-enter-delay-2 {
-  animation: editorial-reveal 500ms var(--ease-out-quint) 140ms both;
-}
-
 .audit-scanner-beam {
   animation: scanner-sweep 2.2s ease-in-out infinite;
   will-change: transform, opacity;
@@ -1145,58 +1101,12 @@
   will-change: transform;
 }
 
-.reveal-section {
-  opacity: 0;
-  transform: translate3d(0, 12px, 0);
-  transition:
-    opacity 420ms var(--ease-out-quint),
-    transform 460ms var(--ease-out-quint);
-}
-
-.reveal-section.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-.reveal-stagger > * {
-  opacity: 0;
-  transform: translate3d(0, 10px, 0);
-  transition:
-    opacity 380ms var(--ease-out-quint),
-    transform 420ms var(--ease-out-quint);
-}
-
-.reveal-section.is-visible .reveal-stagger > * {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
-.reveal-section.is-visible .reveal-stagger > *:nth-child(2) {
-  transition-delay: 35ms;
-}
-
-.reveal-section.is-visible .reveal-stagger > *:nth-child(3) {
-  transition-delay: 70ms;
-}
-
-.reveal-section.is-visible .reveal-stagger > *:nth-child(n + 4) {
-  transition-delay: 105ms;
-}
-
 .project-preview-crossfade {
   animation: project-crossfade 260ms var(--ease-out-quint) both;
 }
 
 .panel-glide-enter {
   animation: panel-glide 240ms var(--ease-out-quint) both;
-}
-
-.magnetic-commit-ripple {
-  animation: magnetic-commit-ripple 520ms var(--ease-editorial) forwards;
-}
-
-.magnetic-card-commit {
-  animation: magnetic-card-commit 360ms cubic-bezier(0.22, 1.35, 0.36, 1) both;
 }
 
 @keyframes chatbot-edge-dash {
@@ -1276,6 +1186,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The scroll progress bar is excluded: it only mirrors the reader's own scrolling. */
+  *:not(.scroll-progress-fill),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
   .chatbot-edge-active {
     animation: none;
     stroke-dasharray: none;

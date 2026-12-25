@@ -29,7 +29,7 @@ describe('Portfolio editorial sections', () => {
     }
   });
 
-  it('renders plain-language Hero summary, quick recruitment links, and 02 · Sobre Mim anchor without internal notes', () => {
+  it('renders plain-language Hero summary, quick recruitment links, and the real MG Control screen', () => {
     render(<HeroSection />);
 
     expect(
@@ -44,7 +44,14 @@ describe('Portfolio editorial sections', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Scroll nativo/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /02 · Sobre Mim/i })).toHaveAttribute('href', '#sobre');
+    expect(screen.getByRole('img', { name: /Tela de palco do MG Control/i })).toHaveAttribute(
+      'src',
+      '/previews/mg-control-palco-pt.webp',
+    );
+    expect(screen.getByRole('link', { name: 'Testar o simulador' })).toHaveAttribute(
+      'href',
+      'https://tonebase.tech/pt/#demo',
+    );
     expect(screen.getByRole('link', { name: /GitHub \(@P3dro236\)/i })).toHaveAttribute(
       'href',
       'https://github.com/P3dro236',
@@ -85,7 +92,7 @@ describe('Portfolio editorial sections', () => {
     expect(screen.queryByTestId('mobile-nav-menu')).not.toBeInTheDocument();
   });
 
-  it('activates projects immediately on normal mouse click on fine-pointer desktop while preserving 0.4s dwell guidance', () => {
+  it('activates projects by click or keyboard and never on hover', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query: string) => ({
@@ -103,12 +110,14 @@ describe('Portfolio editorial sections', () => {
     render(<ProjectsSection />);
     const paulaBtn = screen.getByRole('button', { name: /Portfólio Paula Miotto/i });
 
+    // Hovering alone does not switch projects
+    fireEvent.pointerMove(paulaBtn, { pointerType: 'mouse' });
+    expect(screen.getByRole('heading', { name: 'Tonebase (MG Control)' })).toBeInTheDocument();
+
     // Mouse click (detail === 1) activates immediately without rejection
     fireEvent.pointerDown(paulaBtn, { pointerType: 'mouse' });
     fireEvent.click(paulaBtn, { detail: 1 });
     expect(screen.getByRole('heading', { name: 'Portfólio Paula Miotto' })).toBeInTheDocument();
-    expect(screen.queryByText(/Sem clique/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/Clique em qualquer projeto ou pouse o cursor por 0\.4s/i)).toBeInTheDocument();
 
     // Keyboard activation (detail === 0) remains accessible
     const tonebaseBtn = screen.getByRole('button', { name: /Tonebase \(MG Control\)/i });

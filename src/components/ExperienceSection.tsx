@@ -1,4 +1,3 @@
-import { useScrollReveal } from '../hooks/useInteractiveEffects';
 import { useLocale } from '../i18n/LocaleContext';
 import type { Locale } from '../i18n/locale';
 
@@ -16,14 +15,12 @@ const EXPERIENCE_COPY: Record<
   Locale,
   {
     sectionAria: string;
-    eyebrow: string;
     heading: string;
     entries: TimelineEntry[];
   }
 > = {
   pt: {
     sectionAria: 'Experiência profissional e formação',
-    eyebrow: '06 · Experiência e Formação',
     heading: 'Experiência e formação.',
     entries: [
       {
@@ -44,7 +41,7 @@ const EXPERIENCE_COPY: Record<
         category: 'Formação',
         role: 'Tecnólogo em Análise e Desenvolvimento de Sistemas (ADS)',
         organization: 'Uniube – Universidade de Uberaba',
-        location: '2º semestre · Presencial (Noturno)',
+        location: '2º semestre, presencial noturno',
         summary:
           'Curso superior com carga horária plena de 2.505 horas cobrindo algoritmos, estruturas de dados, engenharia de software, banco de dados, interface homem-máquina e programação avançada para internet.',
         highlights: [
@@ -81,7 +78,6 @@ const EXPERIENCE_COPY: Record<
   },
   en: {
     sectionAria: 'Professional experience and education',
-    eyebrow: '06 · Experience & Education',
     heading: 'Experience and education.',
     entries: [
       {
@@ -102,7 +98,7 @@ const EXPERIENCE_COPY: Record<
         category: 'Education',
         role: 'Associate Degree in Systems Analysis and Development',
         organization: 'Uniube – University of Uberaba',
-        location: '2nd semester · On-campus (Evening)',
+        location: '2nd semester, on-campus evening classes',
         summary:
           'Undergraduate program (2,505 hours) covering algorithms, data structures, software engineering, databases, human-computer interaction, and advanced web programming.',
         highlights: [
@@ -142,28 +138,21 @@ const EXPERIENCE_COPY: Record<
 export function ExperienceSection() {
   const { locale } = useLocale();
   const copy = EXPERIENCE_COPY[locale];
-  const { ref, isVisible } = useScrollReveal<HTMLElement>();
 
   return (
     <section
       id="experiencia"
-      ref={ref}
       aria-label={copy.sectionAria}
-      className={`reveal-section scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
-        isVisible ? 'is-visible' : ''
-      }`}
+      className="scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
     >
       <div className="mx-auto max-w-[1320px] px-4 py-20 sm:px-8 sm:py-32">
         <div className="mb-14 max-w-2xl">
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-[var(--text-muted)]">
-            {copy.eyebrow}
-          </p>
-          <h2 className="font-display mt-3 text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
+          <h2 className="font-display text-3xl leading-[1.1] text-[var(--text-primary)] sm:text-5xl">
             {copy.heading}
           </h2>
         </div>
 
-        <ol className="reveal-stagger divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
+        <ol className="divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)]">
           {copy.entries.map((entry) => (
             <li
               key={`${entry.period}-${entry.role}`}
@@ -173,7 +162,7 @@ export function ExperienceSection() {
                 <span className="tabular-nums block font-mono text-xs text-[var(--accent-editorial)]">
                   {entry.period}
                 </span>
-                <span className="mt-1 inline-block rounded-full border border-[var(--border-hairline)] px-2.5 py-0.5 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                <span className="mt-1 block text-xs text-[var(--text-muted)]">
                   {entry.category}
                 </span>
               </div>
@@ -182,7 +171,7 @@ export function ExperienceSection() {
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="text-lg font-semibold text-[var(--text-primary)]">{entry.role}</h3>
                   <span className="text-xs text-[var(--text-muted)]">
-                    {entry.organization} · {entry.location}
+                    {entry.organization}, {entry.location}
                   </span>
                 </div>
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">

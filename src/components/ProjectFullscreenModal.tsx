@@ -9,7 +9,6 @@ import { prefersReducedMotion } from '../utils/viewport';
 
 export interface RealProject {
   id: string;
-  index: string;
   title: string;
   subtitle: string;
   status: string;
@@ -73,13 +72,12 @@ const MODAL_COPY: Record<
     desktopFailedBody: (title: string) => string;
     desktopIframeTitle: (title: string) => string;
     desktopGuideAria: string;
-    desktopGuideEyebrow: string;
     desktopGuideHeading: string;
     desktopResetBtn: string;
   }
 > = {
   pt: {
-    archModalEyebrow: (status) => `Arquitetura Local · ${status}`,
+    archModalEyebrow: (status) => `Arquitetura Local: ${status}`,
     archStageEyebrow: 'Arquitetura & Fluxo Local',
     stepPrefix: 'Passo',
     viewGithub: 'Ver código no GitHub ↗',
@@ -103,12 +101,11 @@ const MODAL_COPY: Record<
       `Não foi possível carregar o aplicativo incorporado de ${title} neste navegador.`,
     desktopIframeTitle: (title) => `Aplicativo desktop interativo: ${title}`,
     desktopGuideAria: 'Guia interativo da demonstração',
-    desktopGuideEyebrow: 'App Desktop ao Vivo · Electron',
     desktopGuideHeading: 'Teste o fluxo completo',
     desktopResetBtn: 'Recarregar exemplo fictício',
   },
   en: {
-    archModalEyebrow: (status) => `Local Architecture · ${status}`,
+    archModalEyebrow: (status) => `Local Architecture: ${status}`,
     archStageEyebrow: 'Local Architecture & Flow',
     stepPrefix: 'Step',
     viewGithub: 'View code on GitHub ↗',
@@ -132,7 +129,6 @@ const MODAL_COPY: Record<
       `Could not load the embedded ${title} application in this browser.`,
     desktopIframeTitle: (title) => `Interactive desktop app: ${title}`,
     desktopGuideAria: 'Interactive demo guide',
-    desktopGuideEyebrow: 'Live Desktop App · Electron',
     desktopGuideHeading: 'Try the full workflow',
     desktopResetBtn: 'Reload sample data',
   },
@@ -168,7 +164,7 @@ export function ProjectArchitectureOverview({
       </div>
 
       <div className={isModal ? 'mt-2' : 'my-auto py-4'}>
-        <h3 className="font-display text-2xl font-normal text-[var(--text-primary)] sm:text-3xl">
+        <h3 className="font-display text-2xl text-[var(--text-primary)] sm:text-3xl">
           {heading}
         </h3>
         <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -572,13 +568,10 @@ export function ProjectFullscreenModal({
         {/* Minimal Overlay Top Bar — always pinned above iframe with safe-area padding */}
         <header className="modal-fullscreen-header relative z-20 flex shrink-0 flex-nowrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)] sm:flex-wrap sm:gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-            <span className="tabular-nums shrink-0 font-mono text-xs text-[var(--accent)]">
-              {project.index}
-            </span>
             <h2 className="truncate text-sm font-semibold text-[var(--text-primary)] sm:text-base">
               {project.title}
             </h2>
-            <span className="hidden rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:inline-block">
+            <span className="hidden rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2 py-0.5 text-xs text-[var(--text-secondary)] sm:inline-block">
               {project.status}
             </span>
           </div>
@@ -772,10 +765,7 @@ export function ProjectFullscreenModal({
                       aria-label={copy.desktopGuideAria}
                       className="w-full max-w-[585px] shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 lg:w-[340px]"
                     >
-                      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--accent)]">
-                        {copy.desktopGuideEyebrow}
-                      </p>
-                      <h3 className="font-display mt-1.5 text-xl font-normal text-[var(--text-primary)]">
+                      <h3 className="font-display text-xl text-[var(--text-primary)]">
                         {copy.desktopGuideHeading}
                       </h3>
 
@@ -783,7 +773,7 @@ export function ProjectFullscreenModal({
                         {project.desktopAppMeta.tips.map((tip, idx) => (
                           <li key={tip} className="flex items-start gap-2">
                             <span className="tabular-nums mt-0.5 font-mono text-[11px] font-semibold text-[var(--accent)]">
-                              0{idx + 1}.
+                              {idx + 1}.
                             </span>
                             <span>{tip}</span>
                           </li>

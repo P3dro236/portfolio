@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useMagneticButton, useScrollReveal } from '../hooks/useInteractiveEffects';
 import { useLocale } from '../i18n/LocaleContext';
 import type { Locale } from '../i18n/locale';
 import { BrandMark } from './Icons';
@@ -10,10 +9,7 @@ const CONTACT_COPY: Record<
   Locale,
   {
     sectionAria: string;
-    eyebrow: string;
-    headingLead: string;
-    headingAccent: string;
-    headingTail: string;
+    heading: string;
     body: string;
     copyAria: string;
     copyLabel: string;
@@ -25,39 +21,31 @@ const CONTACT_COPY: Record<
 > = {
   pt: {
     sectionAria: 'Contato',
-    eyebrow: '07 · Contato',
-    headingLead: 'Vamos ',
-    headingAccent: 'conversar',
-    headingTail: '?',
+    heading: 'Vamos conversar?',
     body: 'Estou aberto a oportunidades de estágio ou posição júnior em desenvolvimento front-end e web, além de conversas técnicas sobre arquitetura de interfaces e engenharia assistida por IA.',
     copyAria: `Copiar e-mail ${CONTACT_EMAIL}`,
     copyLabel: 'Copiar e-mail',
     copiedLabel: 'E-mail copiado!',
     sourceCode: 'Código-fonte deste portfólio',
-    footerLocation: 'Pedro Henrique Gonçalves · Uberaba, MG',
-    footerStack: 'React 19 · TypeScript · Tailwind CSS v4 · Simulação local sem IA real',
+    footerLocation: 'Pedro Henrique Gonçalves, Uberaba, MG',
+    footerStack: 'Feito com React 19, TypeScript e Tailwind CSS v4',
   },
   en: {
     sectionAria: 'Contact',
-    eyebrow: '07 · Contact',
-    headingLead: "Let's ",
-    headingAccent: 'talk',
-    headingTail: '?',
+    heading: "Let's talk?",
     body: "I'm open to international or local internships and junior roles in front-end and web development, as well as technical conversations about interface architecture and AI-assisted engineering.",
     copyAria: `Copy email ${CONTACT_EMAIL}`,
     copyLabel: 'Copy email',
     copiedLabel: 'Email copied!',
     sourceCode: 'Source code for this portfolio',
-    footerLocation: 'Pedro Henrique Gonçalves · Uberaba, Brazil',
-    footerStack: 'React 19 · TypeScript · Tailwind CSS v4 · Local simulation, no real AI',
+    footerLocation: 'Pedro Henrique Gonçalves, Uberaba, Brazil',
+    footerStack: 'Built with React 19, TypeScript, and Tailwind CSS v4',
   },
 };
 
 export function ContactSection() {
   const { locale } = useLocale();
   const copy = CONTACT_COPY[locale];
-  const { ref, isVisible } = useScrollReveal<HTMLElement>();
-  const emailMagnetic = useMagneticButton<HTMLAnchorElement>(4);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -93,21 +81,13 @@ export function ContactSection() {
   return (
     <section
       id="contato"
-      ref={ref}
       aria-label={copy.sectionAria}
-      className={`reveal-section scroll-mt-16 bg-[var(--bg-paper)] text-[var(--ink-paper)] ${
-        isVisible ? 'is-visible' : ''
-      }`}
+      className="scroll-mt-16 bg-[var(--bg-paper)] text-[var(--ink-paper)]"
     >
       <div className="mx-auto max-w-[1320px] px-4 py-20 sm:px-8 sm:py-32">
-        <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#5c5950]">
-          {copy.eyebrow}
-        </p>
 
-        <h2 className="font-display mt-4 max-w-4xl text-[clamp(2.5rem,6.5vw,5.25rem)] leading-[1.0] font-normal tracking-[-0.03em] text-[var(--ink-paper)]">
-          {copy.headingLead}
-          <em className="text-[var(--accent-editorial-on-paper)] italic">{copy.headingAccent}</em>
-          {copy.headingTail}
+        <h2 className="font-display max-w-4xl text-[clamp(2.25rem,5.5vw,4.5rem)] leading-[1.05] text-[var(--ink-paper)]">
+          {copy.heading}
         </h2>
 
         <p className="mt-6 max-w-xl text-base leading-relaxed text-[#46443d] sm:text-lg">
@@ -116,10 +96,6 @@ export function ContactSection() {
 
         <div className="mt-10 flex flex-wrap items-center gap-3">
           <a
-            ref={emailMagnetic.ref}
-            onPointerEnter={emailMagnetic.handlePointerEnter}
-            onPointerMove={emailMagnetic.handlePointerMove}
-            onPointerLeave={emailMagnetic.handlePointerLeave}
             href={`mailto:${CONTACT_EMAIL}`}
             className="inline-flex min-h-[48px] items-center rounded-xl bg-[var(--ink-paper)] px-6 py-3 text-sm font-medium text-[var(--bg-paper)] transition-[transform,opacity] duration-200 ease-out hover:opacity-90 active:scale-[0.97]"
           >

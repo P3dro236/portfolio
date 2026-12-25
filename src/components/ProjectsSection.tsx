@@ -1,16 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useScrollReveal } from '../hooks/useInteractiveEffects';
-import {
-  MAGNETIC_RING_CIRCUMFERENCE,
-  MAGNETIC_RING_RADIUS,
-  useMagneticDwell,
-} from '../hooks/useMagneticDwell';
 import { useLocale } from '../i18n/LocaleContext';
 import type { Locale } from '../i18n/locale';
 import {
-  MOBILE_COMPACT_BAR_QUERY,
   alignContentBelowStickyBar,
-  isMobileCompactBar,
   scrollChipIntoView,
 } from '../utils/viewport';
 import { ProjectArchitectureOverview, ProjectFullscreenModal } from './ProjectFullscreenModal';
@@ -20,7 +12,6 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
   pt: [
     {
       id: 'tonebase',
-      index: '01',
       title: 'Tonebase (MG Control)',
       subtitle: 'Plataforma web e desktop para a pedaleira NUX MG-300',
       status: 'No ar desde 12/2026',
@@ -42,10 +33,9 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
     },
     {
       id: 'paulam',
-      index: '02',
       title: 'Portfólio Paula Miotto',
       subtitle: 'Portfólio editorial responsivo para cliente real de moda',
-      status: 'Em produção · Vercel',
+      status: 'Em produção na Vercel',
       built:
         'Website editorial desenvolvido para Paula Miotto com foco em apresentação visual limpa e navegação responsiva.',
       problem:
@@ -66,10 +56,9 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
     // Privacidade (blocoDeNotasVivo): gravar somente com dados 100% fictícios, sem dados de clientes e sem telas do SAP.
     {
       id: 'bloco-de-notas-vivo',
-      index: '03',
       title: 'Bloco de Notas Vivo',
       subtitle: 'Aplicativo desktop de validação pré-SAP criado na operação',
-      status: 'App desktop Electron · ~5 colegas',
+      status: 'App desktop usado por cerca de 5 colegas',
       built:
         'Aplicativo desktop em Electron para validar dados cadastrais e de aparelhos antes do lançamento no SAP.',
       problem:
@@ -87,7 +76,7 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
       posterUrl: '/previews/bloco-de-notas-vivo-poster.png',
       desktopAppMeta: {
         windowTitle: 'Bloco de Notas Vivo',
-        version: 'v1.4.1 · Electron Desktop',
+        version: 'v1.4.1',
         iconUrl: '/apps/bloco-de-notas-vivo/icons/blocoDeNotasVivoIcon.ico',
         tips: [
           'As máscaras (CPF, CEP, número, IMEI 15, ICCID 20, EID 32) validam em tempo real com destaque verde.',
@@ -101,10 +90,9 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
     },
     {
       id: 'chatbot-tarefas',
-      index: '04',
       title: 'Chatbot de Tarefas',
       subtitle: 'Chatbot WhatsApp e API REST para organização acadêmica',
-      status: 'Ambiente local · Demo interativa',
+      status: 'Roda localmente, com demo interativa',
       built:
         'Aplicação individual combinando chatbot para WhatsApp e API REST para gestão de tarefas universitárias.',
       problem:
@@ -124,7 +112,6 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
   en: [
     {
       id: 'tonebase',
-      index: '01',
       title: 'Tonebase (MG Control)',
       subtitle: 'Web and desktop platform for the NUX MG-300 guitar processor',
       status: 'Live since 12/2026',
@@ -146,10 +133,9 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
     },
     {
       id: 'paulam',
-      index: '02',
       title: 'Paula Miotto Portfolio',
       subtitle: 'Responsive editorial portfolio for a real fashion client (site in Portuguese)',
-      status: 'In production · Vercel',
+      status: 'In production on Vercel',
       built:
         'Editorial website built for fashion designer Paula Miotto, focused on clean visual presentation and responsive navigation.',
       problem:
@@ -170,10 +156,9 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
     // Privacidade (blocoDeNotasVivo): gravar somente com dados 100% fictícios, sem dados de clientes e sem telas do SAP.
     {
       id: 'bloco-de-notas-vivo',
-      index: '03',
       title: 'Bloco de Notas Vivo',
       subtitle: 'Pre-SAP validation desktop app built for daily store operations',
-      status: 'Electron desktop app · ~5 coworkers',
+      status: 'Desktop app used by around 5 coworkers',
       built:
         'Electron desktop application created to validate customer and device fields before submitting records to SAP.',
       problem:
@@ -191,7 +176,7 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
       posterUrl: '/previews/bloco-de-notas-vivo-poster-en.png',
       desktopAppMeta: {
         windowTitle: 'Bloco de Notas Vivo',
-        version: 'v1.4.1 · Electron Desktop',
+        version: 'v1.4.1',
         iconUrl: '/apps/bloco-de-notas-vivo/icons/blocoDeNotasVivoIcon.ico',
         tips: [
           'Input masks (CPF, ZIP, phone, 15-digit IMEI, 20-digit ICCID, 32-digit EID) validate live with a green highlight.',
@@ -205,10 +190,9 @@ const PROJECTS_BY_LOCALE: Record<Locale, RealProject[]> = {
     },
     {
       id: 'chatbot-tarefas',
-      index: '04',
       title: 'Task Chatbot',
       subtitle: 'WhatsApp chatbot and REST API for university task tracking',
-      status: 'Local environment · Interactive demo',
+      status: 'Runs locally, with an interactive demo',
       built:
         'Solo application combining a WhatsApp chatbot and a REST API to record and query university assignments.',
       problem:
@@ -231,15 +215,8 @@ const PROJECTS_UI_COPY: Record<
   Locale,
   {
     sectionAria: string;
-    eyebrow: string;
     heading: string;
     selectorAria: string;
-    activeLabel: string;
-    hintMagnetic: string;
-    hintTouch: string;
-    soundPrefix: string;
-    soundOn: string;
-    soundOff: string;
     chromeDesktop: string;
     chromeChatbot: string;
     ctaDesktop: string;
@@ -264,18 +241,10 @@ const PROJECTS_UI_COPY: Record<
 > = {
   pt: {
     sectionAria: 'Projetos desenvolvidos',
-    eyebrow: '04 / 07 · Projetos',
     heading: 'Projetos que eu construí.',
     selectorAria: 'Selecionar projeto',
-    activeLabel: 'Ativo',
-    hintMagnetic:
-      'Clique em qualquer projeto ou pouse o cursor por 0.4s para alternar (teclado e toque também ativos).',
-    hintTouch: 'Toque ou use o teclado para alternar entre os projetos.',
-    soundPrefix: 'Som:',
-    soundOn: 'ligado',
-    soundOff: 'desligado',
-    chromeDesktop: 'App desktop interativo · Electron (demo web)',
-    chromeChatbot: 'Sandbox interativo · Chat WhatsApp + Grafo de Fluxo Backend',
+    chromeDesktop: 'App desktop em Electron, em versão web para teste',
+    chromeChatbot: 'Chat do WhatsApp simulado, com o fluxo do backend ao lado',
     ctaDesktop: 'Abrir app interativo',
     ctaChatbot: 'Testar chatbot ao vivo',
     ctaIframe: 'Ver em tela cheia',
@@ -298,18 +267,10 @@ const PROJECTS_UI_COPY: Record<
   },
   en: {
     sectionAria: 'Projects built',
-    eyebrow: '04 / 07 · Projects',
     heading: "Projects I've built.",
     selectorAria: 'Select project',
-    activeLabel: 'Active',
-    hintMagnetic:
-      'Click any project or hover for 0.4s to switch (keyboard and touch also supported).',
-    hintTouch: 'Tap or use the keyboard to switch between projects.',
-    soundPrefix: 'Sound:',
-    soundOn: 'on',
-    soundOff: 'off',
-    chromeDesktop: 'Interactive desktop app · Electron (web demo)',
-    chromeChatbot: 'Interactive sandbox · WhatsApp Chat + Backend Flow Graph',
+    chromeDesktop: 'Electron desktop app, web version for testing',
+    chromeChatbot: 'Simulated WhatsApp chat with the backend flow alongside',
     ctaDesktop: 'Open interactive app',
     ctaChatbot: 'Try chatbot live',
     ctaIframe: 'View fullscreen',
@@ -335,54 +296,22 @@ export function ProjectsSection() {
   const { locale } = useLocale();
   const projects = PROJECTS_BY_LOCALE[locale];
   const copy = PROJECTS_UI_COPY[locale];
-  const { ref, isVisible } = useScrollReveal<HTMLElement>();
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isCompactBar, setIsCompactBar] = useState(isMobileCompactBar);
   const [modalProjectId, setModalProjectId] = useState<string | null>(null);
   const [originRect, setOriginRect] = useState<DOMRect | null>(null);
 
   const previewStageRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const openButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  const {
-    arenaRef,
-    cursorElRef,
-    ringCircleRef,
-    innerBloomRef,
-    tetherLineRef,
-    latchedIndex,
-    dwellProgress,
-    committedIndex,
-    commitRipple,
-    soundEnabled,
-    isMagneticEnabled,
-    registerCard,
-    handleArenaPointerMove,
-    handleArenaPointerLeave,
-    toggleSound,
-  } = useMagneticDwell({
-    activeIndex,
-    onActivate: (idx) => {
-      setActiveIndex(idx);
-    },
-  });
 
   const current = projects[activeIndex] ?? projects[0];
   const modalProject = modalProjectId
     ? (projects.find((item) => item.id === modalProjectId) ?? null)
     : null;
-  const showMagnetic = isMagneticEnabled && !isCompactBar;
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia(MOBILE_COMPACT_BAR_QUERY);
-    const handleChange = (event: MediaQueryListEvent) => setIsCompactBar(event.matches);
-    mq.addEventListener?.('change', handleChange);
-    return () => mq.removeEventListener?.('change', handleChange);
-  }, []);
 
   useEffect(() => {
     scrollChipIntoView(trackRef.current, chipRefs.current[activeIndex] ?? null);
@@ -390,7 +319,7 @@ export function ProjectsSection() {
 
   const selectProject = (idx: number) => {
     setActiveIndex(idx);
-    alignContentBelowStickyBar(arenaRef.current, articleRef.current);
+    alignContentBelowStickyBar(barRef.current, articleRef.current);
   };
   const hasVisualStage = Boolean(
     ((current.previewType === 'iframe' ||
@@ -412,129 +341,31 @@ export function ProjectsSection() {
   return (
     <section
       id="projetos"
-      ref={ref}
       aria-label={copy.sectionAria}
-      className={`reveal-section scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] ${
-        isVisible ? 'is-visible' : ''
-      }`}
+      className="scroll-mt-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]"
     >
       <div className="mx-auto max-w-[1320px] px-4 py-20 sm:px-8 sm:py-28">
-        {/* Top Editorial Header */}
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              {copy.eyebrow}
-            </p>
-            <h2 className="font-display mt-3 text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[var(--text-primary)] sm:text-5xl">
+        <h2 className="font-display text-3xl leading-[1.1] text-[var(--text-primary)] sm:text-5xl">
               {copy.heading}
             </h2>
-          </div>
-          <span className="tabular-nums font-mono text-xs text-[var(--text-muted)]">
-            {String(activeIndex + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')}
-          </span>
-        </div>
 
-        {/* Tactile Magnetic Dwell Selector (sticky horizontal chip strip on mobile) */}
-        <div
-          ref={arenaRef}
-          data-testid="projetos-sticky-bar"
-          onPointerMove={showMagnetic ? handleArenaPointerMove : undefined}
-          onPointerLeave={showMagnetic ? handleArenaPointerLeave : undefined}
-          className="mobile-sticky-bar relative mb-6 sm:overflow-hidden sm:border sm:border-[var(--border-hairline)] sm:bg-[var(--bg-recessed)] sm:p-2.5"
-        >
-          {/* SVG Elastic Tension Tether Layer (visible when tugging against magnetic latch) */}
-          {showMagnetic && (
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-20 hidden h-full w-full sm:block"
-            >
-              <line
-                ref={tetherLineRef}
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="0"
-                stroke="var(--accent)"
-                strokeWidth="1.25"
-                strokeDasharray="3 3"
-                strokeLinecap="round"
-                style={{ opacity: 0, transition: 'opacity 100ms ease' }}
-              />
-            </svg>
-          )}
 
-          {/* Expanding Ripple Ring on 0.4s Commit */}
-          {showMagnetic && commitRipple && (
-            <span
-              key={commitRipple.id}
-              aria-hidden="true"
-              style={{ left: `${commitRipple.x}px`, top: `${commitRipple.y}px` }}
-              className="magnetic-commit-ripple pointer-events-none absolute z-20 hidden h-12 w-12 rounded-full border border-[var(--accent)] sm:block"
-            />
-          )}
-
-          {/* Spring-driven Magnetic Reticle + 0.4s Dwell Ring */}
-          {showMagnetic && (
-            <div
-              ref={cursorElRef}
-              aria-hidden="true"
-              style={{ opacity: 0, transition: 'opacity 180ms ease' }}
-              className="pointer-events-none absolute top-0 left-0 z-30 hidden h-12 w-12 items-center justify-center sm:flex"
-            >
-              <span
-                ref={innerBloomRef}
-                style={{ opacity: 0, transform: 'scale(0.45)' }}
-                className="absolute h-9 w-9 rounded-full bg-[var(--accent)]"
-              />
-              <svg viewBox="0 0 44 44" className="h-12 w-12 -rotate-90">
-                <circle
-                  cx="22"
-                  cy="22"
-                  r={MAGNETIC_RING_RADIUS}
-                  fill="none"
-                  stroke="rgba(217, 107, 67, 0.28)"
-                  strokeWidth="1.25"
-                />
-                <circle
-                  ref={ringCircleRef}
-                  cx="22"
-                  cy="22"
-                  r={MAGNETIC_RING_RADIUS}
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth="2.25"
-                  strokeLinecap="round"
-                  strokeDasharray={MAGNETIC_RING_CIRCUMFERENCE}
-                  strokeDashoffset={MAGNETIC_RING_CIRCUMFERENCE}
-                />
-              </svg>
-              <span className="absolute h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-            </div>
-          )}
-
+        {/* Project selector (sticky horizontal chip strip on mobile) */}
+        <div ref={barRef} data-testid="projetos-sticky-bar" className="mobile-sticky-bar mt-10 mb-6">
           <div
             ref={trackRef}
             role="group"
             aria-label={copy.selectorAria}
-            className="mobile-sticky-track no-scrollbar grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+            className="mobile-sticky-track no-scrollbar grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
           >
             {projects.map((project, idx) => {
               const selected = idx === activeIndex;
-              const isLatched = latchedIndex === idx;
-              const isCommitted = committedIndex === idx;
-              const bracketTone = selected
-                ? 'border-[var(--accent)] opacity-100'
-                : isLatched
-                  ? 'border-[var(--accent)]/80 opacity-90'
-                  : 'border-[var(--border-strong)] opacity-0';
-              const cardCallback = registerCard(idx);
 
               return (
                 <button
                   key={project.id}
                   ref={(el) => {
                     chipRefs.current[idx] = el;
-                    cardCallback(el);
                   }}
                   type="button"
                   aria-pressed={selected}
@@ -553,108 +384,19 @@ export function ProjectsSection() {
                       chipRefs.current[nextIdx]?.focus({ preventScroll: true });
                     }
                   }}
-                  className={`mobile-sticky-chip relative min-h-[84px] cursor-pointer overflow-hidden rounded-sm border px-4 py-3.5 text-left transition-[border-color,background-color] duration-200 ${
-                    isCommitted ? 'magnetic-card-commit' : ''
-                  } ${
+                  className={`mobile-sticky-chip cursor-pointer border-b-2 py-4 pr-4 text-left transition-colors duration-200 ${
                     selected
-                      ? 'border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                      : isLatched
-                        ? 'border-[var(--accent)]/55 bg-[var(--bg-surface)]/85 text-[var(--text-primary)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/50'
+                      ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                      : 'border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  {/* Technical 6px Corner Detent Brackets that tighten on latch/select */}
-                  <span
-                    aria-hidden="true"
-                    className={`mobile-only-hide pointer-events-none absolute top-1.5 left-1.5 h-2 w-2 border-t border-l transition-[opacity,border-color] duration-200 ${bracketTone}`}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`mobile-only-hide pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 border-t border-r transition-[opacity,border-color] duration-200 ${bracketTone}`}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`mobile-only-hide pointer-events-none absolute bottom-1.5 left-1.5 h-2 w-2 border-b border-l transition-[opacity,border-color] duration-200 ${bracketTone}`}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`mobile-only-hide pointer-events-none absolute right-1.5 bottom-1.5 h-2 w-2 border-r border-b transition-[opacity,border-color] duration-200 ${bracketTone}`}
-                  />
-
-                  {/* Top Hairline 0.4s Charge Rail */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-[2px] origin-left bg-[var(--accent)]"
-                    style={{
-                      transform: `scaleX(${selected ? 1 : isLatched ? dwellProgress : 0})`,
-                      transition: isLatched ? 'none' : 'transform 220ms var(--ease-editorial)',
-                    }}
-                  />
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-baseline gap-2">
-                      <span
-                        className={`tabular-nums font-mono text-[11px] ${
-                          selected || isLatched ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {project.index}
-                      </span>
-                      <span className="text-xs font-semibold sm:text-sm">{project.title}</span>
-                    </span>
-                    <span
-                      className={`mobile-only-hide hidden font-mono text-[10px] sm:inline ${
-                        selected
-                          ? 'text-[var(--accent)]'
-                          : isLatched
-                            ? 'text-[var(--text-primary)]'
-                            : 'text-[var(--text-muted)]'
-                      }`}
-                    >
-                      {selected
-                        ? copy.activeLabel
-                        : isLatched && dwellProgress > 0
-                          ? `${(dwellProgress * 0.4).toFixed(1)}s`
-                          : isMagneticEnabled
-                            ? '0.4s'
-                            : ''}
-                    </span>
-                  </div>
-                  <p className="mobile-only-hide mt-1.5 truncate font-mono text-[10px] text-[var(--text-muted)]">
+                  <span className="block text-sm font-semibold sm:text-base">{project.title}</span>
+                  <span className="mobile-only-hide mt-1 block text-xs leading-relaxed text-[var(--text-muted)]">
                     {project.status}
-                  </p>
+                  </span>
                 </button>
               );
             })}
-          </div>
-
-          <div className="mobile-only-hide mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1.5 font-mono text-[10px] text-[var(--text-muted)]">
-            <span role="status" aria-live="polite">
-              {isMagneticEnabled ? copy.hintMagnetic : copy.hintTouch}
-            </span>
-
-            {isMagneticEnabled && (
-              <button
-                type="button"
-                aria-pressed={soundEnabled}
-                onClick={toggleSound}
-                className={`inline-flex min-h-[28px] cursor-pointer items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[10px] transition-colors ${
-                  soundEnabled
-                    ? 'border-[var(--accent)]/60 bg-[var(--accent)]/12 text-[var(--accent)]'
-                    : 'border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    soundEnabled ? 'bg-[var(--accent)]' : 'bg-[var(--text-muted)]'
-                  }`}
-                />
-                <span>
-                  {copy.soundPrefix} {soundEnabled ? copy.soundOn : copy.soundOff}
-                </span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -666,9 +408,12 @@ export function ProjectsSection() {
         >
           {/* Minimal Preview Chrome Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-4 py-2.5">
-            <div className="flex min-w-0 items-center gap-3 font-mono text-[11px]">
-              <span className="text-[var(--accent)]">{current.index}</span>
-              <span className="truncate text-[var(--text-secondary)]">
+            <div className="flex min-w-0 items-center text-xs">
+              <span
+                className={`truncate text-[var(--text-secondary)] ${
+                  current.previewType === 'iframe' ? 'font-mono' : ''
+                }`}
+              >
                 {current.previewType === 'desktop-app'
                   ? copy.chromeDesktop
                   : current.previewType === 'chatbot-demo'
@@ -693,7 +438,6 @@ export function ProjectsSection() {
                       ? copy.ctaIframe
                       : copy.ctaDetails}
               </span>
-              <span aria-hidden="true">↗</span>
             </button>
           </div>
 
@@ -727,7 +471,7 @@ export function ProjectsSection() {
                   decoding="async"
                   className="h-full w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.012]"
                 />
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/85 px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-[var(--border-hairline)] bg-[#0e0f0e]/85 px-4 py-2.5 text-xs text-[var(--text-secondary)]">
                   <span>
                     {current.previewType === 'desktop-app'
                       ? copy.overlayDesktop
@@ -756,7 +500,7 @@ export function ProjectsSection() {
           <div className="p-6 sm:p-8">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <div>
-                <h3 className="font-display text-2xl font-normal text-[var(--text-primary)] sm:text-4xl">
+                <h3 className="font-display text-2xl text-[var(--text-primary)] sm:text-4xl">
                   {current.title}
                 </h3>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">{current.subtitle}</p>
@@ -783,7 +527,7 @@ export function ProjectsSection() {
                     {copy.viewRepo}
                   </a>
                 ) : (
-                  <span className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3.5 py-2 font-mono text-[11px] text-[var(--text-muted)]">
+                  <span className="inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-3.5 py-2 text-xs text-[var(--text-muted)]">
                     {copy.privateBadge}
                   </span>
                 )}
@@ -792,19 +536,19 @@ export function ProjectsSection() {
 
             <dl className="mt-6 grid grid-cols-1 gap-5 border-t border-[var(--border-hairline)] pt-6 text-xs leading-relaxed sm:grid-cols-2 lg:grid-cols-4 sm:text-sm">
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <dt className="font-semibold text-[var(--text-primary)]">
                   {copy.labelBuilt}
                 </dt>
                 <dd className="mt-1.5 text-[var(--text-secondary)]">{current.built}</dd>
               </div>
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <dt className="font-semibold text-[var(--text-primary)]">
                   {copy.labelProblem}
                 </dt>
                 <dd className="mt-1.5 text-[var(--text-secondary)]">{current.problem}</dd>
               </div>
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <dt className="font-semibold text-[var(--text-primary)]">
                   {copy.labelContribution}
                 </dt>
                 <dd className="mt-1.5 text-[var(--text-secondary)]">
@@ -812,7 +556,7 @@ export function ProjectsSection() {
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                <dt className="font-semibold text-[var(--text-primary)]">
                   {copy.labelResults}
                 </dt>
                 <dd className="mt-1.5 text-[var(--text-secondary)]">{current.results}</dd>
@@ -823,7 +567,7 @@ export function ProjectsSection() {
               {current.technologies.map((tech) => (
                 <span
                   key={tech}
-                  className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)]"
+                  className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-recessed)] px-2.5 py-1 text-xs text-[var(--text-secondary)]"
                 >
                   {tech}
                 </span>

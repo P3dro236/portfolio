@@ -1,8 +1,8 @@
 # Pedro Henrique Gonçalves — Portfólio
 
-Portfólio pessoal de engenharia front-end desenvolvido em **React 19**, **TypeScript**, **Vite 7** e **Tailwind CSS v4**, com identidade editorial Obsidiana (`#0e0f0e`) e Terracota (`#D96B43`).
+Portfólio pessoal de engenharia front-end desenvolvido em **React 19**, **TypeScript**, **Vite 7** e **Tailwind CSS v4**, com identidade em Obsidiana (`#0e0f0e`) e Terracota (`#D96B43`).
 
-> **Nota de transparência (`#demo-stage`):** A experiência interativa *Atelier Kova* apresentada na seção `05 · Experiência Interativa` é uma **simulação local determinística** executada inteiramente no navegador, sem chamadas reais a APIs de IA ou backend externo.
+> **Nota de transparência (`#demo-stage`):** A experiência interativa *Atelier Kova* apresentada na seção `Experiência Interativa` é uma **simulação local determinística** executada inteiramente no navegador, sem chamadas reais a APIs de IA ou backend externo.
 
 ---
 
@@ -13,11 +13,11 @@ O portfólio organiza 7 seções narrativas em página única:
 1. **Hero** (`HeroSection.tsx`) — Apresentação e contexto profissional.
 2. **Sobre Mim** (`AboutSection.tsx`) — Formação em Análise e Desenvolvimento de Sistemas (Uniube) e foco em engenharia front-end.
 3. **Competências** (`TechConstellationSection.tsx`) — `tablist` vertical acessível por teclado separando tecnologias praticadas e em estudo (como TypeScript e Docker).
-4. **Projetos** (`ProjectsSection.tsx` + `ProjectFullscreenModal.tsx`) — Seletor com física de mola magnética (`0.4s` dwell no hover + clique imediato) e preview em tela cheia para:
-   - `01 · Tonebase (MG Control)` (preview ao vivo via `iframe`)
-   - `02 · Portfólio Paula Miotto` (preview ao vivo via `iframe`)
-   - `03 · Bloco de Notas Vivo` (aplicação local embarcada em `public/apps/bloco-de-notas-vivo/` com comunicação segura via `postMessage`)
-   - `04 · Chatbot de Tarefas` (arquitetura documentada de sistema local WhatsApp + Gemini API Structured Outputs + Express v5 + Zod + PostgreSQL + 5 suítes `node --test`, com link para o repositório no GitHub)
+4. **Projetos** (`ProjectsSection.tsx` + `ProjectFullscreenModal.tsx`) — Seletor por clique ou teclado e preview em tela cheia para:
+   - `Tonebase (MG Control)` (preview ao vivo via `iframe`)
+   - `Portfólio Paula Miotto` (preview ao vivo via `iframe`)
+   - `Bloco de Notas Vivo` (aplicação local embarcada em `public/apps/bloco-de-notas-vivo/` com comunicação segura via `postMessage`)
+   - `Chatbot de Tarefas` (arquitetura documentada de sistema local WhatsApp + Gemini API Structured Outputs + Express v5 + Zod + PostgreSQL + 5 suítes `node --test`, com link para o repositório no GitHub)
 5. **Experiência Interativa** (`DemoStageSection.tsx`) — Simulação coordenada por 4 agentes (*Orchestrator*, *Architect*, *Developer* e *Auditor*), com construção progressiva de HTML/CSS, auditoria em 375px, explorador de arquivos Markdown e transição FLIP ao concluir.
 6. **Experiência e Formação** (`ExperienceSection.tsx`) — Trajetória profissional e acadêmica.
 7. **Contato** (`ContactSection.tsx`) — E-mail, LinkedIn e GitHub.
@@ -29,7 +29,7 @@ O portfólio organiza 7 seções narrativas em página única:
 | Camada | Tecnologias |
 | :--- | :--- |
 | **UI & Linguagem** | React `19.1`, React DOM `19.1`, TypeScript `5.8` (`strict: true`) |
-| **Build & Estilo** | Vite `7`, Tailwind CSS `4.1` (`@tailwindcss/vite`), Fontsource (`Newsreader`, `Plus Jakarta Sans`, `JetBrains Mono`) |
+| **Build & Estilo** | Vite `7`, Tailwind CSS `4.1` (`@tailwindcss/vite`), Fontsource (`Archivo Variable`, `Newsreader` só na demo, `Plus Jakarta Sans`, `JetBrains Mono`) |
 | **Testes** | Vitest `3`, Testing Library (`@testing-library/react`, `@testing-library/jest-dom`), `jsdom` |
 | **Qualidade** | ESLint `9`, `typescript-eslint`, `eslint-plugin-react-hooks` |
 

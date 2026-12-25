@@ -125,8 +125,8 @@ describe('useSmoothScroll', () => {
     expect(innerWheel.defaultPrevented).toBe(false);
   });
 
-  it('animates anchor clicks smoothly even when OS prefers-reduced-motion is enabled and cancels on keydown', () => {
-    stubPointerMatchMedia({ fine: true, reducedMotion: true });
+  it('animates anchor clicks smoothly and cancels on keydown', () => {
+    stubPointerMatchMedia({ fine: true, reducedMotion: false });
     const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 
     render(<SmoothScrollHarness />);
@@ -155,5 +155,22 @@ describe('useSmoothScroll', () => {
     // User presses PageDown -> cancels remaining animation frame
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown' }));
     expect(window.cancelAnimationFrame).toHaveBeenCalled();
+  });
+
+  it('jumps straight to anchors and keeps native wheel scrolling under prefers-reduced-motion', () => {
+    stubPointerMatchMedia({ fine: true, reducedMotion: true });
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    render(<SmoothScrollHarness />);
+    const target = document.getElementById('destino')!;
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 900, 100, 200));
+
+    fireEvent.click(screen.getByRole('link', { name: 'Ir para destino' }));
+    expect(rafCallbacks.length).toBe(0);
+    expect(scrollToSpy).toHaveBeenCalledTimes(1);
+
+    const wheel = new WheelEvent('wheel', { deltaY: 100, cancelable: true });
+    window.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(false);
   });
 });
